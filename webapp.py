@@ -567,7 +567,9 @@ async def start(B, bot, port):
             ok, msg = await B.approve_ad(bot, ad, uid)
             if not ok:
                 return err(msg or "Не удалось одобрить", 409)
-            await B.mod_log(bot, f"// <b>Объявление одобрено (из штаба)</b>\n\nЧто: #{ad['id']} «{B.esc(ad['title'])}»\nПроверил: id {uid}")
+            await B.mod_log(bot, B.log_block("Объявление одобрено (штаб)",
+                                             ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
+                                             ("проверил", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True, "action": "approved"})
 
         if action == "no":
@@ -578,7 +580,10 @@ async def start(B, bot, port):
             ok, msg = await B.reject_ad(bot, ad, uid, reason or "Отклонено из штаба")
             if not ok:
                 return err(msg or "Не удалось отклонить", 409)
-            await B.mod_log(bot, f"// <b>Объявление отклонено (из штаба)</b>\n\nЧто: #{ad['id']} «{B.esc(ad['title'])}»\nПричина: {B.esc(reason) or '—'}\nПроверил: id {uid}")
+            await B.mod_log(bot, B.log_block("Объявление отклонено (штаб)",
+                                             ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
+                                             ("причина", B.esc(reason) or "—"),
+                                             ("проверил", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True, "action": "rejected", "reason": reason})
 
         if action == "ban":
@@ -628,7 +633,9 @@ async def start(B, bot, port):
                 return web.json_response({"ok": True, "pending": True})
             return err("Пользователь не найден — проверь @username")
         B.q("UPDATE users SET privilege=? WHERE user_id=?", (priv, uid))
-        await B.mod_log(bot, f"// <b>привилегия</b>\n\nid {uid} → {priv or 'нет'} · кем: id {request['user']['id']}")
+        await B.mod_log(bot, B.log_block("Привилегия изменена",
+                                         ("игрок", f"id {uid}"), ("привилегия", priv or "снята"),
+                                         ("кем", f"id {request['user']['id']}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def admin_role(request):
@@ -679,14 +686,16 @@ async def start(B, bot, port):
                 return err("Владельца понизить нельзя")
             B.q("INSERT OR IGNORE INTO creators (user_id, added_by, ts) VALUES (?,?,?)",
                 (target, uid, int(time.time())))
-            await B.mod_log(bot, f"// <b>права</b>\n\ncreator + id {target} · кем: id {uid}")
+            await B.mod_log(bot, B.log_block("Выдана роль: создатель",
+                                             ("игрок", f"id {target}"), ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True})
         if role == "dev":
             if B.is_owner(target) or B.is_creator(target):
                 return err("Старшему составу роль кодера не нужна")
             B.q("INSERT OR IGNORE INTO devs (user_id, added_by, ts) VALUES (?,?,?)",
                 (target, uid, int(time.time())))
-            await B.mod_log(bot, f"// <b>права</b>\n\ndev + id {target} · кем: id {uid}")
+            await B.mod_log(bot, B.log_block("Выдана роль: кодер",
+                                             ("игрок", f"id {target}"), ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True})
         if B.is_owner(target):
             return err("Владельца снять нельзя")
@@ -694,7 +703,8 @@ async def start(B, bot, port):
             if not B.is_admin(uid):
                 return err("Недостаточно прав")
             B.q("INSERT OR IGNORE INTO mods (user_id) VALUES (?)", (target,))
-            await B.mod_log(bot, f"// <b>права</b>\n\nmod + id {target} · кем: id {uid}")
+            await B.mod_log(bot, B.log_block("Выдана роль: модератор",
+                                             ("игрок", f"id {target}"), ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True})
         if role == "support":
             if not B.is_admin(uid):
@@ -702,7 +712,8 @@ async def start(B, bot, port):
             if B.is_mod(target):
                 return err("У сотрудника выше по роли поддержка не нужна")
             B.q("INSERT OR IGNORE INTO supporters (user_id) VALUES (?)", (target,))
-            await B.mod_log(bot, f"// <b>права</b>\n\nsupport + id {target} · кем: id {uid}")
+            await B.mod_log(bot, B.log_block("Выдана роль: поддержка",
+                                             ("игрок", f"id {target}"), ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True})
         if B.is_admin(target) and not B.is_owner(uid):
             return err("Админа снимает только владелец")
@@ -715,7 +726,8 @@ async def start(B, bot, port):
         B.q("DELETE FROM supporters WHERE user_id=?", (target,))
         if B.is_admin(target):
             B.q("DELETE FROM admins WHERE user_id=?", (target,))
-        await B.mod_log(bot, f"// <b>права</b>\n\nrole - id {target} (user) · кем: id {uid}")
+        await B.mod_log(bot, B.log_block("Роль снята",
+                                         ("игрок", f"id {target}"), ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def owner_admin(request):
@@ -741,7 +753,9 @@ async def start(B, bot, port):
         if not B.q("UPDATE ads SET vip_until=? WHERE id=? AND status='active' AND (expires_at=0 OR expires_at>?)",
                    (until, i, int(time.time())), "rows"):
             return err("Активное объявление не найдено", 404)
-        await B.mod_log(bot, f"// <b>ТОП (админ)</b>\n\n#{i} · {days} дн · кем: id {uid}")
+        await B.mod_log(bot, B.log_block("ТОП выдан админом",
+                                         ("объявление", f"#{i}"), ("срок", f"{days} дн"),
+                                         ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def admin_overview(request):
@@ -842,7 +856,10 @@ async def start(B, bot, port):
             hours = max(0, int(d.get("hours") or 0))
             reason = B.clean(d.get("reason", ""))[:200]
             removed = await B.do_ban(bot, uid, hours, reason, request["user"]["id"])
-            await B.mod_log(bot, f"// <b>бан</b>\n\nid {uid} · {hours or 'навсегда'} ч · {B.esc(reason) or '—'} · кем: id {request['user']['id']}")
+            await B.mod_log(bot, B.log_block("Пользователь забанен",
+                                             ("игрок", f"id {uid}"), ("срок", f"{hours or 'навсегда'} ч"),
+                                             ("причина", B.esc(reason) or "—"),
+                                             ("кем", f"id {request['user']['id']}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True, "removed": removed})
         if action == "unban":
             B.q("UPDATE users SET banned=0, ban_until=0 WHERE user_id=?", (uid,))
@@ -906,10 +923,11 @@ async def start(B, bot, port):
             (uid, int(time.time()), ad["id"]))
         B.log_moderation(ad["id"], uid, "remove", B.clean(d.get("reason", ""))[:200], 0)
         who = await B.actor_name(bot, uid)
-        await B.mod_log(bot, f"// <b>удалено</b> #{ad['id']} «{B.esc(ad['title'])}»\n"
-                            f"Автор: {B.esc(B.ad_author(ad))} (id {ad['user_id']})\n"
-                            f"Причина: {B.esc(B.clean(d.get('reason', ''))[:200]) or '—'}\n"
-                            f"Выполнил: {B.esc(who)} (id {uid}) · {B.fmt_msk()}")
+        await B.mod_log(bot, B.log_block("Объявление удалено",
+                                         ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
+                                         ("автор", f"{B.esc(B.ad_author(ad))} · id {ad['user_id']}"),
+                                         ("причина", B.esc(B.clean(d.get('reason', ''))[:200]) or "—"),
+                                         ("выполнил", f"{B.esc(who)} · id {uid}"), ("когда", B.fmt_msk())))
         try:
             await bot.send_message(ad["user_id"], f"Объявление «{B.esc(ad['title'])}» удалено администратором.")
         except Exception:
@@ -958,7 +976,10 @@ async def start(B, bot, port):
                 "ON CONFLICT(name) DO UPDATE SET active=1", (name, uid, int(time.time())))
         else:
             B.q("UPDATE categories SET active=0 WHERE name=?", (name,))
-        await B.mod_log(bot, f"// <b>категория</b>\n\n«{B.esc(name)}» → {'вкл' if on else 'выкл'} · кем: id {uid}")
+        await B.mod_log(bot, B.log_block("Категория изменена",
+                                         ("категория", f"«{B.esc(name)}»"),
+                                         ("статус", "включена" if on else "выключена"),
+                                         ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def create(request):
@@ -1063,7 +1084,11 @@ async def start(B, bot, port):
             await B.deliver_to_moderation(bot, ad, who)
         except Exception as e:
             logging.error("Объявление #%s из Mini App не доставлено в модерацию: %s: %s", ad_id, type(e).__name__, e)
-        await B.mod_log(bot, f"// <b>Новое объявление</b>\n\nЧто: #{ad_id} «{B.esc(title)}»\nКатегория: {B.esc(cat)}{' · '+B.esc(subcat) if subcat else ''}\nТип: {'покупка' if kind == 'buy' else 'продажа'}\nЦена: {B.esc(price)}\nАвтор: {who}")
+        await B.mod_log(bot, B.log_block("Новое объявление",
+                                         ("id", f"#{ad_id}"), ("название", f"«{B.esc(title)}»"),
+                                         ("категория", B.esc(cat) + (f" · {B.esc(subcat)}" if subcat else "")),
+                                         ("тип", "покупка" if kind == "buy" else "продажа"),
+                                         ("цена", B.esc(price)), ("автор", who)))
         return web.json_response({"ok": True, "id": ad_id})
 
     async def ad_update(request):
@@ -1259,7 +1284,9 @@ async def start(B, bot, port):
             await bot.send_message(ad["user_id"], note)
         except Exception:
             pass
-        await B.mod_log(bot, f"// <b>отзыв</b>\n\n#{ad_id} · {rating}/5 · id {uid}")
+        await B.mod_log(bot, B.log_block("Новый отзыв",
+                                         ("объявление", f"#{ad_id}"), ("оценка", f"{rating}/5"),
+                                         ("автор отзыва", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def review_report(request):
@@ -1316,7 +1343,9 @@ async def start(B, bot, port):
             (uid, ad["id"], now, self_vip_max))
         B.q("UPDATE ads SET vip_until=? WHERE id=?", (now + B.PROMOTE_VIP_SECS, ad["id"]))
         B.q("UPDATE users SET last_promote=? WHERE user_id=?", (now, uid))
-        await B.mod_log(bot, f"// <b>ТОП</b>\n\n#{ad['id']} «{B.esc(ad['title'])}» · id {uid}")
+        await B.mod_log(bot, B.log_block("Объявление поднято в ТОП",
+                                         ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
+                                         ("игрок", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True, "promo_left": B.promote_wait(uid)})
 
     async def sold(request):
@@ -1361,9 +1390,14 @@ async def start(B, bot, port):
         # Автобан при 3 варнах
         if warns >= 3:
             removed = await B.do_ban(bot, target, 24, "3 варна — автоматический бан", uid)
-            await B.mod_log(bot, f"// <b>варн+бан</b>\nid {target} · 3 варна → бан 24 ч · кем: id {uid}")
+            await B.mod_log(bot, B.log_block("Варн + автоматический бан 24 ч",
+                                             ("игрок", f"id {target}"), ("варнов", "3/3"),
+                                             ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True, "warns": warns, "auto_ban": True, "removed": removed})
-        await B.mod_log(bot, f"// <b>варн</b>\nid {target} · {warns}/3 · причина: {B.esc(reason) or '—'} · кем: id {uid}")
+        await B.mod_log(bot, B.log_block("Выдан варн",
+                                         ("игрок", f"id {target}"), ("варнов", f"{warns}/3"),
+                                         ("причина", B.esc(reason) or "—"),
+                                         ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True, "warns": warns, "auto_ban": False})
 
     async def admin_warn_remove(request):
@@ -1378,7 +1412,9 @@ async def start(B, bot, port):
         if not row:
             return err("Варн не найден", 404)
         B.q("DELETE FROM user_warns WHERE id=?", (wid,))
-        await B.mod_log(bot, f"// <b>снят варн</b>\nварн #{wid} · пользователь id {row['user_id']} · кем: id {uid}")
+        await B.mod_log(bot, B.log_block("Варн снят",
+                                         ("варн", f"#{wid}"), ("игрок", f"id {row['user_id']}"),
+                                         ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def admin_user_history(request):
@@ -1479,7 +1515,9 @@ async def start(B, bot, port):
                     ok, _ = await B.approve_ad(bot, ad, uid)
                     if ok:
                         removed += 1
-        await B.mod_log(bot, f"// <b>штаб массовое действие</b>\nдействие: {action} · обработано: {removed} · кем: id {uid}")
+        await B.mod_log(bot, B.log_block("Массовое действие (штаб)",
+                                         ("действие", action), ("обработано", str(removed)),
+                                         ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True, "processed": removed})
 
     async def admin_stats(request):
@@ -1535,7 +1573,10 @@ async def start(B, bot, port):
                 sent += 1
             except Exception:
                 pass
-        await B.mod_log(bot, f"// <b>рассылка</b>\nполучателей: {sent} · кем: id {uid}")
+        await B.mod_log(bot, B.log_block("Рассылка от администрации",
+                                         ("получателей", str(sent)), ("кем", f"id {uid}"),
+                                         ("когда", B.fmt_msk()),
+                                         ("текст", f"«{B.esc(text[:80])}»")))
         return web.json_response({"ok": True, "sent": sent})
 
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.

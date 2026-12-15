@@ -567,7 +567,9 @@ def set_admin(arg: str, on: bool, by: int) -> str:
             if uid in ADMIN_IDS or uid in OWNER_IDS:
                 return "Владельца снять нельзя."
             q("DELETE FROM admins WHERE user_id=?", (uid,))
-        log_event(f"// <b>права</b>\n\nadmin {'+' if on else '-'} id {uid} · кем: id {by}")
+        log_event(log_block("Права администратора",
+                            ("действие", "выдан" if on else "снят"), ("игрок", f"id {uid}"),
+                            ("кем", f"id {by}"), ("когда", fmt_msk())))
         return "ok"
     if not re.match(r"^@?[A-Za-z0-9_]{5,32}$", arg):
         return "Укажи числовой ID или @username."
@@ -580,12 +582,16 @@ def set_admin(arg: str, on: bool, by: int) -> str:
             q("INSERT OR IGNORE INTO admins (user_id, added_by, ts) VALUES (?,?,?)", (row["user_id"], by, int(time.time())))
         else:
             q("INSERT OR IGNORE INTO admin_pending (username_h) VALUES (?)", (uhash(name),))
-        log_event(f"// <b>права</b>\n\nadmin {'+' if on else '-'} @{name} · кем: id {by}")
+        log_event(log_block("Права администратора",
+                            ("действие", "выдан" if on else "снят"), ("игрок", f"@{name}"),
+                            ("кем", f"id {by}"), ("когда", fmt_msk())))
         return "ok"
     q("DELETE FROM admin_pending WHERE username_h=?", (uhash(name),))
     if row:
         q("DELETE FROM admins WHERE user_id=?", (row["user_id"],))
-    log_event(f"// <b>права</b>\n\nadmin {'+' if on else '-'} @{name} · кем: id {by}")
+    log_event(log_block("Права администратора",
+                        ("действие", "снят"), ("игрок", f"@{name}"),
+                        ("кем", f"id {by}"), ("когда", fmt_msk())))
     return "ok"
 
 
@@ -824,6 +830,16 @@ async def _log_worker(bot):
                 if attempt == 2:
                     logging.error("Журнал не доставлен после 3 попыток: %s | %s", e, text[:120])
                 await asyncio.sleep(2 ** attempt)
+
+
+def log_block(title, *pairs):
+    """Аккуратная запись журнала: заголовок события и строки «ключ: значение».
+    Пустые значения пропускаются. Текст значений экранируйте через esc()."""
+    lines = [f"// <b>{title}</b>", ""]
+    for k, v in pairs:
+        if v not in (None, ""):
+            lines.append(f"{k}: {v}")
+    return "\n".join(lines)
 
 
 async def mod_log(bot, text: str):
@@ -1396,11 +1412,11 @@ async def approve_ad(bot: Bot, ad, actor_id):
     award_xp(ad["user_id"], f"ad_approved:{ad_id}", 10, ad["title"])
     log_moderation(ad_id, actor_id, "approve", "", 0)
     who = await actor_name(bot, actor_id)
-    await mod_log(bot, f"// <b>Объявление одобрено и опубликовано</b>\n\n"
-                       f"Что: #{ad_id} «{esc(ad['title'])}»\n"
-                       f"Автор: {esc(ad_author(ad))} (id {ad['user_id']})\n"
-                       f"Проверил: {esc(who)} (id {actor_id})\n"
-                       f"Когда: {fmt_msk(ts)}")
+    await mod_log(bot, log_block("Объявление одобрено и опубликовано",
+                                 ("id", f"#{ad_id}"), ("название", f"«{esc(ad['title'])}»"),
+                                 ("автор", f"{esc(ad_author(ad))} · id {ad['user_id']}"),
+                                 ("проверил", f"{esc(who)} · id {actor_id}"),
+                                 ("когда", fmt_msk(ts))))
     try:
         await bot.send_message(ad["user_id"],
                                f"{BRAND}\n{DIV}\n\n// <b>объявление опубликовано</b>\n\n"
@@ -1445,12 +1461,12 @@ async def reject_ad(bot: Bot, ad, actor_id, reason):
     award_xp(ad["user_id"], f"ad_rejected:{ad_id}", 0, ad["title"])
     log_moderation(ad_id, actor_id, "reject", reason, 0)
     who = await actor_name(bot, actor_id)
-    await mod_log(bot, f"// <b>Объявление отклонено</b>\n\n"
-                       f"Что: #{ad_id} «{esc(ad['title'])}»\n"
-                       f"Автор: {esc(ad_author(ad))} (id {ad['user_id']})\n"
-                       f"Причина: {esc(reason)}\n"
-                       f"Проверил: {esc(who)} (id {actor_id})\n"
-                       f"Когда: {fmt_msk(ts)}")
+    await mod_log(bot, log_block("Объявление отклонено",
+                                 ("id", f"#{ad_id}"), ("название", f"«{esc(ad['title'])}»"),
+                                 ("автор", f"{esc(ad_author(ad))} · id {ad['user_id']}"),
+                                 ("причина", esc(reason)),
+                                 ("проверил", f"{esc(who)} · id {actor_id}"),
+                                 ("когда", fmt_msk(ts))))
     try:
         await bot.send_message(ad["user_id"],
             f"{BRAND}\n{DIV}\n\n// <b>объявление отклонено</b>\n\n"
@@ -1478,11 +1494,11 @@ async def mark_sold_ad(bot: Bot, ad, actor_id):
     if buyer_id:
         award_xp(buyer_id, f"ad_bought:{ad['id']}:{buyer_id}", 5, ad["title"])
     who = await actor_name(bot, actor_id)
-    await mod_log(bot, f"// <b>Объявление продано</b>\n\n"
-                       f"Что: #{ad['id']} «{esc(ad['title'])}»\n"
-                       f"Автор: {esc(ad_author(ad))} (id {ad['user_id']})\n"
-                       f"Отметил: {esc(who)} (id {actor_id})\n"
-                       f"Когда: {fmt_msk()}")
+    await mod_log(bot, log_block("Объявление продано",
+                                 ("id", f"#{ad['id']}"), ("название", f"«{esc(ad['title'])}»"),
+                                 ("автор", f"{esc(ad_author(ad))} · id {ad['user_id']}"),
+                                 ("отметил", f"{esc(who)} · id {actor_id}"),
+                                 ("когда", fmt_msk())))
     return True, ""
 
 
