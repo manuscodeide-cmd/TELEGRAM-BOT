@@ -10,6 +10,7 @@ import re
 import signal
 import shutil
 import sqlite3
+import subprocess
 import sys
 import tempfile
 import time
@@ -346,6 +347,7 @@ def init_db():
         first_seen INTEGER, last_seen INTEGER
     )""")
     q("CREATE TABLE IF NOT EXISTS mods (user_id INTEGER PRIMARY KEY)")
+    q("CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT DEFAULT '')")
     q("CREATE TABLE IF NOT EXISTS supporters (user_id INTEGER PRIMARY KEY)")
     q("CREATE TABLE IF NOT EXISTS admins (user_id INTEGER PRIMARY KEY, added_by INTEGER, ts INTEGER)")
     q("CREATE TABLE IF NOT EXISTS creators (user_id INTEGER PRIMARY KEY, added_by INTEGER, ts INTEGER)")
@@ -1802,6 +1804,36 @@ async def recover_moderation(bot: Bot):
             logging.warning("Не удалось дослать карточку #%s в модерацию: %s", ad["id"], e)
 
 
+def _git(*args) -> str:
+    """git-команда в папке проекта. Пустая строка при любой ошибке (нет .git и т.п.)."""
+    try:
+        return subprocess.check_output(["git", *args], cwd=HERE, stderr=subprocess.DEVNULL,
+                                       timeout=5).decode("utf-8", "replace").strip()
+    except Exception:
+        return ""
+
+
+def deploy_changelog():
+    """После деплоя пишет в журнал список коммитов, которых не было при прошлом запуске."""
+    head = _git("rev-parse", "HEAD")
+    if not head:
+        return
+    row = q("SELECT value FROM meta WHERE key='last_commit'", "one")
+    prev = row["value"] if row else ""
+    q("INSERT INTO meta (key, value) VALUES ('last_commit', ?) "
+      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (head,))
+    if not prev or prev == head:
+        return
+    msgs = [m.strip() for m in _git("log", f"{prev}..{head}", "--format=%s", "--no-merges").splitlines()
+            if m.strip() and not m.strip().lower().startswith("merge")]
+    if not msgs:
+        return
+    lines = [f"• {esc(m[:120])}" for m in msgs[:15]]
+    if len(msgs) > 15:
+        lines.append(f"• …и ещё {len(msgs) - 15}")
+    log_notice(f"// <b>обновление задеплоено</b>\n{DIV}\n" + "\n".join(lines) + f"\n{DIV}\n{fmt_msk()}")
+
+
 # ======================= ЗАПУСК =======================
 async def main():
     if not BOT_TOKEN:
@@ -1815,6 +1847,7 @@ async def main():
     init_db()
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     asyncio.create_task(_log_worker(bot))
+    deploy_changelog()
     log_notice(f"✅ <b>Купи-продай снова работает</b>\n{DIV}\nБот онлайн · {esc(SERVER_NAME)} · {fmt_msk()}")
     dp = Dispatcher(storage=MemoryStorage())
     guard = Guard()
