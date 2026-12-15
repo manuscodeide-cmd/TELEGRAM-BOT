@@ -12,6 +12,7 @@ import sqlite3
 import sys
 import tempfile
 import time
+import unicodedata
 import uuid
 from datetime import datetime, timedelta, timezone
 
@@ -728,12 +729,30 @@ def clean(s: str) -> str:
     return CTRL_RE.sub("", s or "").strip()
 
 
+# Эмодзи, дингбаты, иероглифы и стрелки — в текстах доски запрещены.
+FORBIDDEN_RANGES = ((0x1F000, 0x1FAFF), (0x2190, 0x21FF), (0x2300, 0x23FF),
+                    (0x2460, 0x24FF), (0x25A0, 0x25FF), (0x2600, 0x27BF), (0x2B00, 0x2BFF))
+FORBIDDEN_CHARS = {0xFE0F, 0x200D}
+
+
+def has_forbidden(s: str) -> bool:
+    """Эмодзи/значки из спецдиапазонов, а также любые буквы вне кириллицы и латиницы
+    (китайские, японские, арабские и прочие иероглифы)."""
+    for c in s or "":
+        o = ord(c)
+        if o in FORBIDDEN_CHARS or any(a <= o <= b for a, b in FORBIDDEN_RANGES):
+            return True
+        if unicodedata.category(c).startswith("L") and not (o < 0x0250 or 0x0400 <= o <= 0x04FF):
+            return True
+    return False
+
+
 def has_junk(s: str) -> bool:
-    """Мусор в тексте: длинные повторы символов или больше четверти эмодзи/значков."""
+    """Мусор в тексте: эмодзи/иероглифы, длинные повторы символов."""
     s = clean(s)
     if not s:
         return False
-    if JUNK_RUN_RE.search(s):
+    if has_forbidden(s) or JUNK_RUN_RE.search(s):
         return True
     weird = sum(1 for c in s if ord(c) > 0x2100)   # эмодзи и декоративные значки
     return weird * 4 > len(s)

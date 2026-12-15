@@ -1151,7 +1151,7 @@ function openForm(){
   const verb=()=>st.kind==='buy'?'Куплю ':'Продам ';
   const sh=h('div',{class:'sheet col'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
-  const title=h('input',{type:'text',maxlength:100,placeholder:'Например: Продам BMW M5 F90'});
+  const title=h('input',{type:'text',maxlength:80,placeholder:'Например: Продам BMW M5 F90'});
   const subEl=h('div',{class:'chips',style:'display:none;padding:0;flex-wrap:wrap;gap:8px;margin-top:12px'});
   const subFree=h('input',{type:'text',maxlength:40,placeholder:'Подкатегория, например: АЗС у метро'});
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
@@ -1397,7 +1397,7 @@ function editAd(a){
   const cats=[...new Set([...CATS.map(c=>c.v),...S.ads.map(x=>x.category),a.category].filter(Boolean))];
   const cat=h('select',{style:'width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;outline:0'},cats.map(c=>h('option',{value:c,selected:c===a.category},catLabel(c))));
   const kind=h('select',{style:'width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;outline:0;margin-top:8px'},KIND.map(([k,l])=>h('option',{value:k,selected:(a.kind||'sell')===k},l)));
-  const title=h('input',{type:'text',maxlength:100,value:a.title});
+  const title=h('input',{type:'text',maxlength:80,value:a.title});
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,value:String((a.price||'').replace(/\D/g,''))});
   price.oninput=()=>{price.value=price.value.replace(/[^\d\s]/g,'').replace(/\s{2,}/g,' ')};
   const desc=h('textarea',{maxlength:400},a.description||'');

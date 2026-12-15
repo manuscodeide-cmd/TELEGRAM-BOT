@@ -998,8 +998,8 @@ async def start(B, bot, port):
             err = "Выбери подкатегорию из списка"
         elif not subs and (len(subcat) > B.MAX_CATEGORY or B.URL_RE.search(subcat)):
             err = "Подкатегория указана неверно"
-        elif not 3 <= len(title) <= 100:
-            err = "Заголовок: от 3 до 100 символов"
+        elif not 3 <= len(title) <= 80:
+            err = "Заголовок: от 3 до 80 символов"
         elif not re.fullmatch(r"\d{1,20}", price):
             err = "Цена: только цифры, например 5200000"
         elif not 10 <= len(desc) <= 400:
@@ -1013,7 +1013,7 @@ async def start(B, bot, port):
         elif not (phone or nick or gphone):
             err = "Укажи ник или номер в игре, либо поставь @username в Telegram"
         elif any(B.has_junk(x) for x in (title, desc, vehicle, tuning, stage, wear, subcat)):
-            err = "Убери мусорные символы и эмодзи из текста"
+            err = "Убери эмодзи, иероглифы и мусорные символы из текста"
         elif skipped:
             err = "Не удалось принять фото: нужен JPEG до 5 МБ"
         elif any(B.URL_RE.search(x) for x in (cat, title, price, desc, vehicle)):
@@ -1103,8 +1103,8 @@ async def start(B, bot, port):
             problem = "Выбери подкатегорию из списка"
         elif not subs and (len(subcat) > B.MAX_CATEGORY or B.URL_RE.search(subcat)):
             problem = "Подкатегория указана неверно"
-        elif not 3 <= len(title) <= 100:
-            problem = "Заголовок: от 3 до 100 символов"
+        elif not 3 <= len(title) <= 80:
+            problem = "Заголовок: от 3 до 80 символов"
         elif not re.fullmatch(r"\d{1,20}", price):
             problem = "Цена: только цифры, например 5200000"
         elif not 10 <= len(desc) <= 400:
@@ -1118,7 +1118,7 @@ async def start(B, bot, port):
         elif not (phone or nick or gphone):
             problem = "Укажи ник или номер в игре, либо контакт в Telegram"
         elif any(B.has_junk(x) for x in (title, desc, vehicle, tuning, stage, wear, subcat)):
-            problem = "Убери мусорные символы и эмодзи из текста"
+            problem = "Убери эмодзи, иероглифы и мусорные символы из текста"
         elif any(B.URL_RE.search(x) for x in (cat, title, price, desc, vehicle)):
             problem = "Ссылки в объявлении запрещены"
         if problem:
