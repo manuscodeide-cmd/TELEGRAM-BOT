@@ -346,7 +346,9 @@ async def start(B, bot, port):
         if "tg_link" in d:
             B.q("UPDATE users SET tg_link=? WHERE user_id=?", (1 if d.get("tg_link") else 0, uid))
         B.touch_user(user)
-        return web.json_response({"ok": True, "profile": B.public_profile(uid)})
+        prof = B.public_profile(uid) or {}
+        prof["username"] = user.get("username") or ""
+        return web.json_response({"ok": True, "profile": prof})
 
     async def user_profile(request):
         try:

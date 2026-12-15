@@ -999,7 +999,7 @@ def public_profile(uid):
         "avatar": u.get("avatar_url") or "",
         "game_nick": (dec(u.get("game_nick")) or u.get("game_nick") or ""),
         "game_id": (dec(u.get("game_id")) or u.get("game_id") or ""),
-        "tg_link": bool(u.get("tg_link", 1)),
+        "tg_link": u.get("tg_link") != 0,
         "xp": xp,
         "level": level_info(xp),
         "stats": stats,
@@ -1461,7 +1461,7 @@ async def approve_ad(bot: Bot, ad, actor_id):
 async def notify_seller_followers(bot, ad):
     """Пуш подписчикам продавца о новом объявлении. Только при включённых уведомлениях и привязке Telegram."""
     seller = q("SELECT display_name, game_nick, tg_link FROM users WHERE user_id=?", (ad["user_id"],), "one")
-    if not seller or not seller.get("tg_link", 1):
+    if not seller or seller.get("tg_link") == 0:
         return
     who = dec(seller.get("game_nick")) or seller.get("display_name") or f"Игрок {ad['user_id']}"
     rows = q("""SELECT fs.user_id FROM fav_sellers fs JOIN users u ON u.user_id=fs.user_id

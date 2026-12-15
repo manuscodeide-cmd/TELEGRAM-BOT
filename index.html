@@ -1366,9 +1366,9 @@ function editProfile(){
     const gid=gId.value.replace(/[\s\-]/g,'');
     if(gid&&!GAME_ID_OK.test(gid)){gIdErr.classList.add('show');gId.classList.add('invalid');gId.focus();return toast('Игровой номер: 6–7 цифр')}
     save.disabled=true;
-    try{const r=await post('/api/profile',{name:name.value,bio:bio.value,game_nick:gn,game_id:gid});S.me.profile=r.profile||S.me.profile;toast('Профиль сохранён');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
+    try{const r=await post('/api/profile',{name:name.value,bio:bio.value,game_nick:gn,game_id:gid});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Профиль сохранён');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
   const tgBtn=tgRow.querySelector('#tgTg');
-  if(tgBtn)tgBtn.onclick=async()=>{tgBtn.disabled=true;try{const r=await post('/api/profile',{tg_link:p.tg_link===false});S.me.profile=r.profile||S.me.profile;p.tg_link=S.me.profile.tg_link;s.close();editProfile();toast(S.me.profile.tg_link?'Telegram привязан':'Telegram отвязан')}catch(e){toast(e.message);tgBtn.disabled=false}};
+  if(tgBtn)tgBtn.onclick=async()=>{tgBtn.disabled=true;try{const r=await post('/api/profile',{tg_link:p.tg_link===false});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});p.tg_link=S.me.profile.tg_link;s.close();editProfile();toast(S.me.profile.tg_link?'Telegram привязан':'Telegram отвязан')}catch(e){toast(e.message);tgBtn.disabled=false}};
   s.body.append(h('label',{},'Фото профиля'),h('div',{style:'display:flex;align-items:center;gap:14px;margin-bottom:14px'},avPrev,h('div',{class:'tools',style:'margin:0'},upAv),file),
     h('label',{},'Имя'),name,h('label',{},'О себе'),bio,
     h('div',{class:'card',style:'margin-top:16px;padding:4px 14px 12px'},
@@ -1394,7 +1394,7 @@ function setupProfile(){
     if(!nv||!NICK_OK.test(nv)){gnErr.classList.add('show');gn.classList.add('invalid');gn.focus();return toast('Укажи игровой ник: латиница, формат Name_Username')}
     if(!dv||!GAME_ID_OK.test(dv)){gidErr.classList.add('show');gid.classList.add('invalid');gid.focus();return toast('Укажи игровой номер: 6–7 цифр')}
     save.disabled=true;
-    try{const r=await post('/api/profile',{game_nick:nv,game_id:dv});S.me.profile=r.profile||S.me.profile;toast('Игровой профиль сохранён');s.close()}catch(e){toast(e.message);save.disabled=false}};
+    try{const r=await post('/api/profile',{game_nick:nv,game_id:dv});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Игровой профиль сохранён');s.close()}catch(e){toast(e.message);save.disabled=false}};
   s.body.append(h('p',{class:'setup-note'},'Обязательный шаг: укажи данные из игры — они видны в профиле и помогают покупателям связаться с тобой.'),
     h('label',{},'Игровой ник ',h('em',{},'Name_Username')),gn,gnErr,
     h('label',{},'Игровой номер / SIM-код ',h('em',{},'6–7 цифр')),gid,gidErr,
