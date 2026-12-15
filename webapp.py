@@ -431,8 +431,8 @@ async def start(B, bot, port):
                          ORDER BY sold DESC, rating DESC, reviews DESC, u.xp DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
                 items.append({"place": i, "id": r["user_id"], "name": r["display_name"] or f"Игрок {r['user_id']}",
-                              "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) if r["game_nick"] else "",
-                              "game_id": B.dec(r["game_id"]) if r["game_id"] else "",
+                              "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) or r["game_nick"] or "",
+                              "game_id": B.dec(r["game_id"]) or r["game_id"] or "",
                               "sold": r["sold"] or 0, "rating": r["rating"], "reviews": r["reviews"] or 0,
                               "pos": r["pos"] or 0, "xp": r["xp"] or 0,
                               "level": B.level_info(r["xp"] or 0)["level"]})
@@ -445,8 +445,8 @@ async def start(B, bot, port):
                          ORDER BY u.xp DESC, sold DESC, u.last_seen DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
                 items.append({"place": i, "id": r["user_id"], "name": r["display_name"] or f"Игрок {r['user_id']}",
-                              "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) if r["game_nick"] else "",
-                              "game_id": B.dec(r["game_id"]) if r["game_id"] else "",
+                              "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) or r["game_nick"] or "",
+                              "game_id": B.dec(r["game_id"]) or r["game_id"] or "",
                               "sold": r["sold"] or 0, "rating": r["rating"], "reviews": r["reviews"] or 0,
                               "xp": r["xp"] or 0, "level": B.level_info(r["xp"] or 0)["level"]})
         me_row = next((x for x in items if x["id"] == request["user"]["id"]), None)
@@ -1216,7 +1216,8 @@ async def start(B, bot, port):
             im = im.crop(((w - s) // 2, (h - s) // 2, (w - s) // 2 + s, (h - s) // 2 + s)).resize((256, 256))
             name = uuid.uuid4().hex + ".jpg"
             im.convert("RGB").save(os.path.join(UPLOADS, name), "JPEG", quality=90)
-        except Exception:
+        except Exception as e:
+            logging.warning("Аватар не сохранён (id %s, %d байт): %s: %s", uid, len(data), type(e).__name__, e)
             return err("Не удалось прочитать фото — нужен JPG/PNG/WebP")
         B.q("UPDATE users SET avatar_url=? WHERE user_id=?", ("/u/" + name, uid))
         return web.json_response({"ok": True, "avatar": "/u/" + name})
