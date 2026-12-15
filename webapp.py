@@ -374,14 +374,15 @@ async def start(B, bot, port):
     def err(msg, code=400):
         return web.json_response({"error": msg}, status=code)
 
-    async def notify_mod(text):
+    async def notify_mod(text, keep=False):
         """Уведомление в группу модерации. Молча пропускаем, если чат не настроен.
-        Через 10 минут сообщение удаляется — чат не засоряется."""
+        Через 10 минут сообщение удаляется — чат не засоряется.
+        keep=True — важное событие, остаётся в чате."""
         if not B.MODERATION_CHAT_ID:
             return
         try:
             m = await bot.send_message(B.MODERATION_CHAT_ID, text)
-            if m is not None:
+            if m is not None and not keep:
                 asyncio.create_task(B._log_delete_later(bot, B.MODERATION_CHAT_ID, m.message_id))
         except Exception as e:
             logging.warning("Не удалось отправить уведомление в модерацию: %s", e)
@@ -611,6 +612,10 @@ async def start(B, bot, port):
             B.q("INSERT OR IGNORE INTO mods (user_id) VALUES (?)", (i,))
         else:
             B.q("DELETE FROM mods WHERE user_id=?", (i,))
+        await B.mod_log(bot, B.log_block("Модератор " + ("выдан" if d.get("on") else "снят"),
+                                         ("игрок", f"id {i}"),
+                                         ("кем", f"id {request['user']['id']}"),
+                                         ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def admin_privilege(request):
@@ -629,6 +634,12 @@ async def start(B, bot, port):
             name = who.lstrip("@").lower()
             if re.match(r"^[A-Za-z0-9_]{5,32}$", name):
                 B.queue_grant(B.uhash(name), "priv", priv, request["user"]["id"])
+                await B.mod_log(bot, B.log_block("Привилегия поставлена в очередь",
+                                                 ("игрок", f"@{name}"),
+                                                 ("привилегия", priv or "снята"),
+                                                 ("применится", "при первом входе игрока"),
+                                                 ("кем", f"id {request['user']['id']}"),
+                                                 ("когда", B.fmt_msk())))
                 return web.json_response({"ok": True, "pending": True})
             return err("Пользователь не найден — проверь @username")
         B.q("UPDATE users SET privilege=? WHERE user_id=?", (priv, uid))
@@ -656,22 +667,19 @@ async def start(B, bot, port):
         if not has_user and not str(who).lstrip("-").isdigit():
             name = str(who).lstrip("@").lower()
             if re.match(r"^[A-Za-z0-9_]{5,32}$", name):
-                if role == "admin" and B.is_owner(uid):
-                    B.queue_grant(B.uhash(name), "admin", "", uid)
-                    return web.json_response({"ok": True, "pending": True})
-                if role == "mod" and B.is_admin(uid):
-                    B.queue_grant(B.uhash(name), "mod", "", uid)
-                    return web.json_response({"ok": True, "pending": True})
-                if role == "support" and B.is_admin(uid):
-                    B.queue_grant(B.uhash(name), "support", "", uid)
-                    return web.json_response({"ok": True, "pending": True})
-                if role == "dev" and B.is_admin(uid):
-                    B.queue_grant(B.uhash(name), "dev", "", uid)
-                    return web.json_response({"ok": True, "pending": True})
-                if role == "creator" and B.is_owner(uid):
-                    B.queue_grant(B.uhash(name), "creator", "", uid)
-                    return web.json_response({"ok": True, "pending": True})
-                return err("Пользователь не найден — проверь @username")
+                allowed = ((role == "admin" or role == "creator") and B.is_owner(uid)) or \
+                          (role in ("mod", "support", "dev") and B.is_admin(uid))
+                if not allowed:
+                    return err("Недостаточно прав для этой роли")
+                label = {"admin": "админ", "creator": "создатель", "dev": "кодер",
+                         "mod": "модератор", "support": "поддержка"}.get(role, role)
+                B.queue_grant(B.uhash(name), role, "", uid)
+                await B.mod_log(bot, B.log_block("Роль поставлена в очередь",
+                                                 ("игрок", f"@{name}"), ("роль", label),
+                                                 ("применится", "при первом входе игрока"),
+                                                 ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
+                return web.json_response({"ok": True, "pending": True})
+            return err("Пользователь не найден — проверь @username")
             return err("Укажи @username или числовой ID")
         if not has_user:
             return err("Пользователь не найден — у него ещё нет профиля на доске")
@@ -874,7 +882,7 @@ async def start(B, bot, port):
             await notify_mod("// <b>модерация</b>\n━━━━━━━━━━━━━━━\n\n"
                              "// <b>разбан</b>\n\n"
                              f"Игрок: {B.esc(u.get('display_name') or ('id ' + str(uid)))} (id {uid})\n"
-                             f"выполнил: {B.esc(who)} · {B.fmt_msk()}")
+                             f"выполнил: {B.esc(who)} · {B.fmt_msk()}", keep=True)
             return web.json_response({"ok": True})
         return err("Неизвестное действие")
 
