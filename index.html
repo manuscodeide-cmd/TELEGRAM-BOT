@@ -224,6 +224,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .badge{font-size:12px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 9px;color:var(--muted)}
 .badge.lvl{border:0;font-weight:700;padding:4px 10px}
 .badge.lvl-1{background:var(--soft);color:var(--muted)}
+.badge.online{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 0 8px rgba(22,163,74,.4)}
 .badge.lvl-10{background:#dbeafe;color:#1d4ed8}
 .badge.lvl-25{background:#ede9fe;color:#6d28d9}
 .badge.lvl-50{background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.35)}
@@ -1521,7 +1522,7 @@ function adminPanel(){
     const rows=(r.items||[]).map(x=>{
       const av=x.avatar?h('img',{class:'avatar sm',src:x.avatar,alt:'',referrerpolicy:'no-referrer'}):h('img',{class:'avatar sm',src:DEF_AVATAR,alt:''});
       const priv=x.privilege&&PRIV_LABEL[x.privilege]?h('span',{class:'badge role r-'+x.privilege},PRIV_LABEL[x.privilege]):null;
-      return h('div',{class:'mini-row'},h('div',{class:'rev-who'},av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),priv),h('small',{},'ID '+x.id+' · в сети '+ago(x.active)))),h('span',{class:'badge lvl lvl-1'},'online'));
+      return h('div',{class:'mini-row'},h('div',{class:'rev-who'},av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),priv),h('small',{},'ID '+x.id+' · в сети '+ago(x.active)))),h('span',{class:'badge online'},'online'));
     });
     onl.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Сейчас в сети никого из сотрудников')]));
   }).catch(e=>onl.replaceChildren(h('div',{class:'hint'},e.message)));
