@@ -310,7 +310,8 @@ def init_db():
         tuning TEXT DEFAULT '',
         stage TEXT DEFAULT '',
         wear TEXT DEFAULT '',
-        vehicle TEXT DEFAULT ''
+        vehicle TEXT DEFAULT '',
+        kind TEXT DEFAULT 'sell'
     )""")
     q("""CREATE TABLE IF NOT EXISTS users (
         user_id INTEGER PRIMARY KEY,
@@ -422,6 +423,7 @@ def init_db():
     # команда /vip падала с «no such column: vip_until».
     for col in ("game_phone TEXT", "nick TEXT", "subcategory TEXT DEFAULT ''", "tuning TEXT DEFAULT ''",
                 "stage TEXT DEFAULT ''", "wear TEXT DEFAULT ''", "vehicle TEXT DEFAULT ''",
+                "kind TEXT DEFAULT 'sell'",
                 "vip_until INTEGER DEFAULT 0", "tears INTEGER DEFAULT 0",
                 "moderation_msg_ids TEXT DEFAULT '[]'", "moderated_at INTEGER DEFAULT 0",
                 "reject_reason TEXT DEFAULT ''", "buyer_id INTEGER DEFAULT 0", "expires_at INTEGER DEFAULT 0",
@@ -1057,7 +1059,8 @@ def ad_text(ad, private=False):
     su = q("SELECT display_name, privilege FROM users WHERE user_id=?", (ad.get("user_id"),), "one") or {}
     seller = su.get("display_name") or ad.get("username") or f"Игрок {ad.get('user_id')}"
     priv = PRIVILEGES.get(su.get("privilege") or "", "")
-    seller_line = f"Продаёт: {esc(seller)}" + (f" · {priv}" if priv else "") + "\n"
+    seller_line = (f"{'Покупает' if ad.get('kind') == 'buy' else 'Продаёт'}: {esc(seller)}"
+                   + (f" · {priv}" if priv else "") + "\n")
     contacts = ""
     if private:
         contacts = ((f"Ник в игре: {esc(ad['nick'])}\n" if ad.get("nick") else "")
@@ -1268,11 +1271,13 @@ def ad_author(ad):
 def moderation_text(ad, author=""):
     created = fmt_msk(ad.get("created_at") or time.time())
     cat = esc(ad["category"]) + (f" · {esc(ad['subcategory'])}" if ad.get("subcategory") else "")
+    kind = "покупка" if ad.get("kind") == "buy" else "продажа"
     lines = [
-        "// <b>новое объявление — на проверку</b>",
+        f"// <b>Новое объявление #{ad['id']} — на проверку</b>",
         "",
-        f"<b>#{ad['id']} {esc(ad['title'])}</b>",
+        f"<b>{esc(ad['title'])}</b>",
         "",
+        f"тип: {kind}",
         f"категория: {cat}",
         f"цена: {esc(price_label(ad['price']))}",
         f"автор: {esc(author or ad_author(ad))} · tg id <code>{ad['user_id']}</code>",
@@ -1365,9 +1370,11 @@ async def approve_ad(bot: Bot, ad, actor_id):
     award_xp(ad["user_id"], f"ad_approved:{ad_id}", 10, ad["title"])
     log_moderation(ad_id, actor_id, "approve", "", 0)
     who = await actor_name(bot, actor_id)
-    await mod_log(bot, f"// <b>одобрено</b> #{ad_id} «{esc(ad['title'])}»\n"
+    await mod_log(bot, f"// <b>Объявление одобрено и опубликовано</b>\n\n"
+                       f"Что: #{ad_id} «{esc(ad['title'])}»\n"
                        f"Автор: {esc(ad_author(ad))} (id {ad['user_id']})\n"
-                       f"Решил: {esc(who)} (id {actor_id}) · {fmt_msk(ts)}")
+                       f"Проверил: {esc(who)} (id {actor_id})\n"
+                       f"Когда: {fmt_msk(ts)}")
     try:
         await bot.send_message(ad["user_id"],
                                f"{BRAND}\n{DIV}\n\n// <b>объявление опубликовано</b>\n\n"
@@ -1412,10 +1419,12 @@ async def reject_ad(bot: Bot, ad, actor_id, reason):
     award_xp(ad["user_id"], f"ad_rejected:{ad_id}", 0, ad["title"])
     log_moderation(ad_id, actor_id, "reject", reason, 0)
     who = await actor_name(bot, actor_id)
-    await mod_log(bot, f"// <b>отклонено</b> #{ad_id} «{esc(ad['title'])}»\n"
+    await mod_log(bot, f"// <b>Объявление отклонено</b>\n\n"
+                       f"Что: #{ad_id} «{esc(ad['title'])}»\n"
                        f"Автор: {esc(ad_author(ad))} (id {ad['user_id']})\n"
                        f"Причина: {esc(reason)}\n"
-                       f"Решил: {esc(who)} (id {actor_id}) · {fmt_msk(ts)}")
+                       f"Проверил: {esc(who)} (id {actor_id})\n"
+                       f"Когда: {fmt_msk(ts)}")
     try:
         await bot.send_message(ad["user_id"],
             f"{BRAND}\n{DIV}\n\n// <b>объявление отклонено</b>\n\n"
@@ -1443,9 +1452,11 @@ async def mark_sold_ad(bot: Bot, ad, actor_id):
     if buyer_id:
         award_xp(buyer_id, f"ad_bought:{ad['id']}:{buyer_id}", 5, ad["title"])
     who = await actor_name(bot, actor_id)
-    await mod_log(bot, f"// <b>продано</b>\n\n#{ad['id']} «{esc(ad['title'])}»\n"
+    await mod_log(bot, f"// <b>Объявление продано</b>\n\n"
+                       f"Что: #{ad['id']} «{esc(ad['title'])}»\n"
                        f"Автор: {esc(ad_author(ad))} (id {ad['user_id']})\n"
-                       f"Отметил: {esc(who)} (id {actor_id}) · {fmt_msk()}")
+                       f"Отметил: {esc(who)} (id {actor_id})\n"
+                       f"Когда: {fmt_msk()}")
     return True, ""
 
 

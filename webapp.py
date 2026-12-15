@@ -204,6 +204,7 @@ async def start(B, bot, port):
             status = "expired"
         return {
             "id": ad["id"], "category": ad["category"], "subcategory": ad.get("subcategory") or "",
+            "kind": ad.get("kind") or "sell",
             "title": ad["title"], "price": B.price_label(ad["price"]) or "Цена не указана",
             "price_num": parse_price(ad["price"]),
             "description": ad["description"], "photos": ["/u/" + p for p in photos],
@@ -566,7 +567,7 @@ async def start(B, bot, port):
             ok, msg = await B.approve_ad(bot, ad, uid)
             if not ok:
                 return err(msg or "Не удалось одобрить", 409)
-            await B.mod_log(bot, f"// <b>одобрено из штаба</b>\n\n#{ad['id']} «{B.esc(ad['title'])}» · кем: id {uid}")
+            await B.mod_log(bot, f"// <b>Объявление одобрено (из штаба)</b>\n\nЧто: #{ad['id']} «{B.esc(ad['title'])}»\nПроверил: id {uid}")
             return web.json_response({"ok": True, "action": "approved"})
 
         if action == "no":
@@ -577,7 +578,7 @@ async def start(B, bot, port):
             ok, msg = await B.reject_ad(bot, ad, uid, reason or "Отклонено из штаба")
             if not ok:
                 return err(msg or "Не удалось отклонить", 409)
-            await B.mod_log(bot, f"// <b>отклонено из штаба</b>\n\n#{ad['id']} «{B.esc(ad['title'])}» · причина: {B.esc(reason) or '—'} · кем: id {uid}")
+            await B.mod_log(bot, f"// <b>Объявление отклонено (из штаба)</b>\n\nЧто: #{ad['id']} «{B.esc(ad['title'])}»\nПричина: {B.esc(reason) or '—'}\nПроверил: id {uid}")
             return web.json_response({"ok": True, "action": "rejected", "reason": reason})
 
         if action == "ban":
@@ -976,9 +977,10 @@ async def start(B, bot, port):
                     files.append(blob)
                 else:
                     skipped += 1
-            elif part.name in ("category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle"):
+            elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle"):
                 data[part.name] = B.clean((await part.text())[:700])
         cat, title, price, desc, phone = (data.get(k, "") for k in ("category", "title", "price", "description", "phone"))
+        kind = "buy" if data.get("kind") == "buy" else "sell"
         price = re.sub(r"\s+", "", price)   # цена — только цифры, пробелы-разделители убираем
         nick, gphone = data.get("nick", ""), B.game_phone_digits(data.get("game_phone", ""))
         subcat = data.get("subcategory", "")[:B.MAX_CATEGORY]
@@ -1050,18 +1052,18 @@ async def start(B, bot, port):
         ttl = dur if dur in B.AD_TTL else B.DEFAULT_AD_TTL
         created = int(time.time())
         ad_id = B.q(
-            """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle, kind)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (uid, B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc),
              B.enc(json.dumps(paths)), B.enc(phone), B.enc(B.fmt_game_phone(gphone)), B.enc(nick), "pending", created, created + ttl,
-             tuning, stage, wear, vehicle))
+             tuning, stage, wear, vehicle, kind))
         ad = B.get_ad(ad_id)
         who = f"@{user['username']}" if user.get("username") else "без @username"
         try:
             await B.deliver_to_moderation(bot, ad, who)
         except Exception as e:
             logging.error("Объявление #%s из Mini App не доставлено в модерацию: %s: %s", ad_id, type(e).__name__, e)
-        await B.mod_log(bot, f"// <b>объявление</b>\n\n#{ad_id} «{B.esc(title)}» · {who} · {B.esc(price)}")
+        await B.mod_log(bot, f"// <b>Новое объявление</b>\n\nЧто: #{ad_id} «{B.esc(title)}»\nКатегория: {B.esc(cat)}{' · '+B.esc(subcat) if subcat else ''}\nТип: {'покупка' if kind == 'buy' else 'продажа'}\nЦена: {B.esc(price)}\nАвтор: {who}")
         return web.json_response({"ok": True, "id": ad_id})
 
     async def ad_update(request):
@@ -1078,6 +1080,7 @@ async def start(B, bot, port):
             return err("Редактировать можно только объявления на проверке, отклонённые или активные")
         cat = B.clean(d.get("category", ""))[:B.MAX_CATEGORY]
         subcat = B.clean(d.get("subcategory", ""))[:B.MAX_CATEGORY]
+        kind = "buy" if d.get("kind") == "buy" else "sell"
         subs = B.CAT_SUBS.get(cat, [])
         price = re.sub(r"\s+", "", B.clean(d.get("price", "")))[:20]
         title = B.clean(d.get("title", ""))[:100]
@@ -1127,10 +1130,10 @@ async def start(B, bot, port):
         channel_ids = "[]" if was_active else (ad.get("channel_msg_ids") or "[]")
         B.q("""UPDATE ads SET username=?, category=?, subcategory=?, title=?, price=?, description=?, contact=?, game_phone=?, nick=?,
                status='pending', moderated_by=0, moderated_at=0, reject_reason='', moderation_msg_ids='[]',
-               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=? WHERE id=?""",
+               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=? WHERE id=?""",
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
-             tuning, stage, wear, vehicle, ad["id"]))
+             tuning, stage, wear, vehicle, kind, ad["id"]))
         fresh = B.get_ad(ad["id"])
         who = f"@{user['username']}" if user.get("username") else f"id {uid}"
         sent = True

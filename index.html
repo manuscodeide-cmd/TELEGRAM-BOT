@@ -548,61 +548,16 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 /* ===== роли: создатель и кодер ===== */
 .badge.r-creator{background:#7c3aed;border-color:#7c3aed;color:#fff}
 .badge.r-dev{background:#0e7490;border-color:#0e7490;color:#fff}
-/* новогодняя шапка-плашка в стиле Деда Мороза — только в декабре, в январе исчезает сама */
-.ny-bar{position:relative;margin:0 -12px 12px;padding:11px 14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:#fff;background:linear-gradient(120deg,#7f1d1d,#dc2626 55%,#7f1d1d);border-bottom:3px solid #fbbf24;overflow:hidden}
-.ny-bar svg{width:17px;height:17px;flex:none}
-.ny-bar::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 18% 50%,rgba(255,255,255,.16),transparent 42%),radial-gradient(circle at 82% 50%,rgba(255,255,255,.16),transparent 42%);pointer-events:none}
 /* пилюли внутри шторок переносятся — горизонтальный скролл им не нужен,
    иначе overflow-x:auto подрезает верхнюю и нижнюю обводку */
 .sheet .chips,.f .chips{overflow:visible}
 input.invalid{border-color:var(--danger)!important}
 @media(min-width:700px){.lb-row,.lb-me{max-width:760px;margin-left:auto;margin-right:auto}}
 
-/* ===== новогодняя красная 3D-шапка (падает сверху, исчезает после 1 января) ===== */
-.ny-wrap{position:relative;width:100%;overflow:hidden;pointer-events:none}
-.ny-board{position:relative;left:50%;transform:translateX(-50%);width:min(100%,430px);height:140px;perspective:900px;transform-style:preserve-3d;animation:nyDrop .9s cubic-bezier(.2,.9,.3,1.25) both}
-.ny-face{position:absolute;inset:0;border-radius:16px;background:linear-gradient(135deg,#dc2626 0%,#b91c1c 50%,#7f1d1d 100%);border:3px solid #fee2e2;box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.12);transform-style:preserve-3d;backface-visibility:hidden;overflow:hidden;animation:nyWobble 3s ease-in-out infinite}
-.ny-face::before{content:'';position:absolute;inset:-10%;background:radial-gradient(circle at 25% 30%,rgba(255,255,255,.15),transparent 40%),radial-gradient(circle at 75% 70%,rgba(255,255,255,.12),transparent 45%);pointer-events:none}
-.ny-text{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;color:#fff;font-weight:800;letter-spacing:.08em;text-transform:uppercase;font-size:15px;text-shadow:0 2px 4px rgba(0,0,0,.25)}
-.ny-text b{font-size:18px}
-.ny-text .ny-sub{font-size:11px;font-weight:600;opacity:.9;letter-spacing:.12em;margin-top:2px}
-.ny-ball{position:absolute;z-index:1;border-radius:50%;border:2px solid rgba(255,255,255,.6);background:rgba(255,255,255,.1);backdrop-filter:blur(4px)}
-.ny-ball.b1{width:14px;height:14px;top:16px;left:16px;background:rgba(255,255,255,.55)}
-.ny-ball.b2{width:20px;height:20px;top:44px;right:18px;background:rgba(34,197,94,.35)}
-.ny-ball.b3{width:10px;height:10px;top:96px;left:22px;background:rgba(16,185,129,.35)}
-.ny-ball.b4{width:16px;height:16px;bottom:22px;right:26px;background:rgba(74,222,128,.4)}
-.ny-spruce{position:absolute;z-index:2;bottom:-6px;left:50%;transform:translateX(-50%) scale(.75);filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
-.ny-spruce path{fill:#15803d;stroke:#14532d;stroke-width:1.5}
-.ny-star{position:absolute;z-index:3;top:10px;left:50%;transform:translateX(-50%) scale(.85);color:#fee2e2;filter:drop-shadow(0 0 6px rgba(254,226,226,.7))}
-.ny-star path{fill:currentColor}
-.ny-snow{position:absolute;inset:0;z-index:4;pointer-events:none;overflow:hidden}
-.ny-flake{position:absolute;background:#fff;border-radius:50%;opacity:.75;animation:nyFall linear infinite}
-@keyframes nyDrop{from{transform:translateX(-50%) translateY(-150%) rotateX(75deg);opacity:0}to{transform:translateX(-50%) translateY(0) rotateX(0);opacity:1}}
-@keyframes nyWobble{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
-@keyframes nyFall{0%{transform:translateY(-10px) rotate(0deg)}100%{transform:translateY(160px) rotate(720deg)}}
-.ny-wrap.hidden{display:none}
 </style>
 </head>
 <body>
 <div id="root"></div>
-<div class="ny-wrap" id="ny-wrap">
-  <div class="ny-board">
-    <div class="ny-face">
-      <div class="ny-ball b1"></div>
-      <div class="ny-ball b2"></div>
-      <div class="ny-ball b3"></div>
-      <div class="ny-ball b4"></div>
-      <svg class="ny-spruce" viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg">
-        <path d="M60 10 L100 110 L20 110 Z"/>
-        <path d="M60 25 L95 85 L25 85 Z"/>
-        <path d="M60 40 L80 70 L40 70 Z"/>
-      </svg>
-      <svg class="ny-star" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path d="M12 2l1.5 4.5L24 7.5l-4.5 3L18 18l-6-3L6 18l1.5-4.5L0 7.5z"/></svg>
-      <div class="ny-text">С Новым Годом!<b>2027</b><span class="ny-sub">Купи-продай</span></div>
-      <div class="ny-snow" id="ny-snow"></div>
-    </div>
-  </div>
-</div>
 <div id="splash"><div class="sp-stage"><div class="sp-hi">Привет!</div><div class="sp-hop"><svg class="sp-logo" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sp-lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f8bff"/><stop offset="1" stop-color="#1b3fb8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#sp-lg)"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#fff"/><circle cx="36" cy="64" r="6" fill="#ffc53d"/><g fill="none" stroke="#1b3fb8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></div></div><div class="sp-name">Купи-продай</div><div class="sp-sub">Загрузка доски…</div><div class="sp-bar"><i></i></div></div>
 <script src="/car_db.js"></script>
 <script src="/biz_db.js"></script>
@@ -623,28 +578,6 @@ function applyTheme(){const d=isDarkUI();document.documentElement.dataset.theme=
 }
 applyTheme();
 
-/* ---------- новогодняя шапка: показывается до 1 января 2027, затем исчезает ---------- */
-(function(){
-  const wrap = document.getElementById('ny-wrap');
-  const snow = document.getElementById('ny-snow');
-  if(!wrap || !snow) return;
-  const now = new Date();
-  const newYear = new Date(now.getFullYear() + 1, 0, 1); // 1 января следующего года
-  if(now >= newYear){ wrap.classList.add('hidden'); return; }
-  // генерируем снежинки
-  for(let i=0;i<22;i++){
-    const f = document.createElement('div');
-    f.className='ny-flake';
-    const sz = Math.random()*6 + 2;
-    f.style.width = sz+'px';
-    f.style.height = sz+'px';
-    f.style.left = Math.random()*100 + '%';
-    f.style.animationDuration = (Math.random()*2 + 2)+'s';
-    f.style.animationDelay = (Math.random()*5)+'s';
-    snow.appendChild(f);
-  }
-})();
-
 /* ---------- мелочи ---------- */
 const CATS=[
  {v:'Транспорт',l:'Транспорт',subs:['Эконом','Средний','Премиум','Грузовой','Водный','Воздушный','Мото-Вело','Автодом','Редкие','Эксклюзив']},
@@ -656,6 +589,37 @@ const CATS=[
  {v:'Прочее',l:'Прочее',subs:['Кейсы','Инструменты','Для крафта','Другое']},
 ];
 const CAT_SUBS=Object.fromEntries(CATS.map(c=>[c.v,c.subs]));
+// Предметы подгрупп: кнопки выбора. Транспорт берёт модели из car_db.js,
+// Бизнесы — из biz_db.js, остальные категории — из этого списка.
+const SUB_ITEMS={
+ 'Недвижимость':{
+  'Дома':['Дом в Графе','Дом у моря','Загородный дом','Шале','Дача','Таунхаус','Дом с баней','Дом на холме'],
+  'Квартиры':['Студия','1-комнатная','2-комнатная','3-комнатная','4-комнатная','Пентхаус','Апартаменты у моря','Квартира в центре'],
+  'Гаражи':['Гараж','Бокс','Подземный паркинг','Гараж с ямой','Секционный гараж','Гаражный кооператив'],
+  'Огороды':['Огород','Ферма','Садовый участок','Плантация','Теплица','Фруктовый сад']},
+ 'Номера':{
+  'Беларусь':['А 1234 АА-7','М 1234 ММ-7','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Рация'],
+  'Россия':['А 123 АА 77','О 123 ОО 77','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Визитка'],
+  'Украина':['АА 1234 АА','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Телефон','Двойной'],
+  'Казахстан':['123 ABC 77','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Тройной','Калькулятор'],
+  'Кастомные':['Кастомный номер','Нарисованный','Светящийся','Неоновый','LED','Хромированный']},
+ 'Аксессуары':{
+  'Шапки и головные уборы':['Кепка','Панама','Шапка-ушанка','Бандана','Шляпа','Хип-хоп шапка','Косынка'],
+  'Маски и очки':['Маска','Очки','Гирлянда','Бандитская маска','3D-очки','VR-очки','Противогаз'],
+  'Сумки и рюкзаки':['Рюкзак','Сумка','Кошелёк','Дорожная сумка','Спортивный рюкзак','Сумка-холодильник'],
+  'Часы и украшения':['Часы','Золотая цепь','Кольцо','Браслет','Кулон','Ролекс','Серьги'],
+  'Автомобильные':['Чехлы на сиденья','Коврики','Багажник','Рейлинги','Дефлекторы','Тонировка','Наклейки']},
+ 'Скины':{
+  'Обычные':['Футболка','Штаны','Кроссовки','Куртка','Шапка','Джойстик'],
+  'Редкие':['Куртка пилота','Кроссовки-хайп','Шлем','Тактический жилет','Кожаная куртка','Снегоступы'],
+  'Эксклюзивные':['Золотой костюм','Хэллоуин-капсула','Новогодний скин','Летний эксклюзив','Праздничный наряд','VIP-скин']},
+ 'Прочее':{
+  'Кейсы':['Кейс','Кейс оружия','Денежный кейс','Аптечка','Бронекейс','Набор инструментов'],
+  'Инструменты':['Набор инструментов','Дрель','Домкрат','Ключи','Верстак','Шиномонтаж'],
+  'Для крафта':['Доски','Металл','Руда','Детали','Химикаты','Топливо'],
+  'Другое':['Рация','Симка','Мешок','Подарок','Пропуск','Значок']}
+};
+const KIND=[['sell','Продам'],['buy','Куплю']];
 const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
 const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
@@ -788,7 +752,7 @@ function filtered(){
 /* ---------- плитка ---------- */
 function tile(a){
   const like=h('button',{class:'like'+(isFav(a.id)?' on':''),'data-fav':a.id,'aria-label':'В избранное',onclick:e=>{e.stopPropagation();toggleFav(a,like)}},svg('heart'));
-  const pic=h('div',{class:'pic'},a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos[0]):h('div',{class:'none'},svg(catIcon(a.category))),a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),like,a.photos.length>1&&h('div',{class:'n'},'1/'+a.photos.length));
+  const pic=h('div',{class:'pic'},a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos[0]):h('div',{class:'none'},svg(catIcon(a.category))),a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),like,a.photos.length>1&&h('div',{class:'n'},'1/'+a.photos.length));
   return h('div',{class:'tile'+(a.status==='sold'?' sold':''),onclick:()=>openAd(a)},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),h('div',{class:'ttl'},a.title),
     h('div',{class:'sub'},h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
 }
@@ -839,7 +803,7 @@ function shell(){
     const priceOn=S.pmin!=null||S.pmax!=null;
     const sel=h('div',{class:'sort'},S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
-    headEl=h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},
+    headEl=h('div',{class:'head'},h('div',{class:'brand'},
       h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},h('img',{class:'logo-img',alt:'',src:document.querySelector('link[rel=icon]').href}),h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
       h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
       searchEl,chips,chips2,favChips);
@@ -944,7 +908,6 @@ const DEF_AVATAR='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http
 function avatarEl(p,cls='avatar sm'){
   return p&&p.avatar?h('img',{class:cls,src:p.avatar,alt:'',referrerpolicy:'no-referrer'}):h('img',{class:cls,src:DEF_AVATAR,alt:''});
 }
-const nyStrip=()=>new Date().getMonth()===11?h('div',{class:'ny-bar'},svg('snow'),h('span',{},'С Новым Годом!'),svg('snow')):null;
 const ROLE_LABEL={owner:'Владелец',creator:'Создатель',admin:'Админ',dev:'Кодер',mod:'Модератор',support:'Поддержка',user:'Игрок'};
 const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r]):null;
 const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
@@ -1088,7 +1051,7 @@ function openAd(a,fromMine){
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},catLabel(a.category))),
     a.photos.length?car:h('div',{class:'car',style:'aspect-ratio:3/1;display:grid;place-items:center;color:var(--muted)'},'Без фото'),a.photos.length>1?dots:'',
     h('div',{class:'pad ad'},h('div',{class:'d-price'},a.price),h('div',{class:'d-ttl'},a.title),
-      h('div',{class:'meta'},h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
+      h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
       fromMine?null:h('div',{style:'margin-top:14px'},box),
       h('div',{class:'card'},h('h3',{},'Описание'),h('p',{class:'desc'},a.description)),
       (a.vehicle||a.tuning||a.stage||a.wear)?h('div',{class:'card',style:'margin-top:10px'},
@@ -1179,23 +1142,41 @@ const vehiclesForSub=sub=>{
   return [];
 };
 function openForm(){
-  const st={cat:'',subcat:'',files:[],ttl:604800,tuning:'',stage:'',wear:''};
+  const st={cat:'',subcat:'',item:'',kind:'sell',files:[],ttl:604800,tuning:'',stage:'',wear:''};
+  const verb=()=>st.kind==='buy'?'Куплю ':'Продам ';
   const sh=h('div',{class:'sheet col'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
   const title=h('input',{type:'text',maxlength:100,placeholder:'Например: Продам BMW M5 F90'});
   const subEl=h('div',{class:'chips',style:'display:none;padding:0;flex-wrap:wrap'});
   const subFree=h('input',{type:'text',maxlength:40,placeholder:'Подкатегория, например: АЗС у метро'});
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
-  subFree.oninput=()=>{st.subcat=subFree.value.trim()};
+  subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item='';syncItems()};
+  const itemChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap'});
+  const itemSec=h('div',{class:'sec',style:'display:none'},
+    h('label',{},'Предмет ',h('em',{},'нажми на кнопку — он подставится в заголовок')),
+    itemChips,h('div',{class:'hint',style:'margin-top:8px'},'Если своего нет в списке — просто впиши его в заголовок.'));
+  function pickItem(it,btn){
+    st.item=it;title.value=verb()+it;
+    [...itemChips.children].forEach(b=>b.classList.toggle('on',b===btn));
+  }
+  function syncItems(){
+    const list=(SUB_ITEMS[st.cat]||{})[st.subcat]||[];
+    itemChips.replaceChildren(...list.map(it=>h('button',{type:'button',class:'chip'+(st.item===it?' on':''),onclick:e=>pickItem(it,e.currentTarget)},it)));
+    itemSec.style.display=list.length?'block':'none';
+  }
+  const kindRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
+    ...KIND.map(([k,l])=>h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:e=>{
+      st.kind=k;if(st.item)title.value=verb()+st.item;
+      [...kindRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}} ,l)));
   const catEl=h('div',{class:'cats'},CATS.map(c=>h('button',{type:'button',onclick:e=>{
-    st.cat=c.v;st.subcat='';subFree.value='';subEl.replaceChildren();
+    st.cat=c.v;st.subcat='';st.item='';subFree.value='';subEl.replaceChildren();
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
     subFreeBox.style.display=subs.length?'none':'block';
-    st.cat=c.v;vehPick.input.value='';syncCar();
+    st.cat=c.v;vehPick.input.value='';syncCar();syncItems();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
-    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subFree.value='';vehPick.input.value='';syncCar();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
-    title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':'Например: Продам '+c.l.toLowerCase()));
+    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncItems();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+    title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase()));
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
   }},h('span',{class:'cat-l'},c.l))));
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5200000'});
@@ -1235,8 +1216,8 @@ function openForm(){
     const moto=info?!!info.m:/(yamaha|harley|honda cb|bike|скутер|мото|scooter|wolverine|dt-1|bmx|snowboard|mtb|chopper|revo|pcx|cbr|xsr|байк|мотоцикл|vespa|piaggio|kymco|suzuki|kawasaki|ducati|ktm|husqvarna|triumph|indian|victory|bajaj|tvs|hero|cfmoto|qjmotor)/i.test(car);
     stageBox.style.display=moto?'none':'block';
     if(moto)st.stage='';
-    if(!info){title.value='Продам '+car;return}
-    if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;subFree.value='';[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
+    if(!info){title.value=verb()+car;return}
+    if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;st.item='';subFree.value='';syncItems();[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
     if(info.p){price.value=fmt(info.p);price.oninput()}
     const lines=[];
     if(info.d)lines.push('Привод: '+info.d);
@@ -1244,7 +1225,8 @@ function openForm(){
     if(info.t){const ev=/%/.test(info.t)||/электро/i.test(info.f||'');lines.push((ev?'Аккумулятор: ':'Объём: ')+info.t)}
     if(info.f)lines.push('Тип топлива: '+info.f);
     if(lines.length)desc.value=lines.join('\n');
-    title.value='Продам '+car;
+    title.value=verb()+car;
+    st.item=car;
   }
   const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес');
   const bizFields=h('div',{class:'sec',style:'display:none'},
@@ -1252,14 +1234,15 @@ function openForm(){
     h('div',{class:'hint',style:'margin-top:8px'},'Бизнес можно найти в списке или вписать вручную. При выборе подставятся тип, цена и локация.'));
   function applyBiz(biz){
     const info=bizInfo(biz);
-    if(!info){title.value='Продаю '+biz;return}
-    if(info.t){st.subcat=info.t;subFree.value=info.t;}
+    if(!info){title.value=verb()+biz;st.item=biz;return}
+    if(info.t){st.subcat=info.t;subFree.value=info.t;st.item='';syncItems();}
     if(info.p){price.value=fmt(info.p);price.oninput()}
     const lines=[];
     if(info.t)lines.push('Тип: '+info.t);
     if(info.l)lines.push('Локация: '+info.l);
     if(lines.length)desc.value=lines.join('\n');
-    title.value='Продаю '+biz;
+    title.value=verb()+biz;
+    st.item=biz;
   }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
@@ -1269,7 +1252,7 @@ function openForm(){
   const send=h('button',{class:'btn',type:'button'},'Отправить на проверку');
   send.onclick=()=>{
     const cat=st.cat||'';
-    if(cat.length<2)return toast('Выбери или напиши, что продаёшь');
+    if(cat.length<2)return toast('Выбери категорию и что продаёшь или покупаешь');
     if(/https?:\/\/|www\.|t\.me\//i.test(cat))return toast('Ссылки в категории запрещены');
     if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');
     if(!price.value.trim())return toast('Укажи цену');
@@ -1278,7 +1261,7 @@ function openForm(){
     if(!nickOk(nick.value))return toast('Ник в игре: только английские буквы, формат Name_Surname');
     const needSubs=CAT_SUBS[cat]||[];
     if(needSubs.length&&!needSubs.includes(st.subcat))return toast('Выбери подкатегорию');
-    const fd=new FormData();fd.append('category',cat);fd.append('subcategory',st.subcat||'');
+    const fd=new FormData();fd.append('kind',st.kind);fd.append('category',cat);fd.append('subcategory',st.subcat||'');
     const isCar=cat==='Транспорт';fd.append('vehicle',isCar?vehPick.input.value.trim():'');fd.append('tuning',isCar?tuning.value.trim():'');fd.append('stage',isCar?st.stage:'');fd.append('wear',isCar?wear.value.trim():'');
     fd.append('title',title.value);fd.append('price',price.value);fd.append('description',desc.value);
     fd.append('phone',c.phone);fd.append('nick',nick.value.trim());fd.append('game_phone',c.gp);fd.append('tg','0');fd.append('duration',st.ttl);
@@ -1295,7 +1278,8 @@ function openForm(){
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Новое объявление')),
     h('div',{class:'pad f'},h('div',{class:'sec'},
       h('label',{},'Фото ',h('em',{},'до 5, первое будет обложкой')),ph,file),h('div',{class:'sec'},
-      h('label',{},'Что продаёшь'),catEl,subEl,subFreeBox,
+      h('label',{},'Тип объявления'),kindRow,
+      h('label',{},'Категория'),catEl,subEl,subFreeBox,itemSec,
       h('label',{},'Заголовок'),title,
       h('label',{},'Цена'),price,phint,
       h('label',{},'Описание'),desc,cnt),h('div',{class:'sec'},
@@ -1401,6 +1385,7 @@ function editAd(a){
   const s=sheetShell('Редактировать #'+a.id);s.body.classList.add('f');
   const cats=[...new Set([...CATS.map(c=>c.v),...S.ads.map(x=>x.category),a.category].filter(Boolean))];
   const cat=h('select',{style:'width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;outline:0'},cats.map(c=>h('option',{value:c,selected:c===a.category},catLabel(c))));
+  const kind=h('select',{style:'width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;outline:0;margin-top:8px'},KIND.map(([k,l])=>h('option',{value:k,selected:(a.kind||'sell')===k},l)));
   const title=h('input',{type:'text',maxlength:100,value:a.title});
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,value:String((a.price||'').replace(/\D/g,''))});
   price.oninput=()=>{price.value=price.value.replace(/[^\d\s]/g,'').replace(/\s{2,}/g,' ')};
@@ -1428,15 +1413,15 @@ function editAd(a){
     if(!/^\d{1,20}$/.test(price.value.replace(/\s/g,'')))return toast('Цена: только цифры');
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const subs=CAT_SUBS[cat.value]||[];if(subs.length&&!subs.includes(subcat.value))return toast('Выбери подкатегорию');
-    const c=readContact(contact.value);if(!c)return toast('Контакт: юзер или телефон в игре');if(!nickOk(nick.value))return toast('Ник в игре: только английские буквы, формат Name_Surname');const isCar=cat.value==='Транспорт';save.disabled=true;try{await post('/api/ad/update',{id:a.id,category:cat.value,subcategory:subcat.value,title:title.value,price:price.value,description:desc.value,contact:c.phone,nick:nick.value,game_phone:c.gp,tg:'0',vehicle:isCar?vehPick.input.value.trim():'',tuning:isCar?tuning.value.trim():'',stage:isCar?stage.value.trim():'',wear:isCar?wear.value.trim():''});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
-  s.body.append(h('label',{},'Категория'),cat,h('label',{},'Подгруппа'),subChips,subcat,h('label',{},'Заголовок'),title,h('label',{},'Цена'),price,h('label',{},'Описание (кратко)'),desc,
+    const c=readContact(contact.value);if(!c)return toast('Контакт: юзер или телефон в игре');if(!nickOk(nick.value))return toast('Ник в игре: только английские буквы, формат Name_Surname');const isCar=cat.value==='Транспорт';save.disabled=true;try{await post('/api/ad/update',{id:a.id,kind:kind.value,category:cat.value,subcategory:subcat.value,title:title.value,price:price.value,description:desc.value,contact:c.phone,nick:nick.value,game_phone:c.gp,tg:'0',vehicle:isCar?vehPick.input.value.trim():'',tuning:isCar?tuning.value.trim():'',stage:isCar?stage.value.trim():'',wear:isCar?wear.value.trim():''});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
+  s.body.append(h('label',{},'Тип объявления'),kind,h('label',{},'Категория'),cat,h('label',{},'Подгруппа'),subChips,subcat,h('label',{},'Заголовок'),title,h('label',{},'Цена'),price,h('label',{},'Описание (кратко)'),desc,
     h('label',{},'Контакт для связи (юзер или телефон в игре)'),contact,h('label',{},'Ник в игре'),nick,
     carBox,
     h('div',{class:'hint',style:'margin-top:10px'},'Фото в этой форме не меняются. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));
 }
 function mineView(){
-  root.replaceChildren(h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Профиль')),h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help'))))));
+  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Профиль')),h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help'))))));
   root.append(h('div',{class:'profile-box'},profileCard()));
   if(!S.me.mine.length){root.append(h('div',{class:'empty'},h('b',{},'Пока пусто'),'Подай объявление кнопкой «Подать».'));return}
   const mineItem=a=>{
@@ -1447,7 +1432,7 @@ function mineView(){
     const left=a.status==='active'&&a.expires_at?h('div',{class:'hint',style:'margin-top:4px'},'В ленте: '+leftTxt(a)):null;
     return h('div',{class:'line',onclick:()=>openAd(a,1)},h('div',{class:'pic'},a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos[0]):h('div',{class:'none'},svg('img'))),
       h('div',{class:'tb'},h('span',{class:'st '+a.status},STATUS[a.status]||a.status),h('div',{class:'price'},a.price),h('div',{class:'ttl'},a.title),
-        h('div',{class:'sub'},h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),a.likes),h('span',{},ago(a.ts))),reason,left,tools));
+        h('div',{class:'sub'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):null,h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),a.likes),h('span',{},ago(a.ts))),reason,left,tools));
   };
   const live=S.me.mine.filter(a=>!['sold','removed'].includes(a.status));
   const old=S.me.mine.filter(a=>['sold','removed'].includes(a.status));
@@ -1458,7 +1443,7 @@ function mineView(){
 /* ---------- штаб ---------- */
 async function staffView(){
   const roleName=ROLE_LABEL[S.me.role]||'Штаб';
-  root.replaceChildren(h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Штаб')),h('span',{},roleName))));
+  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Штаб')),h('span',{},roleName))));
   root.append(h('div',{class:'hint',style:'padding:2px 16px 10px'},'Объявления проверяются кнопками в группе модерации — здесь только просмотр очереди. Инструменты управления — ниже.'));
   try{
     const r=await api('/api/staff/queue');
@@ -1630,7 +1615,7 @@ async function topView(){
   const kinds=h('div',{class:'lb-kinds'},...([['users','Игроки'],['sellers','Продавцы']].map(([k,l])=>
     h('button',{class:'chip'+(S.lbKind===k?' on':''),onclick:()=>{S.lbKind=k;topView()}},l))));
   const box=h('div');
-  root.replaceChildren(h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},
+  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},
       h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Рейтинг')))),kinds,box);
   box.replaceChildren(h('div',{class:'lb-empty'},'Загрузка...'));
   try{
