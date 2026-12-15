@@ -548,10 +548,13 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 /* ===== роли: создатель и кодер ===== */
 .badge.r-creator{background:#7c3aed;border-color:#7c3aed;color:#fff}
 .badge.r-dev{background:#0e7490;border-color:#0e7490;color:#fff}
+<<<<<<< Updated upstream
 /* новогодняя шапка-плашка в стиле Деда Мороза — только в декабре, в январе исчезает сама */
 .ny-bar{position:relative;margin:0 -12px 12px;padding:11px 14px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:13px;font-weight:750;letter-spacing:.07em;text-transform:uppercase;color:#fff;background:linear-gradient(120deg,#7f1d1d,#dc2626 55%,#7f1d1d);border-bottom:3px solid #fbbf24;overflow:hidden}
 .ny-bar svg{width:17px;height:17px;flex:none}
 .ny-bar::after{content:'';position:absolute;inset:0;background:radial-gradient(circle at 18% 50%,rgba(255,255,255,.16),transparent 42%),radial-gradient(circle at 82% 50%,rgba(255,255,255,.16),transparent 42%);pointer-events:none}
+=======
+>>>>>>> Stashed changes
 /* пилюли внутри шторок переносятся — горизонтальный скролл им не нужен,
    иначе overflow-x:auto подрезает верхнюю и нижнюю обводку */
 .sheet .chips,.f .chips{overflow:visible}
@@ -559,6 +562,7 @@ input.invalid{border-color:var(--danger)!important}
 @media(min-width:700px){.lb-row,.lb-me{max-width:760px;margin-left:auto;margin-right:auto}}
 
 /* ===== новогодняя красная 3D-шапка (падает сверху, исчезает после 1 января) ===== */
+<<<<<<< Updated upstream
 .ny-wrap{position:relative;width:100%;overflow:hidden;pointer-events:none}
 .ny-board{position:relative;left:50%;transform:translateX(-50%);width:min(100%,430px);height:140px;perspective:900px;transform-style:preserve-3d;animation:nyDrop .9s cubic-bezier(.2,.9,.3,1.25) both}
 .ny-face{position:absolute;inset:0;border-radius:16px;background:linear-gradient(135deg,#dc2626 0%,#b91c1c 50%,#7f1d1d 100%);border:3px solid #fee2e2;box-shadow:0 20px 60px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.12);transform-style:preserve-3d;backface-visibility:hidden;overflow:hidden;animation:nyWobble 3s ease-in-out infinite}
@@ -581,10 +585,15 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes nyWobble{0%,100%{transform:rotate(-1deg)}50%{transform:rotate(1deg)}}
 @keyframes nyFall{0%{transform:translateY(-10px) rotate(0deg)}100%{transform:translateY(160px) rotate(720deg)}}
 .ny-wrap.hidden{display:none}
+=======
+.logo-hatw{position:relative;flex:none;display:inline-flex}
+.logo-hatw.ny::after{content:'';position:absolute;left:-4px;top:-8px;width:28px;height:21px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 48'%3E%3Cpath d='M6 38C8 14 24 4 44 6c-6 4-8 10-8 16l22 10c-2 6-10 8-18 7-12 2-26 1-34-1z' fill='%23dc2626'/%3E%3Cpath d='M4 34c14 6 38 8 56 0l2 8c-18 8-42 6-58 0z' fill='%23fff'/%3E%3Ccircle cx='46' cy='7' r='6' fill='%23fff'/%3E%3C/svg%3E") center/contain no-repeat;transform:rotate(-14deg);pointer-events:none}
+>>>>>>> Stashed changes
 </style>
 </head>
 <body>
 <div id="root"></div>
+<<<<<<< Updated upstream
 <div class="ny-wrap" id="ny-wrap">
   <div class="ny-board">
     <div class="ny-face">
@@ -603,6 +612,8 @@ input.invalid{border-color:var(--danger)!important}
     </div>
   </div>
 </div>
+=======
+>>>>>>> Stashed changes
 <div id="splash"><div class="sp-stage"><div class="sp-hi">Привет!</div><div class="sp-hop"><svg class="sp-logo" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sp-lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f8bff"/><stop offset="1" stop-color="#1b3fb8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#sp-lg)"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#fff"/><circle cx="36" cy="64" r="6" fill="#ffc53d"/><g fill="none" stroke="#1b3fb8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></div></div><div class="sp-name">Купи-продай</div><div class="sp-sub">Загрузка доски…</div><div class="sp-bar"><i></i></div></div>
 <script src="/car_db.js"></script>
 <script src="/biz_db.js"></script>
@@ -623,6 +634,7 @@ function applyTheme(){const d=isDarkUI();document.documentElement.dataset.theme=
 }
 applyTheme();
 
+<<<<<<< Updated upstream
 /* ---------- новогодняя шапка: показывается до 1 января 2027, затем исчезает ---------- */
 (function(){
   const wrap = document.getElementById('ny-wrap');
@@ -646,6 +658,10 @@ applyTheme();
 })();
 
 /* ---------- мелочи ---------- */
+=======
+/* ---------- мелочи ---------- */
+const NY_ON=(d=>d.getMonth()===11||(d.getMonth()===0&&d.getDate()<=10))(new Date());
+>>>>>>> Stashed changes
 const CATS=[
  {v:'Транспорт',l:'Транспорт',subs:['Эконом','Средний','Премиум','Грузовой','Водный','Воздушный','Мото-Вело','Автодом','Редкие','Эксклюзив']},
  {v:'Недвижимость',l:'Недвижимость',subs:['Дома','Квартиры','Гаражи','Огороды']},
@@ -839,8 +855,13 @@ function shell(){
     const priceOn=S.pmin!=null||S.pmax!=null;
     const sel=h('div',{class:'sort'},S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
+<<<<<<< Updated upstream
     headEl=h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},
       h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},h('img',{class:'logo-img',alt:'',src:document.querySelector('link[rel=icon]').href}),h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
+=======
+    headEl=h('div',{class:'head'},h('div',{class:'brand'},
+      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},h('span',{class:'logo-hatw'+(NY_ON?' ny':'')},h('img',{class:'logo-img',alt:'',src:document.querySelector('link[rel=icon]').href})),h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
+>>>>>>> Stashed changes
       h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
       searchEl,chips,chips2,favChips);
     listEl=h('div');
@@ -944,7 +965,10 @@ const DEF_AVATAR='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http
 function avatarEl(p,cls='avatar sm'){
   return p&&p.avatar?h('img',{class:cls,src:p.avatar,alt:'',referrerpolicy:'no-referrer'}):h('img',{class:cls,src:DEF_AVATAR,alt:''});
 }
+<<<<<<< Updated upstream
 const nyStrip=()=>new Date().getMonth()===11?h('div',{class:'ny-bar'},svg('snow'),h('span',{},'С Новым Годом!'),svg('snow')):null;
+=======
+>>>>>>> Stashed changes
 const ROLE_LABEL={owner:'Владелец',creator:'Создатель',admin:'Админ',dev:'Кодер',mod:'Модератор',support:'Поддержка',user:'Игрок'};
 const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r]):null;
 const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
@@ -1162,7 +1186,11 @@ function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни ввод�
   const list=h('div',{class:'veh-list',style:'display:none'});
   const show=()=>{
     const q=VEH_NORM(input.value.trim());
+<<<<<<< Updated upstream
     const P=typeof pool==='function'?pool():pool;const items=q?P.filter(v=>VEH_NORM(v).includes(q)):P.slice(0,80);
+=======
+    const items=q?pool.filter(v=>VEH_NORM(v).includes(q)):pool.slice(0,80);
+>>>>>>> Stashed changes
     list.replaceChildren(...(items.length?items.slice(0,100).map(v=>h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},v)):h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')));
     list.style.display='block';
   };
@@ -1172,12 +1200,15 @@ function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни ввод�
   return{box:h('div',{class:'veh'},input,list),input};
 }
 const subLabel=c=>c;
+<<<<<<< Updated upstream
 const SUB_CLASS={'Эконом':'Низкий класс','Средний':'Средний класс','Премиум':'Премиум класс'};
 const vehiclesForSub=sub=>{
   if(SUB_CLASS[sub])return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&i.c===SUB_CLASS[sub]});
   if(sub==='Мото-Вело')return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&(i.m||i.c==='')});
   return [];
 };
+=======
+>>>>>>> Stashed changes
 function openForm(){
   const st={cat:'',subcat:'',files:[],ttl:604800,tuning:'',stage:'',wear:''};
   const sh=h('div',{class:'sheet col'});
@@ -1192,9 +1223,15 @@ function openForm(){
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
     subFreeBox.style.display=subs.length?'none':'block';
+<<<<<<< Updated upstream
     st.cat=c.v;vehPick.input.value='';syncCar();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subFree.value='';vehPick.input.value='';syncCar();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+=======
+    carFields.style.display=c.v==='Транспорт'?'block':'none';
+    bizFields.style.display=c.v==='Бизнесы'?'block':'none';
+    subs.forEach(s=>subEl.append(h('button',{type:'button',onclick:ee=>{st.subcat=s;subFree.value='';[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+>>>>>>> Stashed changes
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':'Например: Продам '+c.l.toLowerCase()));
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
   }},h('span',{class:'cat-l'},c.l))));
@@ -1215,14 +1252,19 @@ function openForm(){
   ['Нет','Stage 1','Stage 2','Stage 3'].forEach(sv=>{const b=h('button',{type:'button',onclick:()=>stageVal(sv==='Нет'?'':sv)},sv);b._v=sv==='Нет'?'':sv;stageBtns.push(b);stageRow.append(b)});
   stageVal('');
   const stageBox=h('div',{},h('label',{},'Стейдж'),stageRow);
+<<<<<<< Updated upstream
   const vehPick=vehiclePicker('',applyCar,()=>vehiclesForSub(st.subcat));
   const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — дальше появится список моделей этой подгруппы.');
+=======
+  const vehPick=vehiclePicker('',applyCar);
+>>>>>>> Stashed changes
   const carFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Модель ТС'),vehPick.box,
     h('label',{},'Тюнинг'),tuning,
     stageBox,
     h('label',{},'Износ тюнинга'),wear,
     h('div',{class:'hint',style:'margin-top:8px'},'Модель можно найти в списке или вписать вручную. При выборе подставятся класс, цена и характеристики — стейдж выбери свой.'));
+<<<<<<< Updated upstream
   function syncCar(){
     const isT=st.cat==='Транспорт';
     carFields.style.display=isT&&st.subcat?'block':'none';
@@ -1230,6 +1272,8 @@ function openForm(){
     const n=vehiclesForSub(st.subcat).length;
     vehPick.input.placeholder=n?'Выбери '+st.subcat.toLowerCase()+' из списка ('+n+')':'Впиши модель вручную';
   }
+=======
+>>>>>>> Stashed changes
   function applyCar(car){
     const info=carInfo(car);
     const moto=info?!!info.m:/(yamaha|harley|honda cb|bike|скутер|мото|scooter|wolverine|dt-1|bmx|snowboard|mtb|chopper|revo|pcx|cbr|xsr|байк|мотоцикл|vespa|piaggio|kymco|suzuki|kawasaki|ducati|ktm|husqvarna|triumph|indian|victory|bajaj|tvs|hero|cfmoto|qjmotor)/i.test(car);
@@ -1302,7 +1346,11 @@ function openForm(){
       h('label',{},'Срок публикации ',h('em',{},'объявление уйдёт из ленты по истечении')),durRow,
       h('label',{},'Контакт для связи ',h('em',{},'юзер или телефон в игре')),contact,
       h('label',{},'Ник в игре ',h('em',{},'необязательно')),nick,
+<<<<<<< Updated upstream
       carHint,carFields,bizFields,
+=======
+      carFields,bizFields,
+>>>>>>> Stashed changes
       h('div',{class:'hint',style:'margin-top:12px'},'Контакты видны только тем, кто нажал «Показать контакты». Ссылки в тексте запрещены.')),
       prog),h('div',{class:'dock'},send));
   document.body.append(sh);
@@ -1436,7 +1484,11 @@ function editAd(a){
     h('div',{style:'margin-top:16px'},save));
 }
 function mineView(){
+<<<<<<< Updated upstream
   root.replaceChildren(h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Профиль')),h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help'))))));
+=======
+  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Профиль')),h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help'))))));
+>>>>>>> Stashed changes
   root.append(h('div',{class:'profile-box'},profileCard()));
   if(!S.me.mine.length){root.append(h('div',{class:'empty'},h('b',{},'Пока пусто'),'Подай объявление кнопкой «Подать».'));return}
   const mineItem=a=>{
@@ -1458,7 +1510,11 @@ function mineView(){
 /* ---------- штаб ---------- */
 async function staffView(){
   const roleName=ROLE_LABEL[S.me.role]||'Штаб';
+<<<<<<< Updated upstream
   root.replaceChildren(h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Штаб')),h('span',{},roleName))));
+=======
+  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Штаб')),h('span',{},roleName))));
+>>>>>>> Stashed changes
   root.append(h('div',{class:'hint',style:'padding:2px 16px 10px'},'Объявления проверяются кнопками в группе модерации — здесь только просмотр очереди. Инструменты управления — ниже.'));
   try{
     const r=await api('/api/staff/queue');
@@ -1630,7 +1686,11 @@ async function topView(){
   const kinds=h('div',{class:'lb-kinds'},...([['users','Игроки'],['sellers','Продавцы']].map(([k,l])=>
     h('button',{class:'chip'+(S.lbKind===k?' on':''),onclick:()=>{S.lbKind=k;topView()}},l))));
   const box=h('div');
+<<<<<<< Updated upstream
   root.replaceChildren(h('div',{class:'head'},nyStrip(),h('div',{class:'brand'},
+=======
+  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},
+>>>>>>> Stashed changes
       h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Рейтинг')))),kinds,box);
   box.replaceChildren(h('div',{class:'lb-empty'},'Загрузка...'));
   try{
