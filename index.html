@@ -597,35 +597,7 @@ const CATS=[
  {v:'Прочее',l:'Прочее',subs:['Кейсы','Инструменты','Для крафта','Другое']},
 ];
 const CAT_SUBS=Object.fromEntries(CATS.map(c=>[c.v,c.subs]));
-// Предметы подгрупп: кнопки выбора. Транспорт берёт модели из car_db.js,
-// Бизнесы — из biz_db.js, остальные категории — из этого списка.
-const SUB_ITEMS={
- 'Недвижимость':{
-  'Дома':['Дом в Графе','Дом у моря','Загородный дом','Шале','Дача','Таунхаус','Дом с баней','Дом на холме'],
-  'Квартиры':['Студия','1-комнатная','2-комнатная','3-комнатная','4-комнатная','Пентхаус','Апартаменты у моря','Квартира в центре'],
-  'Гаражи':['Гараж','Бокс','Подземный паркинг','Гараж с ямой','Секционный гараж','Гаражный кооператив'],
-  'Огороды':['Огород','Ферма','Садовый участок','Плантация','Теплица','Фруктовый сад']},
- 'Номера':{
-  'Беларусь':['А 1234 АА-7','М 1234 ММ-7','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Рация'],
-  'Россия':['А 123 АА 77','О 123 ОО 77','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Визитка'],
-  'Украина':['АА 1234 АА','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Телефон','Двойной'],
-  'Казахстан':['123 ABC 77','Красивый номер','Зеркальный','Каскад','Палиндром','Счастливый 777','Тройной','Калькулятор'],
-  'Кастомные':['Кастомный номер','Нарисованный','Светящийся','Неоновый','LED','Хромированный']},
- 'Аксессуары':{
-  'Шапки и головные уборы':['Кепка','Панама','Шапка-ушанка','Бандана','Шляпа','Хип-хоп шапка','Косынка'],
-  'Сумки и рюкзаки':['Рюкзак','Сумка','Кошелёк','Дорожная сумка','Спортивный рюкзак','Сумка-холодильник'],
-  'Часы и украшения':['Часы','Золотая цепь','Кольцо','Браслет','Кулон','Ролекс','Серьги'],
-  'Автомобильные':['Чехлы на сиденья','Коврики','Багажник','Рейлинги','Дефлекторы','Тонировка','Наклейки']},
- 'Скины':{
-  'Обычные':['Футболка','Штаны','Кроссовки','Куртка','Шапка','Джойстик'],
-  'Редкие':['Куртка пилота','Кроссовки-хайп','Шлем','Тактический жилет','Кожаная куртка','Снегоступы'],
-  'Эксклюзивные':['Золотой костюм','Хэллоуин-капсула','Новогодний скин','Летний эксклюзив','Праздничный наряд','VIP-скин']},
- 'Прочее':{
-  'Кейсы':['Кейс','Кейс оружия','Денежный кейс','Аптечка','Бронекейс','Набор инструментов'],
-  'Инструменты':['Набор инструментов','Дрель','Домкрат','Ключи','Верстак','Шиномонтаж'],
-  'Для крафта':['Доски','Металл','Руда','Детали','Химикаты','Топливо'],
-  'Другое':['Рация','Симка','Мешок','Подарок','Пропуск','Значок']}
-};
+
 const KIND=[['sell','Продам'],['buy','Куплю']];
 const KIND_TEXT={
  sell:{price:'Цена',phint:'Только цифры. Цена попадёт в сортировку автоматически.',desc:'Что продаёшь, где находится, основные детали (от 10 символов)'},
@@ -1162,22 +1134,9 @@ function openForm(){
   const subEl=h('div',{class:'chips',style:'display:none;padding:0;flex-wrap:wrap;gap:8px;margin-top:12px'});
   const subFree=h('input',{type:'text',maxlength:40,placeholder:'Подкатегория, например: АЗС у метро'});
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
-  subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item='';syncItems()};
-  const itemChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px;margin-top:10px'});
-  const itemSec=h('div',{class:'sec',style:'display:none'},
-    h('label',{},'Предмет ',h('em',{},'нажми на кнопку — он подставится в заголовок')),
-    itemChips,h('div',{class:'hint',style:'margin-top:8px'},'Если своего нет в списке — просто впиши его в заголовок.'));
-  function pickItem(it,btn){
-    st.item=it;title.value=verb()+it;
-    [...itemChips.children].forEach(b=>b.classList.toggle('on',b===btn));
-  }
-  function syncItems(){
-    const list=(SUB_ITEMS[st.cat]||{})[st.subcat]||[];
-    itemChips.replaceChildren(...list.map(it=>h('button',{type:'button',class:'chip'+(st.item===it?' on':''),onclick:e=>pickItem(it,e.currentTarget)},it)));
-    itemSec.style.display=list.length?'block':'none';
-  }
+  subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item=''};
   const kindRows=[];
-  const setKind=k=>{st.kind=k;if(st.item)title.value=verb()+st.item;
+  const setKind=k=>{st.kind=k;
     const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;
     desc.placeholder=(k==='buy'&&COND_CATS.includes(st.cat))?kt.descCond:kt.desc;
     kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)))};
@@ -1189,10 +1148,10 @@ function openForm(){
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
     subFreeBox.style.display=subs.length?'none':'block';
-    st.cat=c.v;vehPick.input.value='';syncCar();syncItems();
+    st.cat=c.v;vehPick.input.value='';syncCar();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
-    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncItems();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
-    title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase()));
+    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+    title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':(c.v==='Номера'?'Например: Продам номер А111АА77, Россия':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase())));
     desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
   }},h('span',{class:'cat-l'},c.l))));
@@ -1234,8 +1193,8 @@ function openForm(){
     const moto=info?!!info.m:/(yamaha|harley|honda cb|bike|скутер|мото|scooter|wolverine|dt-1|bmx|snowboard|mtb|chopper|revo|pcx|cbr|xsr|байк|мотоцикл|vespa|piaggio|kymco|suzuki|kawasaki|ducati|ktm|husqvarna|triumph|indian|victory|bajaj|tvs|hero|cfmoto|qjmotor)/i.test(car);
     stageBox.style.display=moto?'none':'block';
     if(moto)st.stage='';
-    if(!info){title.value=verb()+car;return}
-    if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;st.item='';subFree.value='';syncItems();[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
+    if(!info)return;
+    if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;st.item='';subFree.value='';[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
     if(info.p){price.value=fmt(info.p);price.oninput()}
     const lines=[];
     if(info.d)lines.push('Привод: '+info.d);
@@ -1243,8 +1202,6 @@ function openForm(){
     if(info.t){const ev=/%/.test(info.t)||/электро/i.test(info.f||'');lines.push((ev?'Аккумулятор: ':'Объём: ')+info.t)}
     if(info.f)lines.push('Тип топлива: '+info.f);
     if(lines.length)desc.value=lines.join('\n');
-    title.value=verb()+car;
-    st.item=car;
   }
   const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес');
   const bizFields=h('div',{class:'sec',style:'display:none'},
@@ -1252,15 +1209,13 @@ function openForm(){
     h('div',{class:'hint',style:'margin-top:8px'},'Бизнес можно найти в списке или вписать вручную. При выборе подставятся тип, цена и локация.'));
   function applyBiz(biz){
     const info=bizInfo(biz);
-    if(!info){title.value=verb()+biz;st.item=biz;return}
-    if(info.t){st.subcat=info.t;subFree.value=info.t;st.item='';syncItems();}
+    if(!info)return;
+    if(info.t){st.subcat=info.t;subFree.value=info.t;st.item='';}
     if(info.p){price.value=fmt(info.p);price.oninput()}
     const lines=[];
     if(info.t)lines.push('Тип: '+info.t);
     if(info.l)lines.push('Локация: '+info.l);
     if(lines.length)desc.value=lines.join('\n');
-    title.value=verb()+biz;
-    st.item=biz;
   }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
@@ -1297,7 +1252,7 @@ function openForm(){
     h('div',{class:'pad f'},h('div',{class:'sec'},
       h('label',{},'Фото ',h('em',{},'до 5, первое будет обложкой')),ph,file),h('div',{class:'sec'},
       h('label',{},'Тип объявления'),kindRow(),
-      h('label',{},'Категория'),catEl,subEl,subFreeBox,itemSec,
+      h('label',{},'Категория'),catEl,subEl,subFreeBox,
       h('label',{},'Заголовок'),title,
       priceLab,price,phint,
       h('label',{},'Описание'),desc,cnt),h('div',{class:'sec'},
