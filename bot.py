@@ -1828,10 +1828,30 @@ def deploy_changelog():
             if m.strip() and not m.strip().lower().startswith("merge")]
     if not msgs:
         return
-    lines = [f"• {esc(m[:120])}" for m in msgs[:15]]
-    if len(msgs) > 15:
-        lines.append(f"• …и ещё {len(msgs) - 15}")
-    log_notice(f"// <b>обновление задеплоено</b>\n{DIV}\n" + "\n".join(lines) + f"\n{DIV}\n{fmt_msk()}")
+    # Классифицируем коммиты в стиле патчноутов: [+] новое, [*] улучшено, [-] удалено, [/] исправлено
+    groups = {"+": [], "*": [], "-": [], "/": []}
+    for m in msgs[:30]:
+        low = m.lower()
+        if re.search(r"фикс|исправ|баг|fallback|не затирает|больше не", low):
+            cat = "/"
+        elif re.search(r"удал|убра", low):
+            cat = "-"
+        elif re.search(r"добав|новы|changelog|логирован|полифилл|совместим", low):
+            cat = "+"
+        else:
+            cat = "*"
+        if m not in groups[cat]:
+            groups[cat].append(m)
+    lines = [f"<b>Здравствуйте, игроки «Купи-продай»!</b>",
+             f"Представляем новое обновление <b>{head[:7]}</b> · {fmt_msk()}", ""]
+    for mark, title in (("+", "Добавлено"), ("*", "Улучшено"), ("-", "Удалено"), ("/", "Исправлено")):
+        if not groups[mark]:
+            continue
+        lines.append(f"<b>[{mark}] {title}</b>")
+        lines += [f"    • {esc(m[:110])}" for m in groups[mark][:10]]
+        lines.append("")
+    lines += ["Приятной игры на Radmir RP!"]
+    log_notice(f"{BRAND}\n{DIV}\n\n" + "\n".join(lines))
 
 
 # ======================= ЗАПУСК =======================
