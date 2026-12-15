@@ -1850,7 +1850,8 @@ def deploy_changelog():
     prev = int(row["value"]) if row and str(row["value"]).isdigit() else 0
     q("INSERT INTO meta (key, value) VALUES ('changelog_n', ?) "
       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(len(lines)),))
-    new = lines[prev:]
+    # В журнал идут только новые функции («+»), исправления и удаления не пишем
+    new = [l for l in lines[prev:] if l.startswith("+")]
     if not new:
         return
     groups = {"+": [], "*": [], "-": [], "/": []}
