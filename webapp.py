@@ -230,6 +230,9 @@ async def start(B, bot, port):
     async def biz_db(request):
         return web.FileResponse(BIZ_DB_PATH)
 
+    async def logo_png(request):
+        return web.FileResponse(os.path.join(HERE, "logo.png"))
+
     async def health(request):
         return web.json_response({"ok": True, "service": "doska"})
 
@@ -1613,7 +1616,7 @@ async def start(B, bot, port):
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[guard])
     app.add_routes([
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
+        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),

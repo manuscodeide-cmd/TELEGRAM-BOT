@@ -390,21 +390,17 @@ body{overflow-x:hidden}
 @media(min-width:700px){.stat-grid{max-width:560px}}
 
 /* сплэш-загрузка */
-#splash{position:fixed;inset:0;z-index:60;display:flex;transition:opacity .45s ease,visibility .45s;background:var(--bg)}
+#splash{position:fixed;inset:0;z-index:60;display:flex;transition:opacity .4s ease,visibility .4s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-.sp-in{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;animation:spIn .7s ease both}
-.sp-logo{display:block;width:56px;height:56px;border-radius:16px;animation:spFlip 3s ease-in-out infinite;transform-style:preserve-3d;box-shadow:0 10px 30px rgba(20,40,120,.16)}
-.sp-name{margin-top:34px;font-size:25px;font-weight:650;letter-spacing:-1.2px;color:var(--text);animation:spUp .6s .15s both}
-.sp-sub{margin-top:10px;font-size:13px;color:var(--muted);font-weight:400;animation:spUp .6s .3s both}
-.sp-dots{margin-top:48px;display:flex;justify-content:center;gap:7px;animation:spUp .6s .45s both}
-.sp-dots i{width:5px;height:5px;border-radius:50%;background:var(--muted);opacity:.3;animation:spPulse 1s infinite ease-in-out}
-.sp-dots i:nth-child(2){animation-delay:.15s}
-.sp-dots i:nth-child(3){animation-delay:.3s}
-.sp-foot{position:absolute;bottom:calc(34px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:10px;letter-spacing:1.5px;text-transform:uppercase;color:var(--muted);opacity:.55;animation:spUp .6s .6s both}
-@keyframes spIn{from{opacity:0}to{opacity:1}}
-@keyframes spUp{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
-@keyframes spFlip{0%{transform:perspective(520px) rotateY(0deg) translateY(0)}50%{transform:perspective(520px) rotateY(180deg) translateY(-7px)}100%{transform:perspective(520px) rotateY(360deg) translateY(0)}}
-@keyframes spPulse{0%,80%,100%{opacity:.3;transform:translateY(0)}40%{opacity:1;transform:translateY(-4px)}}
+.sp-in{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
+.sp-logo{width:52px;height:52px;border-radius:15px;display:block;box-shadow:0 1px 2px rgba(20,25,40,.08),0 8px 24px rgba(20,25,40,.10);animation:spRise .6s cubic-bezier(.2,.8,.3,1) both}
+.sp-name{margin-top:30px;font-size:24px;font-weight:650;letter-spacing:-1.1px;color:var(--text);animation:spRise .6s .12s cubic-bezier(.2,.8,.3,1) both}
+.sp-sub{margin-top:8px;font-size:13px;color:var(--muted);font-weight:400;animation:spRise .6s .22s cubic-bezier(.2,.8,.3,1) both}
+.sp-line{margin-top:44px;width:120px;height:2px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spRise .6s .34s both}
+.sp-line i{position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:999px;background:var(--muted);animation:spSlide 1.4s ease-in-out infinite}
+.sp-foot{position:absolute;bottom:calc(32px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);opacity:.5;animation:spRise .6s .45s both}
+@keyframes spRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spSlide{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* ===== v3: спокойная доска объявлений ===== */
@@ -555,7 +551,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-in"><svg class="sp-logo" viewBox="0 0 128 128" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="sp-lg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#4f8bff"/><stop offset="1" stop-color="#1b3fb8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#sp-lg)"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#fff"/><circle cx="36" cy="64" r="6" fill="#ffc53d"/><g fill="none" stroke="#1b3fb8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg><h1 class="sp-name">Купи. Продай.</h1><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-dots"><i></i><i></i><i></i></div></div><div class="sp-foot">Marketplace · Radmir RP · 14</div></div>
+<div id="splash"><div class="sp-in"><img class="sp-logo" src="logo.png" alt=""><h1 class="sp-name">Купи. Продай.</h1><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Marketplace · Radmir RP · 14</div></div>
 <script src="/car_db.js"></script>
 <script src="/biz_db.js"></script>
 <script>
@@ -566,7 +562,7 @@ if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.l
 let tg=null;
 tgReady.then(()=>{tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}});
 const splashEl=document.getElementById('splash');
-try{document.querySelector('.sp-logo').src=document.querySelector('link[rel=icon]').href}catch(e){}
+try{document.querySelector('.sp-logo').src='logo.png'}catch(e){}
 const splashStart=Date.now();
 let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
