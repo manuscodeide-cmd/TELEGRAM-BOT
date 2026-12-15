@@ -620,6 +620,10 @@ const SUB_ITEMS={
   'Другое':['Рация','Симка','Мешок','Подарок','Пропуск','Значок']}
 };
 const KIND=[['sell','Продам'],['buy','Куплю']];
+const KIND_TEXT={
+ sell:{price:'Цена',phint:'Только цифры. Цена попадёт в сортировку автоматически.',desc:'Что продаёшь, где находится, основные детали (от 10 символов)'},
+ buy:{price:'Бюджет',phint:'За сколько хочешь купить — только цифры.',desc:'Что хочешь купить, в каком состоянии, важные детали (от 10 символов)'}
+};
 const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
 const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
@@ -1166,6 +1170,7 @@ function openForm(){
   }
   const kindRows=[];
   const setKind=k=>{st.kind=k;if(st.item)title.value=verb()+st.item;
+    const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;desc.placeholder=kt.desc;
     kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)))};
   const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
     ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
@@ -1183,6 +1188,7 @@ function openForm(){
   }},h('span',{class:'cat-l'},c.l))));
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5200000'});
   const phint=h('div',{class:'hint'},'Только цифры. Цена попадёт в сортировку автоматически.');
+  const priceLab=h('label',{},KIND_TEXT.sell.price);
   price.oninput=()=>{price.value=price.value.replace(/[^\d\s]/g,'').replace(/\s{2,}/g,' ');const n=parsePrice(price.value);phint.textContent=n?'Для сортировки: '+fmt(n)+' ₽':'Только цифры. Цена попадёт в сортировку автоматически.'};
   const desc=h('textarea',{maxlength:400,placeholder:'Что продаёшь, где находится, основные детали (от 10 символов)'});
   const cnt=h('div',{class:'hint'},'0 из 400');desc.oninput=()=>cnt.textContent=desc.value.length+' из 400';
@@ -1283,7 +1289,7 @@ function openForm(){
       h('label',{},'Тип объявления'),kindRow(),
       h('label',{},'Категория'),catEl,subEl,subFreeBox,itemSec,
       h('label',{},'Заголовок'),title,
-      h('label',{},'Цена'),price,phint,
+      priceLab,price,phint,
       h('label',{},'Описание'),desc,cnt),h('div',{class:'sec'},
       h('label',{},'Срок публикации ',h('em',{},'объявление уйдёт из ленты по истечении')),durRow,
       h('label',{},'Контакт для связи ',h('em',{},'юзер или телефон в игре')),contact,
@@ -1338,7 +1344,7 @@ function editProfile(){
   gNick.oninput=()=>{gNick.value=gNick.value.replace(/[^A-Za-z_ ]/g,'').replace(/\s{2,}/g,' ');gNickErr.classList.remove('show');gNick.classList.remove('invalid')};
   const gId=h('input',{type:'text',maxlength:8,value:p.game_id?p.game_id.replace(/\D/g,''): '',placeholder:'222-223 или 222-2223',inputmode:'numeric'});
   const gIdErr=h('div',{class:'field-err'},'6–7 цифр, например 222-223 или 222-2223');
-  gId.oninput=()=>{gId.value=gId.value.replace(/[^\d\-]/g,'').replace(/(\d{3})-(\d{4})[^\d]/,'$1-$2');gIdErr.classList.remove('show');gId.classList.remove('invalid')};
+  gId.oninput=()=>{gId.value=gId.value.replace(/[^\d\-]/g,'').replace(/(\d{3})-(\d{4})[^\d]/,'$1-$2');if(gId.value.replace(/\D/g,'').length>7)gId.value=gId.value.slice(0,-1);gIdErr.classList.remove('show');gId.classList.remove('invalid')};
   const uname=p.username?'@'+p.username:'';
   const tgRow=h('div',{class:'gp-row',style:'border-top:0'},h('div',{},h('small',{},'Telegram'),h('b',{},uname||(p.tg_link===false?'отключён':'не привязан'))),
     uname||p.tg_link!==false?h('button',{class:'btn sm sec',type:'button',id:'tgTg'},p.tg_link===false?'Привязать':'Отвязать'):null);
@@ -1370,7 +1376,7 @@ function setupProfile(){
   gn.oninput=()=>{gn.value=gn.value.replace(/[^A-Za-z_ ]/g,'').replace(/\s{2,}/g,' ');gnErr.classList.remove('show');gn.classList.remove('invalid')};
   const gid=h('input',{type:'text',maxlength:8,placeholder:'222-223 или 222-2223',value:p.game_id?p.game_id.replace(/\D/g,''):'',inputmode:'numeric'});
   const gidErr=h('div',{class:'field-err'},'6–7 цифр, например 222-223 или 222-2223');
-  gid.oninput=()=>{gid.value=gid.value.replace(/[^\d\-]/g,'');gidErr.classList.remove('show');gid.classList.remove('invalid')};
+  gid.oninput=()=>{gid.value=gid.value.replace(/[^\d\-]/g,'');if(gid.value.replace(/\D/g,'').length>7)gid.value=gid.value.slice(0,-1);gidErr.classList.remove('show');gid.classList.remove('invalid')};
   const save=h('button',{class:'btn',type:'button'},'Продолжить');
   save.onclick=async()=>{
     const nv=gn.value.trim().replace(/ /g,'_'),dv=gid.value.replace(/[\s\-]/g,'');
