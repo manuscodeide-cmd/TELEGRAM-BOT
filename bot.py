@@ -1846,7 +1846,7 @@ def deploy_changelog():
                      if l.strip() and not l.lstrip().startswith("#")]
     except OSError:
         return
-    row = q("SELECT value FROM meta WHERE key='changelog_n'", "one")
+    row = q("SELECT value FROM meta WHERE key='changelog_n'", fetch="one")
     prev = int(row["value"]) if row and str(row["value"]).isdigit() else 0
     q("INSERT INTO meta (key, value) VALUES ('changelog_n', ?) "
       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(len(lines)),))
