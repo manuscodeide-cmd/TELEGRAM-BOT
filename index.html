@@ -1152,11 +1152,11 @@ function openForm(){
   const sh=h('div',{class:'sheet col'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
   const title=h('input',{type:'text',maxlength:100,placeholder:'Например: Продам BMW M5 F90'});
-  const subEl=h('div',{class:'chips',style:'display:none;padding:0;flex-wrap:wrap'});
+  const subEl=h('div',{class:'chips',style:'display:none;padding:0;flex-wrap:wrap;gap:8px;margin-top:12px'});
   const subFree=h('input',{type:'text',maxlength:40,placeholder:'Подкатегория, например: АЗС у метро'});
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
   subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item='';syncItems()};
-  const itemChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap'});
+  const itemChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px;margin-top:10px'});
   const itemSec=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Предмет ',h('em',{},'нажми на кнопку — он подставится в заголовок')),
     itemChips,h('div',{class:'hint',style:'margin-top:8px'},'Если своего нет в списке — просто впиши его в заголовок.'));
