@@ -622,8 +622,9 @@ const SUB_ITEMS={
 const KIND=[['sell','Продам'],['buy','Куплю']];
 const KIND_TEXT={
  sell:{price:'Цена',phint:'Только цифры. Цена попадёт в сортировку автоматически.',desc:'Что продаёшь, где находится, основные детали (от 10 символов)'},
- buy:{price:'Бюджет',phint:'За сколько хочешь купить — только цифры.',desc:'Что хочешь купить, в каком состоянии, важные детали (от 10 символов)'}
+ buy:{price:'Бюджет',phint:'За сколько хочешь купить — только цифры.',desc:'Что хочешь купить, важные детали (от 10 символов)',descCond:'Что хочешь купить, в каком состоянии, важные детали (от 10 символов)'}
 };
+const COND_CATS=['Транспорт','Недвижимость'];
 const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
 const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
@@ -1171,7 +1172,7 @@ function openForm(){
   const kindRows=[];
   const setKind=k=>{st.kind=k;if(st.item)title.value=verb()+st.item;
     const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;
-    desc.placeholder=(k==='buy'&&st.cat==='Аксессуары')?'Что хочешь купить, важные детали (от 10 символов)':kt.desc;
+    desc.placeholder=(k==='buy'&&COND_CATS.includes(st.cat))?kt.descCond:kt.desc;
     kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)))};
   const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
     ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
@@ -1185,7 +1186,7 @@ function openForm(){
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncItems();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase()));
-    desc.placeholder=(st.kind==='buy'&&c.v==='Аксессуары')?'Что хочешь купить, важные детали (от 10 символов)':KIND_TEXT[st.kind].desc;
+    desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
   }},h('span',{class:'cat-l'},c.l))));
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5200000'});
