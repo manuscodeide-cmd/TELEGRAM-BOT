@@ -375,11 +375,14 @@ async def start(B, bot, port):
         return web.json_response({"error": msg}, status=code)
 
     async def notify_mod(text):
-        """Уведомление в группу модерации. Молча пропускаем, если чат не настроен."""
+        """Уведомление в группу модерации. Молча пропускаем, если чат не настроен.
+        Через 10 минут сообщение удаляется — чат не засоряется."""
         if not B.MODERATION_CHAT_ID:
             return
         try:
-            await bot.send_message(B.MODERATION_CHAT_ID, text)
+            m = await bot.send_message(B.MODERATION_CHAT_ID, text)
+            if m is not None:
+                asyncio.create_task(B._log_delete_later(bot, B.MODERATION_CHAT_ID, m.message_id))
         except Exception as e:
             logging.warning("Не удалось отправить уведомление в модерацию: %s", e)
 
@@ -904,6 +907,10 @@ async def start(B, bot, port):
         if not table:
             return err("Неизвестный тип")
         B.q(f"UPDATE {table} SET status='closed' WHERE id=?", (rid,))
+        await B.mod_log(bot, B.log_block("Жалоба закрыта",
+                                         ("тип", "на объявление" if kind == "ad" else "на отзыв"),
+                                         ("id", f"#{rid}"), ("кем", f"id {request['user']['id']}"),
+                                         ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def admin_ad_remove(request):
@@ -942,7 +949,14 @@ async def start(B, bot, port):
         except (ValueError, KeyError, TypeError):
             return err("Ошибка")
         B.q("DELETE FROM review_reports WHERE review_id=?", (rid,))
+        rev = B.q("SELECT * FROM reviews WHERE id=?", (rid,), "one")
         B.q("DELETE FROM reviews WHERE id=?", (rid,))
+        await B.mod_log(bot, B.log_block("Отзыв удалён",
+                                         ("id", f"#{rid}"),
+                                         ("оценка", rev["rating"] if rev else "—"),
+                                         ("текст", B.esc(B.dec(rev["text"]))[:80] if rev else "—"),
+                                         ("кем", f"id {request['user']['id']}"),
+                                         ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
     async def admin_modlog(request):

@@ -594,7 +594,7 @@ def set_admin(arg: str, on: bool, by: int) -> str:
             q("DELETE FROM admins WHERE user_id=?", (uid,))
         log_event(log_block("Права администратора",
                             ("действие", "выдан" if on else "снят"), ("игрок", f"id {uid}"),
-                            ("кем", f"id {by}"), ("когда", fmt_msk())))
+                            ("кем", f"id {by}"), ("когда", fmt_msk())), keep=True)
         return "ok"
     if not re.match(r"^@?[A-Za-z0-9_]{5,32}$", arg):
         return "Укажи числовой ID или @username."
@@ -609,14 +609,14 @@ def set_admin(arg: str, on: bool, by: int) -> str:
             q("INSERT OR IGNORE INTO admin_pending (username_h) VALUES (?)", (uhash(name),))
         log_event(log_block("Права администратора",
                             ("действие", "выдан" if on else "снят"), ("игрок", f"@{name}"),
-                            ("кем", f"id {by}"), ("когда", fmt_msk())))
+                            ("кем", f"id {by}"), ("когда", fmt_msk())), keep=True)
         return "ok"
     q("DELETE FROM admin_pending WHERE username_h=?", (uhash(name),))
     if row:
         q("DELETE FROM admins WHERE user_id=?", (row["user_id"],))
     log_event(log_block("Права администратора",
                         ("действие", "снят"), ("игрок", f"@{name}"),
-                        ("кем", f"id {by}"), ("когда", fmt_msk())))
+                        ("кем", f"id {by}"), ("когда", fmt_msk())), keep=True)
     return "ok"
 
 
@@ -820,36 +820,52 @@ async def actor_name(bot, uid) -> str:
 
 # ---------- Центральный журнал: очередь + worker с повторами ----------
 _log_q = queue.Queue(maxsize=1000)
+LOG_TTL = 600  # рутинные уведомления живут в чате 10 минут, потом удаляются
 
 
-def log_event(text: str):
+def log_event(text: str, keep: bool = False):
     """Ставит событие в очередь журнала. Безопасно вызывать из любого места,
-    включая синхронный код. При переполнении — пишем в stderr, работу не ломаем."""
+    включая синхронный код. При переполнении — пишем в stderr, работу не ломаем.
+    keep=True — сообщение не удаляется (важные события: роли, баны, права)."""
     try:
-        _log_q.put_nowait(f"// <b>лог</b> · {fmt_msk()}\n{DIV}\n\n{text}")
+        _log_q.put_nowait((f"// <b>лог</b> · {fmt_msk()}\n{DIV}\n\n{text}", keep))
     except queue.Full:
         logging.error("Очередь логов переполнена, событие потеряно: %s", text[:120])
 
 
 def log_notice(text: str):
-    """Важное событие в журнал без служебной шапки «лог» — для старта/остановки бота."""
+    """Важное событие в журнал без служебной шапки «лог» — для старта/остановки бота.
+    Не удаляется автоматически."""
     try:
-        _log_q.put_nowait(text)
+        _log_q.put_nowait((text, True))
     except queue.Full:
         logging.error("Очередь логов переполнена, событие потеряно: %s", text[:120])
 
 
+async def _log_delete_later(bot, chat_id, message_id, delay=LOG_TTL):
+    """Удаляет рутинное уведомление из журнала через delay секунд."""
+    try:
+        await asyncio.sleep(delay)
+        await bot.delete_message(chat_id, message_id)
+    except Exception:
+        pass  # сообщение уже удалено/слишком старое — не страшно
+
+
 async def _log_worker(bot):
     """Доставляет журнал в LOG_CHANNEL_ID (или в чат модерации, если канал не задан).
-    До 3 попыток с backoff; ошибка доставки не влияет на пользовательские операции."""
+    До 3 попыток с backoff; ошибка доставки не влияет на пользовательские операции.
+    Рутинные сообщения (keep=False) удаляются из чата через LOG_TTL секунд."""
     target = LOG_CHANNEL_ID or MODERATION_CHAT_ID
     if not target:
         return
     while True:
-        text = await asyncio.to_thread(_log_q.get)
+        item = await asyncio.to_thread(_log_q.get)
+        text, keep = item if isinstance(item, tuple) else (item, True)
         for attempt in range(3):
             try:
-                await bot.send_message(target, text)
+                m = await bot.send_message(target, text)
+                if not keep and m is not None:
+                    asyncio.create_task(_log_delete_later(bot, target, m.message_id))
                 break
             except Exception as e:
                 if attempt == 2:
@@ -867,10 +883,18 @@ def log_block(title, *pairs):
     return "\n".join(lines)
 
 
-async def mod_log(bot, text: str):
-    """Строка в журнал модерации. Идёт через общую очередь — доставку гарантирует worker."""
+# Заголовки событий, которые не удаляются из чата журнала (важные для истории).
+_KEEP_LOG_TITLES = ("Права администратора", "Привилегия", "роль", "Роль", "забанен",
+                    "Варн", "варн", "Массовое", "Рассылка", "Категория")
+
+
+async def mod_log(bot, text: str, keep: bool = False):
+    """Строка в журнал модерации. Идёт через общую очередь — доставку гарантирует worker.
+    Важные события (роли, баны, варны, права) остаются в чате, рутинные — 10 минут."""
     if LOG_CHANNEL_ID or MODERATION_CHAT_ID:
-        log_event(text)
+        if not keep:
+            keep = any(t in text for t in _KEEP_LOG_TITLES)
+        log_event(text, keep=keep)
 
 
 def _uget(user, name, default=""):
