@@ -508,8 +508,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .lb-place.p2{background:#eceef2;color:#5c6472}
 .lb-place.p3{background:#f3ddc8;color:#8a5a2b}
 .lb-row .who{flex:1;min-width:0}
-.lb-row .who b{display:block;overflow-wrap:anywhere}
-.lb-row .who small{color:var(--muted);font-size:12px}
+.lb-row .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-row .who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 .lb-row .m{flex:none;text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .lb-row .m b{display:block;color:var(--text);font-size:15px}
 .lb-empty{margin:40px 16px;text-align:center;color:var(--muted)}
@@ -1620,8 +1620,9 @@ function adminPanel(){
 /* ---------- рейтинг ---------- */
 function lbRow(x,metric){
   const place=h('div',{class:'lb-place p'+(x.place<=3?x.place:'')},x.place);
+  const sub=[x.game_nick,x.game_id?fmtGameId(x.game_id):''].filter(Boolean).join(' · ')||'на доске';
   return h('div',{class:'lb-row',onclick:()=>openProfile(x.id)},place,avatarEl({avatar:x.avatar},'avatar sm'),
-    h('div',{class:'who'},h('b',{},x.name||'Игрок'),h('small',{},(x.game_nick||x.game_id)?((x.game_nick||'')+(x.game_id?' · '+fmtGameId(x.game_id):'')):'на доске')),
+    h('div',{class:'who'},h('b',{},x.name||'Игрок'),h('small',{},sub)),
     h('div',{class:'m'},metric));
 }
 async function topView(){

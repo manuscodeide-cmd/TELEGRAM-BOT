@@ -652,29 +652,31 @@ async def start(B, bot, port):
         if not B.is_admin(uid):
             return err("Ролями управляют только админы")
         target = B.resolve_uid(who)
-        if not target or target == uid:
-            return err("Укажи другого пользователя")
-        has_user = bool(B.q("SELECT 1 FROM users WHERE user_id=?", (target,), "one"))
+        if target and target == uid:
+            return err("Нельзя выдать роль себе")
+        has_user = bool(target and B.q("SELECT 1 FROM users WHERE user_id=?", (target,), "one"))
         if not has_user and not str(who).lstrip("-").isdigit():
             name = str(who).lstrip("@").lower()
-            if role == "admin" and B.is_owner(uid):
-                B.queue_grant(B.uhash(name), "admin", "", uid)
-                return web.json_response({"ok": True, "pending": True})
-            if role == "mod" and B.is_admin(uid):
-                B.queue_grant(B.uhash(name), "mod", "", uid)
-                return web.json_response({"ok": True, "pending": True})
-            if role == "support" and B.is_admin(uid):
-                B.queue_grant(B.uhash(name), "support", "", uid)
-                return web.json_response({"ok": True, "pending": True})
-            if role == "dev" and B.is_admin(uid):
-                B.queue_grant(B.uhash(name), "dev", "", uid)
-                return web.json_response({"ok": True, "pending": True})
-            if role == "creator" and B.is_owner(uid):
-                B.queue_grant(B.uhash(name), "creator", "", uid)
-                return web.json_response({"ok": True, "pending": True})
-            return err("Пользователь не найден — проверь @username")
-        if not has_user and role == "user":
-            return err("Пользователь не найден — проверь @username")
+            if re.match(r"^[A-Za-z0-9_]{5,32}$", name):
+                if role == "admin" and B.is_owner(uid):
+                    B.queue_grant(B.uhash(name), "admin", "", uid)
+                    return web.json_response({"ok": True, "pending": True})
+                if role == "mod" and B.is_admin(uid):
+                    B.queue_grant(B.uhash(name), "mod", "", uid)
+                    return web.json_response({"ok": True, "pending": True})
+                if role == "support" and B.is_admin(uid):
+                    B.queue_grant(B.uhash(name), "support", "", uid)
+                    return web.json_response({"ok": True, "pending": True})
+                if role == "dev" and B.is_admin(uid):
+                    B.queue_grant(B.uhash(name), "dev", "", uid)
+                    return web.json_response({"ok": True, "pending": True})
+                if role == "creator" and B.is_owner(uid):
+                    B.queue_grant(B.uhash(name), "creator", "", uid)
+                    return web.json_response({"ok": True, "pending": True})
+                return err("Пользователь не найден — проверь @username")
+            return err("Укажи @username или числовой ID")
+        if not has_user:
+            return err("Пользователь не найден — у него ещё нет профиля на доске")
         if role == "admin":
             if not B.is_owner(uid):
                 return err("Админку выдаёт только владелец")
