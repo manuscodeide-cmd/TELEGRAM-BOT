@@ -699,7 +699,7 @@ def parse_duration(token: str):
 
 # ======================= ВАЛИДАЦИЯ =======================
 URL_RE = re.compile(r"(https?://|www\.|t\.me/|telegram\.me/|\b\w+\.(com|ru|net|org|xyz|me|io|ly|cc|top|site|online|info)\b)", re.I)
-NICK_RE = re.compile(r"^[A-Za-z]{2,10}[_ ][A-Za-z]{2,10}$")   # Name_Surname, только латиница, до 20 букв
+NICK_RE = re.compile(r"^[A-Za-z]{2,12}_[A-Za-z]{2,12}$")   # Name_Username, только латиница и _, до 12 букв в каждой части
 JUNK_RUN_RE = re.compile(r"(\S)\1{9,}")   # 10+ одинаковых непробельных символов подряд — спам-мусор
 GAME_PHONE_RE = re.compile(r"^[0-9]{5,7}$")   # контакт в игре: 5–7 цифр, без дефисов
 GAME_ID_RE = re.compile(r"^[0-9]{6,7}$")   # игровой номер/SIM-код в профиле: 6–7 цифр

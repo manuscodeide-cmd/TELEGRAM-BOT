@@ -1006,8 +1006,8 @@ async def start(B, bot, port):
             err = "Описание: от 10 до 400 символов"
         elif phone and not B.CONTACT_RE.match(phone):
             err = "Контакт указан неверно"
-        elif nick and (not B.NICK_RE.match(nick) or any(ch.isdigit() for ch in nick)):
-            err = "Ник в игре: только английские буквы, формат Name_Surname"
+        elif not nick or not B.NICK_RE.match(nick) or any(ch.isdigit() for ch in nick):
+            err = "Ник в игре обязателен: латиница, формат Name_Username"
         elif gphone and not B.GAME_PHONE_RE.match(gphone):
             err = "Номер в игре в формате 22-22-88"
         elif not (phone or nick or gphone):
@@ -1111,8 +1111,8 @@ async def start(B, bot, port):
             problem = "Описание: от 10 до 400 символов"
         elif phone and not B.CONTACT_RE.match(phone):
             problem = "Контакт указан неверно"
-        elif nick and (not B.NICK_RE.match(nick) or any(ch.isdigit() for ch in nick)):
-            problem = "Ник в игре: только английские буквы, формат Name_Surname"
+        elif not nick or not B.NICK_RE.match(nick) or any(ch.isdigit() for ch in nick):
+            problem = "Ник в игре обязателен: латиница, формат Name_Username"
         elif gphone and not B.GAME_PHONE_RE.match(gphone):
             problem = "Номер в игре в формате 22-22-88"
         elif not (phone or nick or gphone):
