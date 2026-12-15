@@ -7,6 +7,7 @@ import logging
 import os
 import queue
 import re
+import signal
 import sqlite3
 import sys
 import tempfile
@@ -778,6 +779,14 @@ def log_event(text: str):
     включая синхронный код. При переполнении — пишем в stderr, работу не ломаем."""
     try:
         _log_q.put_nowait(f"// <b>лог</b> · {fmt_msk()}\n{DIV}\n\n{text}")
+    except queue.Full:
+        logging.error("Очередь логов переполнена, событие потеряно: %s", text[:120])
+
+
+def log_notice(text: str):
+    """Важное событие в журнал без служебной шапки «лог» — для старта/остановки бота."""
+    try:
+        _log_q.put_nowait(text)
     except queue.Full:
         logging.error("Очередь логов переполнена, событие потеряно: %s", text[:120])
 
@@ -1739,7 +1748,7 @@ async def main():
     init_db()
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     asyncio.create_task(_log_worker(bot))
-    log_event("// <b>запуск</b>\n\nбот онлайн")
+    log_notice(f"✅ <b>Купи-продай снова работает</b>\n{DIV}\nБот онлайн · {esc(SERVER_NAME)} · {fmt_msk()}")
     dp = Dispatcher(storage=MemoryStorage())
     guard = Guard()
     dp.message.outer_middleware(guard)
@@ -1772,7 +1781,27 @@ async def main():
     except Exception:
         logging.warning("Не удалось обновить меню команд")
     await bot.delete_webhook(drop_pending_updates=True)
-    await dp.start_polling(bot, allowed_updates=["message", "callback_query"])
+    loop = asyncio.get_running_loop()
+    poll_task = asyncio.create_task(dp.start_polling(bot, allowed_updates=["message", "callback_query"]))
+
+    def _stop(*_):
+        poll_task.cancel()
+
+    for sig in (signal.SIGTERM, signal.SIGINT):
+        try:
+            loop.add_signal_handler(sig, _stop)
+        except Exception:
+            pass
+    try:
+        await poll_task
+    except asyncio.CancelledError:
+        pass
+    log_notice(f"🔄 <b>Купи-продай обновляется</b>\n{DIV}\nБот выключен на обновление — ожидайте, скоро вернусь · {fmt_msk()}")
+    await asyncio.sleep(2)   # даём журналу уйти в админ-чат до выхода
+    try:
+        await bot.session.close()
+    except Exception:
+        pass
 
 
 @router.message(Command("help"))
