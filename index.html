@@ -228,12 +228,14 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .badge.lvl-25{background:#ede9fe;color:#6d28d9}
 .badge.lvl-50{background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.35)}
 .badge.role{font-weight:700;letter-spacing:.02em;text-transform:uppercase;font-size:10px;padding:3px 8px}
-.badge.r-owner{background:var(--vip);border-color:var(--vip);color:#1d1600}
-.badge.r-admin{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-.badge.r-mod{background:var(--text);border-color:var(--text);color:var(--bg)}
-.badge.r-support{background:var(--soft);border-color:var(--line);color:var(--muted)}
+.badge.r-owner{background:#18181b;border-color:#ef4444;color:#ef4444;box-shadow:0 0 10px rgba(239,68,68,.45),inset 0 0 8px rgba(239,68,68,.15)}
+.badge.r-creator{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.badge.r-admin{background:#2563eb;border-color:#2563eb;color:#fff}
+.badge.r-dev{background:#0e7490;border-color:#0e7490;color:#fff}
+.badge.r-mod{background:#18181b;border-color:#3f3f46;color:#fafafa}
+.badge.r-support{background:#475569;border-color:#475569;color:#e2e8f0}
 .badge.r-youtuber{background:#d92d20;border-color:#d92d20;color:#fff}
-.badge.r-streamer{background:#7c3aed;border-color:#7c3aed;color:#fff}
+.badge.r-streamer{background:#ea580c;border-color:#ea580c;color:#fff}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--soft);border-radius:var(--radius);padding:10px;text-align:center}
 .stat b{display:block;font-size:17px}
@@ -547,8 +549,6 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .field-err{color:var(--danger);font-size:12px;margin-top:5px;display:none}
 .field-err.show{display:block}
 /* ===== роли: создатель и кодер ===== */
-.badge.r-creator{background:#7c3aed;border-color:#7c3aed;color:#fff}
-.badge.r-dev{background:#0e7490;border-color:#0e7490;color:#fff}
 /* пилюли внутри шторок переносятся — горизонтальный скролл им не нужен,
    иначе overflow-x:auto подрезает верхнюю и нижнюю обводку */
 .sheet .chips,.f .chips{overflow:visible}
