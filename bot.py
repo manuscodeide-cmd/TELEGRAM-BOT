@@ -895,7 +895,8 @@ def touch_user(user):
            username_h=excluded.username_h,
            display_name=CASE WHEN users.name_custom=1 THEN users.display_name
                              ELSE COALESCE(NULLIF(excluded.display_name,''), users.display_name) END,
-           avatar_url=COALESCE(NULLIF(excluded.avatar_url,''), users.avatar_url),
+           avatar_url=CASE WHEN users.avatar_url LIKE '/u/%' THEN users.avatar_url
+                           ELSE COALESCE(NULLIF(excluded.avatar_url,''), users.avatar_url) END,
            last_active=excluded.last_seen,
            last_seen=excluded.last_seen""",
       (uid, uhash(username), display, avatar, ts, ts, ts))
