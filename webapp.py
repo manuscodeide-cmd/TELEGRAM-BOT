@@ -77,7 +77,8 @@ def save_photo(blob, dst):
                 raise
         os.replace(tmp, dst)
         return True
-    except Exception:
+    except Exception as e:
+        logging.warning("Фото не сохранено (%s): %s: %s", dst, type(e).__name__, e)
         if os.path.exists(dst):
             try:
                 os.remove(dst)
@@ -1059,7 +1060,8 @@ async def start(B, bot, port):
                     raise ValueError("bad photo")
                 saved.append(name)
                 paths.append("f:uploads/" + name)
-        except Exception:
+        except Exception as e:
+            logging.warning("Объявление: фото не обработано (файлов: %d): %s: %s", len(files), type(e).__name__, e)
             for name in saved:
                 try:
                     os.remove(os.path.join(UPLOADS, name))
