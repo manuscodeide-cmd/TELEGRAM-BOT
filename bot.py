@@ -8,6 +8,7 @@ import os
 import queue
 import re
 import signal
+import shutil
 import sqlite3
 import sys
 import tempfile
@@ -128,6 +129,28 @@ try:
 except OSError:
     logging.warning("Не удалось создать %s — фото объявлений не будут сохраняться", UPLOADS_DIR)
 DB_PATH = os.getenv("DB_PATH") or os.path.join(DATA_DIR, "data.db")
+
+# Одноразовый перенос данных из папки кода на постоянный диск (после подключения volume)
+if DATA_DIR != HERE:
+    for item in ("data.db", "secret.key"):
+        src, dst = os.path.join(HERE, item), os.path.join(DATA_DIR, item)
+        if os.path.exists(src) and not os.path.exists(dst):
+            try:
+                shutil.copy2(src, dst)
+                logging.info("Перенесено %s → %s", item, dst)
+            except OSError as e:
+                logging.warning("Не удалось перенести %s: %s", item, e)
+    src_up = os.path.join(HERE, "uploads")
+    if os.path.isdir(src_up):
+        try:
+            os.makedirs(UPLOADS_DIR, exist_ok=True)
+            for f in os.listdir(src_up):
+                s, d = os.path.join(src_up, f), os.path.join(UPLOADS_DIR, f)
+                if os.path.isfile(s) and not os.path.exists(d):
+                    shutil.copy2(s, d)
+            logging.info("Фото из %s перенесены в %s", src_up, UPLOADS_DIR)
+        except OSError as e:
+            logging.warning("Не удалось перенести фото: %s", e)
 SERVER_NAME = os.getenv("SERVER_NAME", "Radmir RP, сервер 14")
 BRAND = f"// <b>Купи-продай</b> · {html.escape(SERVER_NAME)}"
 DIV = "━━━━━━━━━━━━━━━"
@@ -1876,5 +1899,38 @@ async def cmd_my(m: Message):
     await m.answer("\n".join(lines))
 
 
+async def _run_guarded():
+    """Супервизор: если main() падает с ошибкой — пишет «бот лёг» в журнал
+    и перезапускает всё с backoff. Штатная остановка по сигналу завершает процесс."""
+    attempt = 0
+    while True:
+        started = time.monotonic()
+        try:
+            await main()
+            return
+        except (asyncio.CancelledError, SystemExit, KeyboardInterrupt):
+            raise
+        except Exception as e:
+            uptime = time.monotonic() - started
+            attempt = 1 if uptime > 120 else attempt + 1
+            delay = min(60, 5 * attempt)
+            logging.exception("Бот упал (попытка %s, uptime %.0f c) — перезапуск через %s c", attempt, uptime, delay)
+            try:
+                alert_bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
+                try:
+                    target = LOG_CHANNEL_ID or MODERATION_CHAT_ID
+                    if target:
+                        await alert_bot.send_message(
+                            target,
+                            f"{BRAND}\n{DIV}\n\n// <b>бот лёг</b>\n\n"
+                            f"Ошибка: <code>{esc(type(e).__name__)}: {esc(str(e)[:200])}</code>\n"
+                            f"Перезапуск через {delay} с · {fmt_msk()}")
+                finally:
+                    await alert_bot.session.close()
+            except Exception:
+                pass
+            await asyncio.sleep(delay)
+
+
 if __name__ == "__main__":
-    asyncio.run(main())
+    asyncio.run(_run_guarded())
