@@ -1099,7 +1099,7 @@ async function shrink(file){
   catch(e){const i=new Image();i.src=URL.createObjectURL(file);await new Promise((ok,no)=>{i.onload=ok;i.onerror=no});src=i;w=i.naturalWidth;h=i.naturalHeight}
   const s=Math.min(1,2560/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
-  return new Promise(r=>c.toBlob(r,'image/jpeg',.92))
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('empty')),'image/jpeg',.92))
 }
 function readContact(v){
   v=v.trim();const d=v.replace(/[\s.\-]/g,'');
@@ -1257,7 +1257,7 @@ function openForm(){
   }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
-  file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{st.files.push(await shrink(f));drawPh()}catch(e){toast('Не удалось прочитать фото')}}};drawPh();
+  file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{const b=await shrink(f);st.files.push(b||f);drawPh()}catch(e){st.files.push(f);drawPh()}}};drawPh();
   const durRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},DURS.map(([s,l])=>h('button',{type:'button',class:'chip'+(st.ttl===s?' on':''),onclick:e=>{st.ttl=s;[...durRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},l)));
   const prog=h('div',{class:'prog'},h('i'));
   const send=h('button',{class:'btn',type:'button'},'Отправить на проверку');
@@ -1336,10 +1336,12 @@ function editProfile(){
   const file=h('input',{type:'file',accept:'image/*',style:'display:none'});
   const upAv=h('button',{class:'btn sm',type:'button',onclick:()=>file.click()},'Загрузить своё');
   file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;upAv.disabled=true;
-    try{const fd=new FormData();fd.append('f',f);
+    try{let blob=f;try{blob=await shrink(f)||f}catch(e){}
+      drawAv(objURL(blob));
+      const fd=new FormData();fd.append('f',blob,'a.jpg');
       const r=await fetch('/api/avatar',{method:'POST',headers:{'X-Init-Data':tg?tg.initData:''},body:fd});
       const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Ошибка');
-      S.me.profile.avatar=j.avatar;drawAv(j.avatar);toast('Фото обновлено')}catch(e){toast(e.message)}upAv.disabled=false};
+      S.me.profile.avatar=j.avatar;drawAv(j.avatar);toast('Фото обновлено')}catch(e){toast(e.message||'Не удалось загрузить фото')}upAv.disabled=false};
   const name=h('input',{type:'text',maxlength:40,value:p.name&&p.name!=='Игрок'&&p.name!=='Игрок '+S.me.id?p.name:'',placeholder:'Как тебя показывать'});
   const bio=h('textarea',{maxlength:300,placeholder:'Пара слов о себе: что продаёшь, как торгуешь'},p.bio||'');
   const gNick=h('input',{type:'text',maxlength:33,value:p.game_nick||'',placeholder:'Name_Username'});
