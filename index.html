@@ -930,7 +930,7 @@ function profileMini(p){
   const isSelf=p.id===S.me.id;
   const star=isSelf?null:h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',onclick:e=>{e.stopPropagation();toggleSellerFav(p,star)}},svg('star'));
   return h('div',{class:'seller',style:'cursor:pointer',onclick:()=>openProfile(p.id)},avatarEl(p),
-    h('div',{class:'who'},h('b',{},p.name||'Игрок',' ',roleBadge(p.role),privBadge(p)),h('small',{},(p.game_nick?p.game_nick+' · ':'')+lvlBadge(p.level&&p.level.level||1,'Ур. '+(p.level&&p.level.level||1)),' · '+(p.reviews||0)+' '+plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
+    h('div',{class:'who'},h('b',{},p.name||'Игрок',' ',roleBadge(p.role),privBadge(p)),h('small',{},(p.game_nick?p.game_nick+' · ':'')+'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
     star,
     p.rating!=null?h('span',{class:'rate'},h('b',{},fmtR(p.rating)),' / 5'):null,
     svg('next'));
