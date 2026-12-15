@@ -1838,44 +1838,38 @@ def _git(*args) -> str:
 
 
 def deploy_changelog():
-    """После деплоя пишет в журнал список коммитов, которых не было при прошлом запуске."""
-    head = _git("rev-parse", "HEAD")
-    if not head:
+    """После деплоя пишет в журнал новые строки из changelog.txt.
+    Формат строки: «+/-/*// текст» — категория патчноута. Работает без git."""
+    try:
+        with open(os.path.join(HERE, "changelog.txt"), encoding="utf-8") as f:
+            lines = [l.strip() for l in f
+                     if l.strip() and not l.lstrip().startswith("#")]
+    except OSError:
         return
-    row = q("SELECT value FROM meta WHERE key='last_commit'", "one")
-    prev = row["value"] if row else ""
-    q("INSERT INTO meta (key, value) VALUES ('last_commit', ?) "
-      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (head,))
-    if not prev or prev == head:
+    row = q("SELECT value FROM meta WHERE key='changelog_n'", "one")
+    prev = int(row["value"]) if row and str(row["value"]).isdigit() else 0
+    q("INSERT INTO meta (key, value) VALUES ('changelog_n', ?) "
+      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(len(lines)),))
+    new = lines[prev:]
+    if not new:
         return
-    msgs = [m.strip() for m in _git("log", f"{prev}..{head}", "--format=%s", "--no-merges").splitlines()
-            if m.strip() and not m.strip().lower().startswith("merge")]
-    if not msgs:
-        return
-    # Классифицируем коммиты в стиле патчноутов: [+] новое, [*] улучшено, [-] удалено, [/] исправлено
     groups = {"+": [], "*": [], "-": [], "/": []}
-    for m in msgs[:30]:
-        low = m.lower()
-        if re.search(r"фикс|исправ|баг|fallback|не затирает|больше не", low):
-            cat = "/"
-        elif re.search(r"удал|убра", low):
-            cat = "-"
-        elif re.search(r"добав|новы|changelog|логирован|полифилл|совместим", low):
-            cat = "+"
-        else:
-            cat = "*"
-        if m not in groups[cat]:
-            groups[cat].append(m)
-    lines = [f"<b>Здравствуйте, игроки «Купи-продай»!</b>",
-             f"Представляем новое обновление <b>{head[:7]}</b> · {fmt_msk()}", ""]
+    for l in new[:30]:
+        cat = l[0] if l[:1] in "+*/-" else "*"
+        text = (l[1:].strip() if l[:1] in "+*/-" else l)[:110]
+        if text:
+            groups[cat].append(text)
+    head = _git("rev-parse", "HEAD")[:7]
+    out = ["<b>Здравствуйте, игроки «Купи-продай»!</b>",
+           f"Представляем новое обновление <b>{head or 'latest'}</b> · {fmt_msk()}", ""]
     for mark, title in (("+", "Добавлено"), ("*", "Улучшено"), ("-", "Удалено"), ("/", "Исправлено")):
         if not groups[mark]:
             continue
-        lines.append(f"<b>[{mark}] {title}</b>")
-        lines += [f"    • {esc(m[:110])}" for m in groups[mark][:10]]
-        lines.append("")
-    lines += ["Приятной игры на Radmir RP!"]
-    log_notice(f"{BRAND}\n{DIV}\n\n" + "\n".join(lines))
+        out.append(f"<b>[{mark}] {title}</b>")
+        out += [f"    • {esc(m)}" for m in groups[mark][:10]]
+        out.append("")
+    out += ["Приятной игры на Radmir RP!"]
+    log_notice(f"{BRAND}\n{DIV}\n\n" + "\n".join(out))
 
 
 # ======================= ЗАПУСК =======================
