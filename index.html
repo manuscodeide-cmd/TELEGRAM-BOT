@@ -1164,10 +1164,12 @@ function openForm(){
     itemChips.replaceChildren(...list.map(it=>h('button',{type:'button',class:'chip'+(st.item===it?' on':''),onclick:e=>pickItem(it,e.currentTarget)},it)));
     itemSec.style.display=list.length?'block':'none';
   }
-  const kindRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
-    ...KIND.map(([k,l])=>h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:e=>{
-      st.kind=k;if(st.item)title.value=verb()+st.item;
-      [...kindRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}} ,l)));
+  const kindRows=[];
+  const setKind=k=>{st.kind=k;if(st.item)title.value=verb()+st.item;
+    kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)))};
+  const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
+    ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
+    kindRows.push(r);return label?h('div',{class:'sec',style:'margin-top:14px'},h('label',{},label),r):r};
   const catEl=h('div',{class:'cats'},CATS.map(c=>h('button',{type:'button',onclick:e=>{
     st.cat=c.v;st.subcat='';st.item='';subFree.value='';subEl.replaceChildren();
     const subs=c.subs||[];
@@ -1278,7 +1280,7 @@ function openForm(){
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Новое объявление')),
     h('div',{class:'pad f'},h('div',{class:'sec'},
       h('label',{},'Фото ',h('em',{},'до 5, первое будет обложкой')),ph,file),h('div',{class:'sec'},
-      h('label',{},'Тип объявления'),kindRow,
+      h('label',{},'Тип объявления'),kindRow(),
       h('label',{},'Категория'),catEl,subEl,subFreeBox,itemSec,
       h('label',{},'Заголовок'),title,
       h('label',{},'Цена'),price,phint,
@@ -1287,6 +1289,7 @@ function openForm(){
       h('label',{},'Контакт для связи ',h('em',{},'юзер или телефон в игре')),contact,
       h('label',{},'Ник в игре ',h('em',{},'необязательно')),nick,
       carHint,carFields,bizFields,
+      kindRow('Вы хотите купить или продать?'),
       h('div',{class:'hint',style:'margin-top:12px'},'Контакты видны только тем, кто нажал «Показать контакты». Ссылки в тексте запрещены.')),
       prog),h('div',{class:'dock'},send));
   document.body.append(sh);
