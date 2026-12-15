@@ -85,7 +85,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .nav button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:10.5px;color:var(--muted);padding:5px 0;position:relative;min-width:0}
 .nav button svg{width:21px;height:21px;display:block;flex:none}
 .nav button.on{color:var(--text);font-weight:600}
-.nav .add{flex:0 0 58px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;color:var(--muted);padding:0}
+.nav .add{flex:0 0 58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;color:var(--muted);padding:5px 0;min-width:0;line-height:1.2}
 .nav .plus{width:52px;height:52px;border-radius:50%;margin-top:-30px;border:0;background:linear-gradient(135deg,var(--accent),color-mix(in srgb,var(--accent) 72%,#4f8bff));display:grid;place-items:center;color:#fff;box-shadow:0 8px 20px color-mix(in srgb,var(--accent) 40%,transparent),0 0 0 4px var(--surface)}
 .nav .plus svg{width:22px;height:22px;stroke-width:2.4}
 .nav .dot{position:absolute;top:0;left:calc(50% + 8px);background:var(--danger);color:#fff;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px;border-radius:8px}
@@ -480,6 +480,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .cats button:active{transform:scale(.97)}
 .cats button svg{width:20px;height:20px;flex:none}
 .cats .cat-l{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.catpick button:last-child{grid-column:2}
 .cats button.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 8%,var(--surface));color:var(--accent)}
 /* чипы-фильтры — аккуратные «пилюли» с обводкой */
 .head .chip,.head .chip.on{background:var(--surface);border:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:999px;padding:8px 13px;color:var(--text);font-weight:600}
@@ -530,7 +531,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .pf-chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12.5px;color:var(--text);max-width:100%}
 .pf-chip svg{width:14px;height:14px;color:var(--muted);flex:none}
 .pf-chip b{font-weight:600;overflow-wrap:anywhere}
-.pf-chip small{color:var(--muted);font-weight:400}
+.pf-chip small{color:var(--muted);font-weight:400;margin-left:5px;white-space:nowrap}
 .pf-xp{background:var(--soft);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px}
 .pf-lvl{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:4px}
 .pf-xpnum{font-weight:750;font-size:14px;font-variant-numeric:tabular-nums}
@@ -584,7 +585,7 @@ const CATS=[
  {v:'Недвижимость',l:'Недвижимость',subs:['Дома','Квартиры','Гаражи','Огороды']},
  {v:'Бизнесы',l:'Бизнесы',subs:[]},
  {v:'Номера',l:'Номера',subs:['Беларусь','Россия','Украина','Казахстан','Кастомные']},
- {v:'Аксессуары',l:'Аксессуары',subs:['Шапки и головные уборы','Маски и очки','Сумки и рюкзаки','Часы и украшения','Автомобильные']},
+ {v:'Аксессуары',l:'Аксессуары',subs:['Шапки и головные уборы','Сумки и рюкзаки','Часы и украшения','Автомобильные']},
  {v:'Скины',l:'Скины',subs:['Обычные','Редкие','Эксклюзивные']},
  {v:'Прочее',l:'Прочее',subs:['Кейсы','Инструменты','Для крафта','Другое']},
 ];
@@ -605,7 +606,6 @@ const SUB_ITEMS={
   'Кастомные':['Кастомный номер','Нарисованный','Светящийся','Неоновый','LED','Хромированный']},
  'Аксессуары':{
   'Шапки и головные уборы':['Кепка','Панама','Шапка-ушанка','Бандана','Шляпа','Хип-хоп шапка','Косынка'],
-  'Маски и очки':['Маска','Очки','Гирлянда','Бандитская маска','3D-очки','VR-очки','Противогаз'],
   'Сумки и рюкзаки':['Рюкзак','Сумка','Кошелёк','Дорожная сумка','Спортивный рюкзак','Сумка-холодильник'],
   'Часы и украшения':['Часы','Золотая цепь','Кольцо','Браслет','Кулон','Ролекс','Серьги'],
   'Автомобильные':['Чехлы на сиденья','Коврики','Багажник','Рейлинги','Дефлекторы','Тонировка','Наклейки']},
@@ -1170,7 +1170,7 @@ function openForm(){
   const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
     ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
     kindRows.push(r);return label?h('div',{class:'sec',style:'margin-top:14px'},h('label',{},label),r):r};
-  const catEl=h('div',{class:'cats'},CATS.map(c=>h('button',{type:'button',onclick:e=>{
+  const catEl=h('div',{class:'cats catpick'},CATS.map(c=>h('button',{type:'button',onclick:e=>{
     st.cat=c.v;st.subcat='';st.item='';subFree.value='';subEl.replaceChildren();
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
@@ -1308,8 +1308,8 @@ function profileCard(){
       h('div',{class:'pf-id'},h('b',{},p.name||'Игрок',' ',roleBadge(S.me.role),privBadge(p)),h('small',{},uname||'Игрок на доске')),
       h('button',{class:'btn sm sec pf-edit',onclick:editProfile},'Изменить')),
     h('div',{class:'pf-chips'},
-      p.game_nick?pfc('user',p.game_nick,'ник'):null,
-      p.game_id?pfc('hash',fmtGameId(p.game_id),'номер'):null,
+      p.game_nick?pfc('user',p.game_nick,'ник в игре'):null,
+      p.game_id?pfc('hash',fmtGameId(p.game_id),'номер в игре'):null,
       pfc('tg',uname||'не привязан',p.tg_link===false?'отвязано':'Telegram'),
       p.member_since?pfc('clock','с '+new Date(p.member_since*1000).toLocaleDateString('ru'),null):null),
     h('div',{class:'pf-xp'},
