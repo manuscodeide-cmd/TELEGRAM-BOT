@@ -1162,7 +1162,7 @@ function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни ввод�
   const list=h('div',{class:'veh-list',style:'display:none'});
   const show=()=>{
     const q=VEH_NORM(input.value.trim());
-    const items=q?pool.filter(v=>VEH_NORM(v).includes(q)):pool.slice(0,80);
+    const P=typeof pool==='function'?pool():pool;const items=q?P.filter(v=>VEH_NORM(v).includes(q)):P.slice(0,80);
     list.replaceChildren(...(items.length?items.slice(0,100).map(v=>h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},v)):h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')));
     list.style.display='block';
   };
@@ -1172,6 +1172,12 @@ function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни ввод�
   return{box:h('div',{class:'veh'},input,list),input};
 }
 const subLabel=c=>c;
+const SUB_CLASS={'Эконом':'Низкий класс','Средний':'Средний класс','Премиум':'Премиум класс'};
+const vehiclesForSub=sub=>{
+  if(SUB_CLASS[sub])return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&i.c===SUB_CLASS[sub]});
+  if(sub==='Мото-Вело')return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&(i.m||i.c==='')});
+  return [];
+};
 function openForm(){
   const st={cat:'',subcat:'',files:[],ttl:604800,tuning:'',stage:'',wear:''};
   const sh=h('div',{class:'sheet col'});
@@ -1186,9 +1192,9 @@ function openForm(){
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
     subFreeBox.style.display=subs.length?'none':'block';
-    carFields.style.display=c.v==='Транспорт'?'block':'none';
+    st.cat=c.v;vehPick.input.value='';syncCar();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
-    subs.forEach(s=>subEl.append(h('button',{type:'button',onclick:ee=>{st.subcat=s;subFree.value='';[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subFree.value='';vehPick.input.value='';syncCar();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':'Например: Продам '+c.l.toLowerCase()));
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
   }},h('span',{class:'cat-l'},c.l))));
@@ -1209,13 +1215,21 @@ function openForm(){
   ['Нет','Stage 1','Stage 2','Stage 3'].forEach(sv=>{const b=h('button',{type:'button',onclick:()=>stageVal(sv==='Нет'?'':sv)},sv);b._v=sv==='Нет'?'':sv;stageBtns.push(b);stageRow.append(b)});
   stageVal('');
   const stageBox=h('div',{},h('label',{},'Стейдж'),stageRow);
-  const vehPick=vehiclePicker('',applyCar);
+  const vehPick=vehiclePicker('',applyCar,()=>vehiclesForSub(st.subcat));
+  const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — дальше появится список моделей этой подгруппы.');
   const carFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Модель ТС'),vehPick.box,
     h('label',{},'Тюнинг'),tuning,
     stageBox,
     h('label',{},'Износ тюнинга'),wear,
     h('div',{class:'hint',style:'margin-top:8px'},'Модель можно найти в списке или вписать вручную. При выборе подставятся класс, цена и характеристики — стейдж выбери свой.'));
+  function syncCar(){
+    const isT=st.cat==='Транспорт';
+    carFields.style.display=isT&&st.subcat?'block':'none';
+    carHint.style.display=isT&&!st.subcat?'block':'none';
+    const n=vehiclesForSub(st.subcat).length;
+    vehPick.input.placeholder=n?'Выбери '+st.subcat.toLowerCase()+' из списка ('+n+')':'Впиши модель вручную';
+  }
   function applyCar(car){
     const info=carInfo(car);
     const moto=info?!!info.m:/(yamaha|harley|honda cb|bike|скутер|мото|scooter|wolverine|dt-1|bmx|snowboard|mtb|chopper|revo|pcx|cbr|xsr|байк|мотоцикл|vespa|piaggio|kymco|suzuki|kawasaki|ducati|ktm|husqvarna|triumph|indian|victory|bajaj|tvs|hero|cfmoto|qjmotor)/i.test(car);
@@ -1288,7 +1302,7 @@ function openForm(){
       h('label',{},'Срок публикации ',h('em',{},'объявление уйдёт из ленты по истечении')),durRow,
       h('label',{},'Контакт для связи ',h('em',{},'юзер или телефон в игре')),contact,
       h('label',{},'Ник в игре ',h('em',{},'необязательно')),nick,
-      carFields,bizFields,
+      carHint,carFields,bizFields,
       h('div',{class:'hint',style:'margin-top:12px'},'Контакты видны только тем, кто нажал «Показать контакты». Ссылки в тексте запрещены.')),
       prog),h('div',{class:'dock'},send));
   document.body.append(sh);
