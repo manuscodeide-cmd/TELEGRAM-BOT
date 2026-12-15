@@ -568,9 +568,6 @@ async def start(B, bot, port):
             ok, msg = await B.approve_ad(bot, ad, uid)
             if not ok:
                 return err(msg or "Не удалось одобрить", 409)
-            await B.mod_log(bot, B.log_block("Объявление одобрено (штаб)",
-                                             ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
-                                             ("проверил", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True, "action": "approved"})
 
         if action == "no":
@@ -581,10 +578,6 @@ async def start(B, bot, port):
             ok, msg = await B.reject_ad(bot, ad, uid, reason or "Отклонено из штаба")
             if not ok:
                 return err(msg or "Не удалось отклонить", 409)
-            await B.mod_log(bot, B.log_block("Объявление отклонено (штаб)",
-                                             ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
-                                             ("причина", B.esc(reason) or "—"),
-                                             ("проверил", f"id {uid}"), ("когда", B.fmt_msk())))
             return web.json_response({"ok": True, "action": "rejected", "reason": reason})
 
         if action == "ban":
@@ -928,6 +921,9 @@ async def start(B, bot, port):
         who = await B.actor_name(bot, uid)
         await B.mod_log(bot, B.log_block("Объявление удалено",
                                          ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
+                                         ("тип", "покупка" if (ad.get("kind") or "sell") == "buy" else "продажа"),
+                                         ("категория", B.esc(ad["category"]) + (f" · {B.esc(ad['subcategory'])}" if ad.get("subcategory") else "")),
+                                         ("цена", B.esc(B.price_label(ad["price"]))),
                                          ("автор", f"{B.esc(B.ad_author(ad))} · id {ad['user_id']}"),
                                          ("причина", B.esc(B.clean(d.get('reason', ''))[:200]) or "—"),
                                          ("выполнил", f"{B.esc(who)} · id {uid}"), ("когда", B.fmt_msk())))
@@ -1092,7 +1088,7 @@ async def start(B, bot, port):
                                          ("id", f"#{ad_id}"), ("название", f"«{B.esc(title)}»"),
                                          ("категория", B.esc(cat) + (f" · {B.esc(subcat)}" if subcat else "")),
                                          ("тип", "покупка" if kind == "buy" else "продажа"),
-                                         ("цена", B.esc(price)), ("автор", who)))
+                                         ("цена", B.esc(price)), ("автор", f"{who} · id {uid}")))
         return web.json_response({"ok": True, "id": ad_id})
 
     async def ad_update(request):
@@ -1165,6 +1161,12 @@ async def start(B, bot, port):
              tuning, stage, wear, vehicle, kind, ad["id"]))
         fresh = B.get_ad(ad["id"])
         who = f"@{user['username']}" if user.get("username") else f"id {uid}"
+        await B.mod_log(bot, B.log_block("Объявление изменено и отправлено на проверку",
+                                         ("id", f"#{ad['id']}"), ("название", f"«{B.esc(title)}»"),
+                                         ("тип", "покупка" if kind == "buy" else "продажа"),
+                                         ("категория", B.esc(cat) + (f" · {B.esc(subcat)}" if subcat else "")),
+                                         ("цена", B.esc(price)), ("автор", f"{who} · id {uid}"),
+                                         ("когда", B.fmt_msk())))
         sent = True
         try:
             await B.deliver_to_moderation(bot, fresh, who)

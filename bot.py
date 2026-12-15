@@ -1437,6 +1437,9 @@ async def approve_ad(bot: Bot, ad, actor_id):
     who = await actor_name(bot, actor_id)
     await mod_log(bot, log_block("Объявление одобрено и опубликовано",
                                  ("id", f"#{ad_id}"), ("название", f"«{esc(ad['title'])}»"),
+                                 ("тип", "покупка" if ad.get("kind") == "buy" else "продажа"),
+                                 ("категория", esc(ad["category"]) + (f" · {esc(ad['subcategory'])}" if ad.get("subcategory") else "")),
+                                 ("цена", esc(price_label(ad["price"]))),
                                  ("автор", f"{esc(ad_author(ad))} · id {ad['user_id']}"),
                                  ("проверил", f"{esc(who)} · id {actor_id}"),
                                  ("когда", fmt_msk(ts))))
@@ -1486,6 +1489,9 @@ async def reject_ad(bot: Bot, ad, actor_id, reason):
     who = await actor_name(bot, actor_id)
     await mod_log(bot, log_block("Объявление отклонено",
                                  ("id", f"#{ad_id}"), ("название", f"«{esc(ad['title'])}»"),
+                                 ("тип", "покупка" if ad.get("kind") == "buy" else "продажа"),
+                                 ("категория", esc(ad["category"]) + (f" · {esc(ad['subcategory'])}" if ad.get("subcategory") else "")),
+                                 ("цена", esc(price_label(ad["price"]))),
                                  ("автор", f"{esc(ad_author(ad))} · id {ad['user_id']}"),
                                  ("причина", esc(reason)),
                                  ("проверил", f"{esc(who)} · id {actor_id}"),
@@ -1517,9 +1523,17 @@ async def mark_sold_ad(bot: Bot, ad, actor_id):
     if buyer_id:
         award_xp(buyer_id, f"ad_bought:{ad['id']}:{buyer_id}", 5, ad["title"])
     who = await actor_name(bot, actor_id)
+    buyer_txt = "—"
+    if buyer_id:
+        br = q("SELECT display_name FROM users WHERE user_id=?", (buyer_id,), "one")
+        buyer_txt = f"{esc(br['display_name'])} · id {buyer_id}" if br and br.get("display_name") else f"id {buyer_id}"
     await mod_log(bot, log_block("Объявление продано",
                                  ("id", f"#{ad['id']}"), ("название", f"«{esc(ad['title'])}»"),
+                                 ("тип", "покупка" if ad.get("kind") == "buy" else "продажа"),
+                                 ("категория", esc(ad["category"]) + (f" · {esc(ad['subcategory'])}" if ad.get("subcategory") else "")),
+                                 ("цена", esc(price_label(ad["price"]))),
                                  ("автор", f"{esc(ad_author(ad))} · id {ad['user_id']}"),
+                                 ("купил", buyer_txt),
                                  ("отметил", f"{esc(who)} · id {actor_id}"),
                                  ("когда", fmt_msk())))
     return True, ""
@@ -1682,17 +1696,13 @@ async def do_ban(bot: Bot, uid: int, hours: int = 0, reason: str = "", actor_id:
     except Exception:
         pass
     actor = await actor_name(bot, actor_id) if actor_id else "—"
-    try:
-        await bot.send_message(MODERATION_CHAT_ID,
-                               "// <b>модерация</b>\n━━━━━━━━━━━━━━━\n\n"
-                               "// <b>бан</b>\n\n"
-                               f"Игрок: {esc(name)} (id {uid})\n"
-                               f"Срок: <b>{term}</b>\n"
-                               f"Причина: {esc(reason) or '—'}\n"
-                               f"Снято объявлений: {len(ads)}\n"
-                               f"Выполнил: {esc(actor)} · {fmt_msk()}")
-    except Exception:
-        pass
+    await mod_log(bot, log_block("Пользователь забанен",
+                                 ("игрок", f"{esc(name)} · id {uid}"),
+                                 ("срок", term),
+                                 ("причина", esc(reason) or "—"),
+                                 ("снято объявлений", str(len(ads))),
+                                 ("кем", f"{esc(actor)} · id {actor_id}" if actor_id else "—"),
+                                 ("когда", fmt_msk())))
     return len(ads)
 
 
