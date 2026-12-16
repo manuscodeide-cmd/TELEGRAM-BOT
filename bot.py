@@ -322,6 +322,8 @@ def q(sql, args=(), fetch=None):
 
 
 def init_db():
+    q("PRAGMA journal_mode=WAL")   # читатели не блокируют писателя — важно при наплыве
+    q("PRAGMA synchronous=NORMAL") # WAL + NORMAL: быстрее, безопасность сохраняется
     q("PRAGMA secure_delete=ON")
     q("""CREATE TABLE IF NOT EXISTS ads (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -368,6 +370,8 @@ def init_db():
         ts INTEGER NOT NULL
     )""")
     q("CREATE INDEX IF NOT EXISTS idx_modlog_ad ON moderation_log(ad_id)")
+    q("CREATE INDEX IF NOT EXISTS idx_ads_status ON ads(status, id)")
+    q("CREATE INDEX IF NOT EXISTS idx_ads_user ON ads(user_id, id)")
     q("""CREATE TABLE IF NOT EXISTS xp_events (
         event_key TEXT PRIMARY KEY,
         user_id INTEGER NOT NULL,
