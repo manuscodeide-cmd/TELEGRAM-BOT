@@ -2144,12 +2144,13 @@ async def deploy_changelog(bot):
         return
     row = q("SELECT value FROM meta WHERE key='changelog_seen'", fetch="one")
     if not row:
-        # Миграция со старой схемы changelog_n: помечаем все текущие строки
-        # прочитанными, чтобы не выслать весь журнал разом. Дальше уходят только новые.
-        seen = {hashlib.sha1(l.encode()).hexdigest() for l in lines}
+        # Первый запуск новой схемы: не помечаем ВСЁ прочитанным — иначе
+        # накопившиеся обновления потеряются. Помечаем все строки, кроме
+        # последних 15 (файл пополняется в конец), и отдаём их обычным путём.
+        seen = {hashlib.sha1(l.encode()).hexdigest() for l in lines[:-15]}
         q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
           "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
-        return
+        row = q("SELECT value FROM meta WHERE key='changelog_seen'", fetch="one")
     try:
         seen = set(json.loads(row["value"]))
     except (ValueError, TypeError):
@@ -2174,19 +2175,25 @@ async def deploy_changelog(bot):
         out.append("")
     out += ["Приятной игры на Radmir RP!"]
     text = f"{BRAND}\n{DIV}\n\n" + "\n".join(out)
-    target = LOG_CHANNEL_ID or MODERATION_CHAT_ID
-    if target:
-        # Шлём напрямую с ретраями: только после доставки помечаем строки
-        # прочитанными — терять changelog из-за гонки «записал в БД → упал» больше нельзя.
+    # Шлём во ВСЕ настроенные приёмники: если LOG_CHANNEL_ID задан, но бот
+    # там не может писать (нет прав/канал закрыт) — журнал всё равно дойдёт
+    # до чата модерации. Читается только после хотя бы одной успешной доставки.
+    targets = []
+    for t in (LOG_CHANNEL_ID, MODERATION_CHAT_ID):
+        if t and t not in targets:
+            targets.append(t)
+    if targets:
         sent = False
-        for attempt in range(3):
-            try:
-                await bot.send_message(target, text)
-                sent = True
-                break
-            except Exception as e:
-                logging.warning("Журнал обновлений не доставлен (попытка %s): %s", attempt + 1, e)
-                await asyncio.sleep(2 * (attempt + 1))
+        for target in targets:
+            for attempt in range(3):
+                try:
+                    await bot.send_message(target, text)
+                    sent = True
+                    break
+                except Exception as e:
+                    logging.warning("Журнал обновлений не доставлен в %s (попытка %s): %s",
+                                    target, attempt + 1, e)
+                    await asyncio.sleep(2 * (attempt + 1))
         if not sent:
             return
     seen.update(hashlib.sha1(l.encode()).hexdigest() for l in lines)
