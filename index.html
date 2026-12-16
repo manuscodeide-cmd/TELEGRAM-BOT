@@ -333,6 +333,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .line .tools{gap:6px}
 @media(min-width:700px){.grid,.sheet,.nav{max-width:760px;margin-left:auto;margin-right:auto}}
 .logo-img{width:38px;height:38px;border-radius:11px;flex:none}
+.head .brand .avatar{width:34px;height:34px;flex:none}
 .tile .pic{aspect-ratio:4/3}
 .car{aspect-ratio:4/3}
 .car img{object-fit:contain}
@@ -1600,8 +1601,13 @@ function editAd(a){
     h('div',{class:'hint',style:'margin-top:10px'},'Фото в этой форме не меняются. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));
 }
+const ICON_SRC=document.querySelector('link[rel=icon]').href;
+const brandBtn=(label)=>h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},h('img',{class:'logo-img',alt:'',src:ICON_SRC}),h('b',{},label||'Купи-продай')));
 function mineView(){
-  headEl=h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Профиль')),h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help')))));
+  const p=S.me.profile||{};
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},
+    h('button',{class:'home-link',onclick:()=>editProfile(),'aria-label':'Мой профиль'},h('div',{class:'logo'},avatarEl(p,'avatar'),h('b',{},p.name||'Профиль'))),
+    h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help')))));
   root.replaceChildren(headEl);
   root.append(h('div',{class:'profile-box'},profileCard()));
   if(!S.me.mine.length){root.append(h('div',{class:'empty'},h('b',{},'Пока пусто'),'Нажми «+» внизу.'));return}
@@ -1624,7 +1630,7 @@ function mineView(){
 /* ---------- штаб ---------- */
 async function staffView(){
   const roleName=ROLE_LABEL[S.me.role]||'Штаб';
-  headEl=h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Штаб')),h('span',{},roleName)));
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Штаб'),h('span',{},roleName)));
   root.replaceChildren(headEl);
   root.append(h('div',{class:'hint',style:'padding:2px 16px 10px'},'Решения по объявлениям — в группе модерации. Здесь только просмотр и инструменты.'));
   try{
@@ -1802,8 +1808,7 @@ async function topView(){
   const kinds=h('div',{class:'lb-kinds'},...([['users','Игроки'],['sellers','Продавцы']].map(([k,l])=>
     h('button',{class:'chip'+(S.lbKind===k?' on':''),onclick:()=>{S.lbKind=k;topView()}},l))));
   const box=h('div');
-  headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Рейтинг'))));
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Рейтинг')));
   root.replaceChildren(headEl,kinds,box);
   box.replaceChildren(h('div',{class:'lb-empty'},'Загрузка...'));
   try{
