@@ -89,7 +89,7 @@ CHANNEL_ID = _channel_id(os.getenv("CHANNEL_ID", ""))
 MODERATION_CHAT_ID = _channel_id(os.getenv("MODERATION_CHAT_ID", "@Ad_Kupi_Prodai"))
 # Канал центрального лога: все важные события. Если не задан — дублируем в чат модерации.
 LOG_CHANNEL_ID = _channel_id(os.getenv("LOG_CHANNEL_ID", ""))
-MAX_USERS = max(1, int(os.getenv("MAX_USERS", "700") or 700))  # потолок регистраций
+MAX_USERS = max(1, int(os.getenv("MAX_USERS", "500") or 500))  # потолок регистраций
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
