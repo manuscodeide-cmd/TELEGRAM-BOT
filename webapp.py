@@ -234,6 +234,9 @@ async def start(B, bot, port):
             user = verify(request.headers.get("X-Init-Data", ""), B.BOT_TOKEN)
             if not user:
                 return web.json_response({"error": "Открой доску через бота в Telegram"}, status=401)
+            uid = user["id"]
+            if not B.user_slot_free(uid):
+                return web.json_response({"error": "Лимит пользователей доски достигнут — попробуй позже"}, status=403)
             uid = B.touch_user(user)
             B.grant_by_username(user)
             now = time.time()

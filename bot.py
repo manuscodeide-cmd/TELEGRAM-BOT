@@ -89,6 +89,7 @@ CHANNEL_ID = _channel_id(os.getenv("CHANNEL_ID", ""))
 MODERATION_CHAT_ID = _channel_id(os.getenv("MODERATION_CHAT_ID", "@Ad_Kupi_Prodai"))
 # Канал центрального лога: все важные события. Если не задан — дублируем в чат модерации.
 LOG_CHANNEL_ID = _channel_id(os.getenv("LOG_CHANNEL_ID", ""))
+MAX_USERS = max(1, int(os.getenv("MAX_USERS", "700") or 700))  # потолок регистраций
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -1026,6 +1027,18 @@ def _uget(user, name, default=""):
     return getattr(user, name, default) or default
 
 
+def user_slot_free(uid):
+    """Есть ли место для пользователя: существующие проходят всегда,
+    новичок — только если в базе меньше MAX_USERS. Владелец/админы из
+    конфига не ограничиваются."""
+    if uid in OWNER_IDS or uid in ADMIN_IDS:
+        return True
+    if q("SELECT 1 FROM users WHERE user_id=?", (uid,), "one"):
+        return True
+    n = (q("SELECT COUNT(*) AS n FROM users", fetch="one") or {}).get("n", 0)
+    return n < MAX_USERS
+
+
 def touch_user(user):
     """Создаёт/обновляет публичный профиль по данным Telegram. username хранится только хэшем."""
     uid = user["id"] if isinstance(user, dict) else user.id
@@ -1933,6 +1946,24 @@ class Guard(BaseMiddleware):
                 pass
             return
         grant_by_username(user)
+        if not user_slot_free(uid):
+            # Лимит регистраций: существующие продолжают работать,
+            # новичкам — вежливый отказ не чаще раза в час.
+            if isinstance(event, Message):
+                cap_key = f"cap:{uid}"
+                if time.monotonic() - self.last.get(cap_key, 0) > 3600:
+                    self.last[cap_key] = time.monotonic()
+                    try:
+                        await event.answer("«Купи-продай» принимает ограниченное число игроков — "
+                                           "лимит уже достигнут. Загляни позже!")
+                    except Exception:
+                        pass
+            elif is_cb:
+                try:
+                    await event.answer("Лимит пользователей достигнут", show_alert=True)
+                except Exception:
+                    pass
+            return
         touch_user(user)
         is_photo = isinstance(event, Message) and bool(event.photo)
         now = time.monotonic()
