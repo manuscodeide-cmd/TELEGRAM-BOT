@@ -1754,6 +1754,77 @@ async def expire_ads(bot) -> int:
     return n
 
 
+# ======================= ПОДБОРКА НЕДЕЛИ =======================
+DIGEST_TZ = timezone(timedelta(hours=3))          # МСК, без перехода на летнее время
+DIGEST_WEEKDAY = 6                                  # воскресенье
+DIGEST_HOUR = 18
+DIGEST_COUNT = 5
+DIGEST_MIN_ADS = 3                                  # меньше — постить нечего, пропускаем неделю
+
+
+def _next_digest_delay() -> float:
+    """Секунд до ближайшего воскресенья 18:00 МСК."""
+    now = datetime.now(DIGEST_TZ)
+    days = (DIGEST_WEEKDAY - now.weekday()) % 7
+    target = (now + timedelta(days=days)).replace(hour=DIGEST_HOUR, minute=0, second=0, microsecond=0)
+    if target <= now:
+        target += timedelta(days=7)
+    return (target - now).total_seconds()
+
+
+def pick_digest_ads(n=DIGEST_COUNT):
+    """Топ активных объявлений за последние 7 дней по вовлечённости:
+    просмотр = 1, сохранение в избранное = 5, открытый контакт = 3."""
+    week_ago = int(time.time()) - 7 * 86400
+    rows = q("""SELECT ads.*,
+                 (SELECT COUNT(*) FROM views v WHERE v.ad_id=ads.id)
+               + (SELECT COUNT(*) FROM favs f WHERE f.ad_id=ads.id)*5
+               + COALESCE(ads.tears,0)*3 AS score
+               FROM ads WHERE status='active' AND created_at>? ORDER BY score DESC, id DESC LIMIT ?""",
+            (week_ago, n), "all")
+    return [unpack(r) for r in rows]
+
+
+async def post_weekly_digest(bot) -> int:
+    """Шапка + топ-5 объявлений недели в канал. Возвращает число опубликованных."""
+    if not CHANNEL_ID:
+        return 0
+    ads = pick_digest_ads()
+    if len(ads) < DIGEST_MIN_ADS:
+        logging.info("Подборка недели: активных объявлений %d — пропуск", len(ads))
+        return 0
+    head = (f"{BRAND}\n{DIV}\n\n"
+            "// <b>подборка недели</b>\n\n"
+            "Самые популярные объявления за 7 дней — по просмотрам и сохранениям в избранном.\n"
+            "Листай ниже ⬇️")
+    try:
+        await bot.send_message(CHANNEL_ID, head)
+    except Exception as e:
+        logging.warning("Подборка недели: не отправить шапку: %s", e)
+        return 0
+    sent = 0
+    for ad in ads:
+        try:
+            await send_ad(bot, CHANNEL_ID, ad)
+            sent += 1
+            await asyncio.sleep(1)   # щадим лимиты при альбоме из 5 постов
+        except Exception as e:
+            logging.warning("Подборка недели: объявление #%s не ушло: %s", ad.get("id"), e)
+    logging.info("Подборка недели: опубликовано %d из %d", sent, len(ads))
+    return sent
+
+
+async def weekly_digest_loop(bot):
+    """Раз в неделю (вс 18:00 МСК) постит подборку в канал."""
+    while True:
+        await asyncio.sleep(_next_digest_delay())
+        try:
+            await post_weekly_digest(bot)
+        except Exception:
+            logging.exception("Подборка недели упала — повторю через неделю")
+        await asyncio.sleep(7 * 86400)
+
+
 # ======================= ЗАЩИТА: ANTI-FLOOD + БАН-ФИЛЬТР =======================
 class Guard(BaseMiddleware):
     def __init__(self):
@@ -2215,6 +2286,7 @@ async def main():
     init_db()
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     asyncio.create_task(_log_worker(bot))
+    asyncio.create_task(weekly_digest_loop(bot))
     deploy_changelog()
     log_notice(f"✅ <b>Купи-продай снова работает</b>\n{DIV}\nБот онлайн · {esc(SERVER_NAME)} · {fmt_msk()}")
     dp = Dispatcher(storage=MemoryStorage())
