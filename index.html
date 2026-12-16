@@ -1498,6 +1498,9 @@ const carNorm=s=>VEH_NORM(s).replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ')
 const CAR_INDEX=(typeof CAR_DB==='object'&&CAR_DB)?CAR_DB:{};
 const CAR_IMG_DB=(typeof CAR_IMG==='object'&&CAR_IMG)?CAR_IMG:{};
 const CASE_IMG_DB=(typeof CASE_IMG==='object'&&CASE_IMG)?CASE_IMG:{};
+const SKIN_IMG_DB=(typeof SKIN_IMG==='object'&&SKIN_IMG)?SKIN_IMG:{};
+const BIZ_IMG_DB=(typeof BIZ_IMG==='object'&&BIZ_IMG)?BIZ_IMG:{};
+const skinIdFrom=text=>{const m=(text||'').match(/\b(\d{3,5})\b/g);if(!m)return'';for(let i=m.length-1;i>=0;i--){if(SKIN_IMG_DB[m[i]])return m[i]}return''};
 const CAR_NAMES=[...VEHICLES];const _carSeen=new Set(VEHICLES.map(carNorm));
 for(const k in CAR_INDEX){const n=CAR_INDEX[k].n;if(!_carSeen.has(carNorm(n))){_carSeen.add(carNorm(n));CAR_NAMES.push(n)}}
 const VEHICLE_LIST=[...new Map(CAR_NAMES.map(v=>[v.toLowerCase(),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
@@ -1663,7 +1666,9 @@ function openForm(){
   const syncStock=()=>{let url='';
     if(st.cat==='Транспорт'&&st.subcat)url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
     else if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
-    stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':'Нет фото? Подставить фото модели'};
+    else if(st.cat==='Скины'){const sid=skinIdFrom(title.value+' '+subFree.value+' '+desc.value);if(sid)url=SKIN_IMG_DB[sid]||''}
+    else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'';
+    stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':(st.cat==='Скины'?'Нет фото? Подставить фото скина':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':'Нет фото? Подставить фото модели'))};
   stockBtn.onclick=async()=>{const url=stockBtn._url;if(!url)return;
     if(st.files.length>=5)return toast('Максимум 5 фото');
     stockBtn.disabled=true;stockBtn.textContent='Загружаю фото модели…';
@@ -1672,6 +1677,8 @@ function openForm(){
     catch(e){toast('Не удалось загрузить фото — добавь своё')}
     stockBtn.disabled=false;syncStock()};
   vehPick.input.addEventListener('input',syncStock);
+  if(bizPick)bizPick.input.addEventListener('input',syncStock);
+  title.addEventListener('input',syncStock);subFree.addEventListener('input',syncStock);desc.addEventListener('input',syncStock);
   const durRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},DURS.map(([s,l])=>h('button',{type:'button',class:'chip'+(st.ttl===s?' on':''),onclick:e=>{st.ttl=s;[...durRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},l)));
   const prog=h('div',{class:'prog'},h('i'));
   const send=h('button',{class:'btn',type:'button'},'Отправить на проверку');
