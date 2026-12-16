@@ -879,10 +879,12 @@ async def start(B, bot, port):
             return err("Привилегия: ютубер, стример, галочка или «нет»")
         uid = B.resolve_uid(who)
         has_user = bool(uid and B.q("SELECT 1 FROM users WHERE user_id=?", (uid,), "one"))
-        # Галочка «за помощь проекту» — только создатель и владелец
+        # Галочка «за помощь проекту» — ТОЛЬКО владелец (OWNER_ID из env).
+        # Проверяем права НАЖАВШЕГО (request.user.id), а не получателя.
         if priv in ("verified", "verified0"):
-            if not (B.is_owner(uid) or B.is_creator(uid)):
-                return err("Галочку «за помощь проекту» выдаёт только создатель")
+            actor = request["user"]["id"]
+            if not B.is_owner(actor):
+                return err("Галочку «за помощь проекту» выдаёт только владелец проекта")
             val = "1" if priv == "verified" else "0"
             label = "выдана" if val == "1" else "снята"
             if has_user:

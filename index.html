@@ -1857,7 +1857,7 @@ function adminPanel(){
   box.append(h('h3',{},'Управление'));
   const isSup=S.me.role==='support';
   const canRoles=S.me.role==='owner'||S.me.role==='creator'||S.me.role==='admin';
-  const canVerify=S.me.role==='owner'||S.me.role==='creator';
+  const canVerify=S.me.role==='owner';   // галочки — только владелец проекта
   if(!canRoles&&!isSup&&S.me.role!=='dev'){
     box.append(h('div',{class:'admin-sec'},h('div',{class:'hint'},'Жалобы, баны и пользователи доступны только администраторам. Модерация объявлений — в группе.')));
     return box;
