@@ -891,8 +891,8 @@ async def start(B, bot, port):
                 return err("Банить может только админ", 403)
             if not ad:
                 return err("Объявление не найдено", 404)
-            if B.is_mod(ad["user_id"]):
-                return err("Нельзя банить модератора")
+            if B.role_name(ad["user_id"]) != "user":
+                return err("Нельзя банить сотрудника")
             removed = await B.do_ban(bot, ad["user_id"], 0, "бан из панели", uid)
             B.log_moderation(ad["id"], uid, "ban_author", "бан из панели", 0)
             return web.json_response({"ok": True, "removed": removed})
@@ -1225,8 +1225,8 @@ async def start(B, bot, port):
         if action == "ban":
             if uid == request["user"]["id"]:
                 return err("Нельзя забанить самого себя")
-            if B.is_mod(uid):
-                return err("Нельзя забанить сотрудника")
+            if B.role_name(uid) != "user":
+                return err("Нельзя банить сотрудника — у игрока есть роль")
             try:
                 hours = max(0, int(d.get("hours") or 0))
             except (ValueError, TypeError):
@@ -1932,7 +1932,7 @@ async def start(B, bot, port):
             return err("Укажи user_id и причину")
         if target == uid:
             return err("Нельзя выдать варн себе")
-        if B.is_mod(target):
+        if B.role_name(target) != "user":
             return err("Нельзя варновать сотрудника")
         if not B.q("SELECT 1 FROM users WHERE user_id=?", (target,), "one"):
             return err("Пользователь не найден", 404)
@@ -2069,7 +2069,7 @@ async def start(B, bot, port):
                     (uid, int(time.time()), ad["id"]))
                 removed += 1
             elif action == "ban_author":
-                if ad["user_id"] not in banned:
+                if ad["user_id"] not in banned and B.role_name(ad["user_id"]) == "user":
                     removed2 = await B.do_ban(bot, ad["user_id"], 24, "Бан из штаба (массовое действие)", uid)
                     banned.add(ad["user_id"])
                     removed += removed2

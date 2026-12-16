@@ -2078,7 +2078,10 @@ async def admin_contacts(bot) -> str:
 
 
 async def do_ban(bot: Bot, uid: int, hours: int = 0, reason: str = "", actor_id: int = 0):
-    """Бан в боте + удаление его объявлений + бан в канале. Возвращает число удалённых объявлений."""
+    """Бан в боте + удаление его объявлений + бан в канале. Возвращает число удалённых объявлений.
+    -1 — отказ: у цели есть staff-роль, банить сотрудников нельзя ниоткуда."""
+    if role_name(uid) != "user":
+        return -1
     ts = int(time.time())
     until = ts + hours * 3600 if hours else 0
     q("""INSERT INTO users (user_id, banned, ban_until, reason, first_seen, last_seen) VALUES (?,1,?,?,?,?)
