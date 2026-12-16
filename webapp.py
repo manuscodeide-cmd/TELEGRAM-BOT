@@ -209,8 +209,8 @@ async def start(B, bot, port):
         ts INTEGER NOT NULL
     )""")
 
-    async def sys_notice(uid, kind, text):
-        """Системное оповещение в Telegram — в стиле бренда, не чаще раза в сутки на вид."""
+    async def sys_notice(uid, kind, title, text):
+        """Системное уведомление в колокольчик приложения — не чаще раза в сутки на вид."""
         day = int(time.time()) // 86400
         try:
             row = B.q("SELECT kind, day FROM sys_ping WHERE user_id=?", (uid,), "one")
@@ -219,7 +219,8 @@ async def start(B, bot, port):
             B.q("""INSERT INTO sys_ping (user_id, kind, day, ts) VALUES (?,?,?,?)
                    ON CONFLICT(user_id) DO UPDATE SET kind=excluded.kind,
                        day=excluded.day, ts=excluded.ts""", (uid, kind, day, int(time.time())))
-            await bot.send_message(uid, f"{B.BRAND}\n{B.DIV}\n\n// <b>система</b>\n\n{text}")
+            B.q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
+                   VALUES (?,?,?,?,?,?)""", (uid, kind, title, text, "", int(time.time()), 0))
         except Exception:
             pass
 
@@ -1389,7 +1390,7 @@ async def start(B, bot, port):
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND status IN ('pending','publishing')", (uid,), "one")["n"] >= B.MAX_PENDING:
             return web.json_response({"error": "У тебя уже есть объявления на проверке"}, status=400)
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND created_at>?", (uid, int(time.time()) - 86400), "one")["n"] >= B.MAX_PER_DAY:
-            asyncio.create_task(sys_notice(uid, "limit",
+            asyncio.create_task(sys_notice(uid, "limit", "Лимит публикаций",
                 "На сегодня лимит исчерпан — возвращайся завтра."))
             return web.json_response({"error": "На сегодня лимит исчерпан — возвращайся завтра"}, status=400)
         if B.AD_INTERVAL:
