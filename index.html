@@ -309,6 +309,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .profile-box .who b{display:block;font-size:19px;overflow-wrap:anywhere}.profile-box .who small{color:var(--muted)}
 .mini-list{display:flex;flex-direction:column;gap:8px}
 .mini-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:11px 13px;font-size:13px}
+.mini-row>div{min-width:0}
 .mini-row small{display:block;color:var(--muted)}
 .staff-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 12px}
 .ss{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:10px 12px;min-width:0;box-shadow:var(--sh-card)}
@@ -368,7 +369,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .badge.r-youtuber{background:#dc2626;border-color:#dc2626;color:#fff}
 .badge.r-streamer{background:#7c3aed;border-color:#7c3aed;color:#fff}
 .badge.role{box-shadow:0 1px 2px rgba(24,24,27,.07)}
-.v-check{width:18px;height:18px;border:0;padding:0;background:none;color:#a1a1aa;display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:-3px}
+.v-check{width:18px;height:18px;border:0;padding:0;background:none;color:#2563eb;display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:-3px}
 .v-check svg{width:100%;height:100%;display:block}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--surface2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:12px 8px;text-align:center}
@@ -526,6 +527,7 @@ input.invalid{border-color:var(--danger)!important}
 :root[data-theme=dark] .ph .x,:root[data-theme=dark] .ph .cover{background:rgba(0,0,0,.55)}
 :root[data-theme=dark] .nav .plus{color:#fff}
 :root[data-theme=dark] .bell-n{color:#0d0e11}
+:root[data-theme=dark] .v-check{color:#6ea3ff}
 :root[data-theme=dark] .head.stuck{box-shadow:0 6px 18px rgba(0,0,0,.4)}
 :root[data-theme=dark] .avatar{border-color:var(--surface)}
 /* выбор темы */
@@ -620,7 +622,7 @@ const ICON={
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c2.8.2 4.8 1.7 5.5 5"/>',
   check:'<path d="M4 12l5 5L20 6"/>',
   tag:'<path d="M4 4h7l9 9-5 5-9-9V4z"/><circle cx="8.6" cy="8.6" r="1.4"/>',
-  vbadge:'<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M8.2 12.6l2.4 2.4 5-5.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  vbadge:'<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M8 12.5l2.5 2.5L16 9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 Object.assign(ICON,{
   all:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
@@ -874,14 +876,13 @@ function drawChips(){
 }
 function nav(){
   var _oldNav=document.querySelector('.nav');if(_oldNav)_oldNav.remove();
-  const pend=S.me.pending||0;
   const b=(id,ic,t,extra)=>h('button',{class:S.tab===id?'on':'',onclick:()=>go(id)},svg(ic),t,extra);
   const n=h('div',{class:'nav'},b('feed','home','Лента'),b('top','trophy','Рейтинг'),
     h('button',{class:'add',onclick:openForm,'aria-label':'Подать объявление'},h('div',{class:'plus'},svg('plus')),'Подать'),
-    b('favs','heart','Избранное'),b('mine','user','Профиль'),((S.me.role==='admin'||S.me.role==='owner'||S.me.role==='support'||S.me.role==='dev'||S.me.role==='creator')?b('staff','shield','Штаб',pend?h('i',{class:'dot'},pend):null):null));
+    b('favs','heart','Избранное'),b('mine','user','Профиль'));
   document.body.append(n);
 }
-function go(t){S.tab=t;S.shown=20;load()}
+function go(t){S.tab=t;S.shown=20;render()}
 
 /* прилипание панели категорий: под видимой шапкой — на её высоту, под уехавшей — к верху.
    Высоту шапки меряем только при смене раскладки, не на каждый скролл — иначе reflow лагает. */
@@ -1653,7 +1654,9 @@ function profileMenu(){
     h('span',{class:'pf-lt'},h('b',{},title),sub?h('small',{},sub):null),
     svg('next'));
   const st=p.stats||{};
+  const isStaff=['admin','owner','support','dev','creator'].includes(S.me.role);
   return h('section',{class:'profile-box pf-menu','aria-label':'Разделы профиля'},
+    isStaff?row('shield','Штаб',ROLE_LABEL[S.me.role]||'управление',()=>go('staff')):null,
     row('trophy','Достижения',got+' из '+all.length+' открыто',achSheet),
     row('flame','Активность',st.ads_total?st.ads_total+' '+plural(st.ads_total,['объявление','объявления','объявлений'])+' · '+st.ads_sold+' продано':'пока нет объявлений',activitySheet),
     row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Telegram включён',tgPrefsSheet),
@@ -1963,7 +1966,10 @@ function staffPeople(body){
       const av=avatarEl({avatar:x.avatar,name:x.name},'avatar sm');
       const seen=online.has(x.id)?'в сети':(x.active?'был(а) '+ago(x.active):'ещё не заходил(а)');
       return h('div',{class:'mini-row',style:'cursor:pointer',onclick:()=>openProfile(x.id)},
-        av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),privBadge({privilege:x.privilege}),x.verified?verifiedBadge({verified:1}):null),h('small',{},'ID '+x.id+' · '+seen)));
+        av,h('div',{style:'flex:1;min-width:0'},
+          h('b',{},x.name),
+          h('div',{class:'tools',style:'margin:5px 0 0;gap:4px'},roleBadge(x.role),privBadge({privilege:x.privilege}),x.verified?verifiedBadge({verified:1}):null),
+          h('small',{},'ID '+x.id+' · '+seen)));
     });
     tl.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Пока никого — выдай роли или привилегии выше')]));
   }).catch(e=>tl.replaceChildren(h('div',{class:'hint'},e.message)));

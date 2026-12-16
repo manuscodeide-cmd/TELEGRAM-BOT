@@ -1160,9 +1160,12 @@ async def start(B, bot, port):
                            ("mods", "mod"), ("supporters", "support")):
             for r in B.q(f"SELECT user_id FROM {tbl}", fetch="all"):
                 meta[r["user_id"]] = {"role": label}
-        for uid in B.OWNER_IDS | B.ADMIN_IDS:
+        for uid in B.OWNER_IDS:
             ids.add(uid)
-            meta.setdefault(uid, {"role": "owner" if uid in B.OWNER_IDS else "admin"})
+            meta[uid] = {"role": "owner"}   # владелец важнее любой роли из таблиц
+        for uid in B.ADMIN_IDS - B.OWNER_IDS:
+            ids.add(uid)
+            meta.setdefault(uid, {"role": "admin"})
         for r in B.q("SELECT user_id, privilege, verified FROM users WHERE privilege<>'' OR verified=1", fetch="all"):
             ids.add(r["user_id"])
             m = meta.setdefault(r["user_id"], {"role": ""})
