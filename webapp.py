@@ -1275,7 +1275,7 @@ async def start(B, bot, port):
         who = await B.actor_name(bot, uid)
         await B.mod_log(bot, B.log_block("Объявление удалено",
                                          ("id", f"#{ad['id']}"), ("название", f"«{B.esc(ad['title'])}»"),
-                                         ("тип", "покупка" if (ad.get("kind") or "sell") == "buy" else "продажа"),
+                                         ("тип", "аренда" if (ad.get("kind") or "sell") == "rent" else ("покупка" if (ad.get("kind") or "sell") == "buy" else "продажа")),
                                          ("категория", B.esc(ad["category"]) + (f" · {B.esc(ad['subcategory'])}" if ad.get("subcategory") else "")),
                                          ("цена", B.esc(B.price_label(ad["price"]))),
                                          ("автор", f"{B.esc(B.ad_author(ad))} · id {ad['user_id']}"),
@@ -1380,7 +1380,7 @@ async def start(B, bot, port):
             elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price"):
                 data[part.name] = B.clean((await part.text())[:700])
         cat, title, price, desc, phone = (data.get(k, "") for k in ("category", "title", "price", "description", "phone"))
-        kind = "buy" if data.get("kind") == "buy" else "sell"
+        kind = data.get("kind") if data.get("kind") in ("buy", "rent") else "sell"
         price = re.sub(r"\D", "", price)[:20]   # цена — только цифры; точки/пробелы-разделители убираем
         nick, gphone = data.get("nick", ""), B.game_phone_digits(data.get("game_phone", ""))
         subcat = data.get("subcategory", "")[:B.MAX_CATEGORY]
@@ -1496,7 +1496,7 @@ async def start(B, bot, port):
         await B.mod_log(bot, B.log_block("Новое объявление",
                                          ("id", f"#{ad_id}"), ("название", f"«{B.esc(title)}»"),
                                          ("категория", B.esc(cat) + (f" · {B.esc(subcat)}" if subcat else "")),
-                                         ("тип", "покупка" if kind == "buy" else "продажа"),
+                                         ("тип", "аренда" if kind == "rent" else ("покупка" if kind == "buy" else "продажа")),
                                          ("цена", B.esc(price)), ("автор", f"{who} · id {uid}")))
         return web.json_response({"ok": True, "id": ad_id})
 
@@ -1514,7 +1514,7 @@ async def start(B, bot, port):
             return err("Это объявление нельзя редактировать")
         cat = B.clean(d.get("category", ""))[:B.MAX_CATEGORY]
         subcat = B.clean(d.get("subcategory", ""))[:B.MAX_CATEGORY]
-        kind = "buy" if d.get("kind") == "buy" else "sell"
+        kind = d.get("kind") if d.get("kind") in ("buy", "rent") else "sell"
         subs = B.CAT_SUBS.get(cat, [])
         price = re.sub(r"\D", "", B.clean(d.get("price", "")))[:20]
         title = B.clean(d.get("title", ""))[:100]
@@ -1604,7 +1604,7 @@ async def start(B, bot, port):
         who = f"@{user['username']}" if user.get("username") else f"id {uid}"
         await B.mod_log(bot, B.log_block("Объявление изменено и отправлено на проверку",
                                          ("id", f"#{ad['id']}"), ("название", f"«{B.esc(title)}»"),
-                                         ("тип", "покупка" if kind == "buy" else "продажа"),
+                                         ("тип", "аренда" if kind == "rent" else ("покупка" if kind == "buy" else "продажа")),
                                          ("категория", B.esc(cat) + (f" · {B.esc(subcat)}" if subcat else "")),
                                          ("цена", B.esc(price)), ("автор", f"{who} · id {uid}"),
                                          ("когда", B.fmt_msk())))

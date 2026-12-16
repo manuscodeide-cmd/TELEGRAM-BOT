@@ -165,7 +165,7 @@ MAX_CATEGORY = 40
 CASES = ["Форсаж", "Тёмные дела", "Велесова ночь 1", "Велесова ночь 2", "Оперской",
          "Новогодний", "Чёрное золото", "Охотничий", "Египетская сила",
          "Рождественский экспресс", "Путь воина", "Пиратский",
-         "Проклятие Велеса", "Бандитский", "Тихая роскошь", "Мандариновый кейс"]
+         "Проклятие Велеса", "Бандитский", "Тихая роскошь", "Мандариновый кейс", "Ледокол"]
 
 # Подкатегории-фильтры для каждой основной категории. Пустой список = свободный текст.
 CAT_SUBS = {
@@ -1263,7 +1263,7 @@ def ad_text(ad, private=False):
     su = q("SELECT display_name, privilege, game_nick FROM users WHERE user_id=?", (ad.get("user_id"),), "one") or {}
     seller = pubtxt(dec(su.get("game_nick"))) or pubtxt(su.get("display_name")) or ad.get("username") or f"Игрок {ad.get('user_id')}"
     priv = PRIVILEGES.get(su.get("privilege") or "", "")
-    seller_line = (f"{'Покупатель' if ad.get('kind') == 'buy' else 'Продавец'}: {esc(seller)}"
+    seller_line = (f"{'Арендодатель' if ad.get('kind') == 'rent' else ('Покупатель' if ad.get('kind') == 'buy' else 'Продавец')}: {esc(seller)}"
                    + (f" · {priv}" if priv else "") + "\n")
     contacts = ""
     if private:
@@ -1476,7 +1476,7 @@ def ad_author(ad):
 def moderation_text(ad, author=""):
     created = fmt_msk(ad.get("created_at") or time.time())
     cat = esc(ad["category"]) + (f" · {esc(ad['subcategory'])}" if ad.get("subcategory") else "")
-    kind = "покупка" if ad.get("kind") == "buy" else "продажа"
+    kind = "аренда" if ad.get("kind") == "rent" else ("покупка" if ad.get("kind") == "buy" else "продажа")
     lines = [
         f"// <b>Новое объявление #{ad['id']} — на проверку</b>",
         "",

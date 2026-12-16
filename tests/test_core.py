@@ -68,7 +68,7 @@ class TestValidation(unittest.TestCase):
 
     def test_cases_category(self):
         self.assertIn("Кейсы", bot.CATEGORIES)
-        self.assertEqual(len(bot.CASES), 16)
+        self.assertEqual(len(bot.CASES), 17)
         for name in ("Форсаж", "Тёмные дела", "Велесова ночь 1", "Велесова ночь 2",
                      "Оперской", "Новогодний", "Чёрное золото", "Охотничий",
                      "Египетская сила", "Рождественский экспресс", "Путь воина",
