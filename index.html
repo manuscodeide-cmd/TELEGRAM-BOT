@@ -25,6 +25,10 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{padding-bottom:calc(98px + env(safe-area-inset-bottom));min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
+/* мобильная гигиена: без подсветки тапа, без дабл-тапзума, без авто-зума iOS */
+*{-webkit-tap-highlight-color:transparent}
+button,a,.tile,.nav button,.chip,.sbtn,.ib{-webkit-tap-highlight-color:transparent;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+input,textarea,select{font-size:16px}
 button{cursor:pointer;border:0;background:none;padding:0}
 svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .em{width:17px;height:17px;flex:none;display:inline-block;vertical-align:-4px}.tag .em{width:12px;height:12px;vertical-align:-1px;margin-right:3px}
