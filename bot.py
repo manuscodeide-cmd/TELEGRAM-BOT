@@ -2460,6 +2460,23 @@ async def cmd_my(m: Message):
     await m.answer("\n".join(lines))
 
 
+@router.message(Command("backup"))
+async def cmd_backup(m: Message):
+    """Принудительный бэкап базы+фото на GitHub — только для владельца."""
+    if not is_owner(m.from_user.id):
+        return
+    if not (GITHUB_TOKEN and GITHUB_REPO):
+        await m.answer("Бэкап не настроен: в Railway не заданы GITHUB_TOKEN и GITHUB_REPO.")
+        return
+    await m.answer("Собираю бэкап (база + фото)…")
+    try:
+        await github_backup()
+        await m.answer(f"Бэкап загружен на GitHub: {GITHUB_REPO}/{BACKUP_DIR}/")
+    except Exception as e:
+        logging.exception("Ручной бэкап не удался")
+        await m.answer(f"Бэкап не удался: {e}")
+
+
 async def _run_guarded():
     """Супервизор: если main() падает с ошибкой — пишет «бот лёг» в журнал
     и перезапускает всё с backoff. Штатная остановка по сигналу завершает процесс."""
