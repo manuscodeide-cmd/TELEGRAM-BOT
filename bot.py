@@ -1,4 +1,5 @@
 import asyncio
+import base64
 import hashlib
 import hmac
 import html
@@ -28,7 +29,6 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
     BotCommand,
-    BufferedInputFile,
     CallbackQuery,
     ErrorEvent,
     FSInputFile,
@@ -1992,6 +1992,127 @@ def deploy_changelog():
     log_notice(f"{BRAND}\n{DIV}\n\n" + "\n".join(out))
 
 
+# ======================= БЭКАП НА GITHUB =======================
+# Автономный бэкап: раз в BACKUP_EVERY секунд бот сам упаковывает
+# data.db + secret.key + uploads в zip и коммитит в приватный репозиторий
+# через Git Data API. Для переезда на другой хост достаточно скачать архив.
+#
+# Настройка: GITHUB_TOKEN — fine-grained PAT с правом Contents: Read and write
+# на ОТДЕЛЬНЫЙ приватный репозиторий (не на репозиторий кода!),
+# GITHUB_REPO — "owner/name" этого репозитория.
+GITHUB_TOKEN = os.getenv("GITHUB_TOKEN", "").strip()
+GITHUB_REPO = os.getenv("GITHUB_REPO", "").strip()
+BACKUP_BRANCH = os.getenv("BACKUP_BRANCH", "main")
+BACKUP_DIR = os.getenv("BACKUP_DIR", "backups").strip("/") or "backups"
+BACKUP_EVERY = max(3600, int(os.getenv("BACKUP_EVERY", "86400")))   # раз в сутки
+BACKUP_KEEP = int(os.getenv("BACKUP_KEEP", "14"))                # хранить 14 архивов
+GH_MAX = 95 * 1024 * 1024                                        # лимит blob ~100 МБ
+
+
+def _backup_zip():
+    """Консистентный снапшот: база через sqlite backup API + ключ + все фото."""
+    tmp = None
+    try:
+        fd, tmp = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        src = sqlite3.connect(DB_PATH, timeout=10)
+        dst = sqlite3.connect(tmp)
+        src.backup(dst)
+        dst.close()
+        src.close()
+        buf, n_ph = io.BytesIO(), 0
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(tmp, "data.db")
+            key_path = os.getenv("KEY_PATH") or os.path.join(DATA_DIR, "secret.key")
+            if os.path.exists(key_path):
+                z.write(key_path, "secret.key")
+            if os.path.isdir(UPLOADS_DIR):
+                for f in os.listdir(UPLOADS_DIR):
+                    p = os.path.join(UPLOADS_DIR, f)
+                    if os.path.isfile(p):
+                        z.write(p, "uploads/" + f)
+                        n_ph += 1
+        return buf.getvalue(), n_ph
+    finally:
+        if tmp:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
+
+
+async def _gh(s, method, path, **kw):
+    """Запрос к GitHub REST API. Возвращает json или бросает RuntimeError."""
+    url = f"https://api.github.com/repos/{GITHUB_REPO}{path}"
+    headers = {"Authorization": f"Bearer {GITHUB_TOKEN}",
+               "Accept": "application/vnd.github+json",
+               "X-GitHub-Api-Version": "2022-11-28",
+               "User-Agent": "kupiproday-bot"}
+    async with s.request(method, url, headers=headers, **kw) as r:
+        data = await r.json(content_type=None)
+        if r.status >= 400:
+            raise RuntimeError(f"GitHub {method} {path}: {r.status} {str(data)[:200]}")
+        return data
+
+
+async def _gh_push_backup(data: bytes, n_ph: int):
+    """Один коммит с zip-архивом через Git Data API (blob→tree→commit→ref)."""
+    import aiohttp
+    fname = f"{BACKUP_DIR}/backup-{time.strftime('%Y-%m-%d_%H-%M')}.zip"
+    async with aiohttp.ClientSession() as s:
+        head = await _gh(s, "GET", f"/git/ref/heads/{BACKUP_BRANCH}")
+        head_sha = head["object"]["sha"]
+        commit = await _gh(s, "GET", f"/git/commits/{head_sha}")
+        blob = await _gh(s, "POST", "/git/blobs", json={
+            "content": base64.b64encode(data).decode(), "encoding": "base64"})
+        tree = await _gh(s, "POST", "/git/trees", json={
+            "base_tree": commit["tree"]["sha"],
+            "tree": [{"path": fname, "mode": "100644", "type": "blob", "sha": blob["sha"]}]})
+        new_commit = await _gh(s, "POST", "/git/commits", json={
+            "message": f"backup {time.strftime('%Y-%m-%d %H:%M')} ({n_ph} фото)",
+            "tree": tree["sha"], "parents": [head_sha]})
+        await _gh(s, "PATCH", f"/git/refs/heads/{BACKUP_BRANCH}",
+                  json={"sha": new_commit["sha"], "force": False})
+        await _gh_prune(s)
+
+
+async def _gh_prune(s):
+    """Удаляет старые архивы — оставляет последние BACKUP_KEEP штук."""
+    try:
+        items = await _gh(s, "GET", f"/contents/{BACKUP_DIR}?ref={BACKUP_BRANCH}")
+        if not isinstance(items, list):
+            return
+        files = {it["name"]: it["sha"] for it in items
+                 if it.get("type") == "file" and it["name"].endswith(".zip")}
+        zips = sorted(files, reverse=True)          # имена с датой — лексикографически = по времени
+        for name in zips[BACKUP_KEEP:]:
+            await _gh(s, "DELETE", f"/contents/{BACKUP_DIR}/{name}", json={
+                "message": f"remove old backup {name}", "sha": files[name],
+                "branch": BACKUP_BRANCH})
+    except Exception:
+        logging.warning("Не удалось почистить старые бэкапы", exc_info=True)
+
+
+async def github_backup():
+    data, n_ph = await asyncio.to_thread(_backup_zip)
+    if len(data) > GH_MAX:
+        raise RuntimeError(f"Архив {len(data) // 1048576} МБ больше лимита GitHub (~100 МБ) — бэкап пропущен")
+    await _gh_push_backup(data, n_ph)
+    logging.info("Бэкап на GitHub загружен: %s/%s (%s, %d фото)",
+                 GITHUB_REPO, BACKUP_DIR, time.strftime("%Y-%m-%d %H:%M"), n_ph)
+
+
+async def backup_loop():
+    """Фоновая задача: первый бэкап через 2 мин после старта, дальше по расписанию."""
+    await asyncio.sleep(120)
+    while True:
+        try:
+            await github_backup()
+        except Exception:
+            logging.exception("GitHub-бэкап не удался — повторю позже")
+        await asyncio.sleep(BACKUP_EVERY)
+
+
 # ======================= ЗАПУСК =======================
 async def main():
     if not BOT_TOKEN:
@@ -2034,7 +2155,6 @@ async def main():
         await bot.set_my_commands([
             BotCommand(command="start", description="Открыть доску объявлений"),
             BotCommand(command="my", description="Мои объявления"),
-            BotCommand(command="backup", description="Скачать бэкап базы (админы)"),
             BotCommand(command="help", description="Справка по боту"),
         ])
     except Exception:
@@ -2042,6 +2162,11 @@ async def main():
     await bot.delete_webhook(drop_pending_updates=True)
     loop = asyncio.get_running_loop()
     poll_task = asyncio.create_task(dp.start_polling(bot, allowed_updates=["message", "callback_query"]))
+    if GITHUB_TOKEN and GITHUB_REPO:
+        asyncio.create_task(backup_loop())
+        logging.info("GitHub-бэкап включён: %s → %s (каждые %d ч.)", GITHUB_REPO, BACKUP_DIR, BACKUP_EVERY // 3600)
+    else:
+        logging.info("GitHub-бэкап выключен: задай GITHUB_TOKEN и GITHUB_REPO (приватный репозиторий)")
 
     def _stop(*_):
         poll_task.cancel()
@@ -2101,56 +2226,6 @@ async def cmd_my(m: Message):
             + f"\n   {r['title']} — {price_label(r['price'])}"
         )
     await m.answer("\n".join(lines))
-
-
-@router.message(Command("backup"))
-async def cmd_backup(m: Message):
-    """Админ: полный бэкап — согласованный снапшот базы, ключ шифрования и фото.
-    Нужен для переноса на другой хост: распаковать в DATA_DIR и прописать те же env."""
-    if not is_admin(m.from_user.id):
-        await m.answer("Эта команда доступна только администрации.")
-        return
-    tmp = None
-    try:
-        # sqlite backup API — консистентный снапшот даже при активной записи
-        fd, tmp = tempfile.mkstemp(suffix=".db")
-        os.close(fd)
-        src = sqlite3.connect(DB_PATH, timeout=10)
-        dst = sqlite3.connect(tmp)
-        src.backup(dst)
-        dst.close()
-        src.close()
-
-        buf = io.BytesIO()
-        n_ph = 0
-        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
-            z.write(tmp, "data.db")
-            key_path = os.getenv("KEY_PATH") or os.path.join(DATA_DIR, "secret.key")
-            if os.path.exists(key_path):
-                z.write(key_path, "secret.key")
-            if os.path.isdir(UPLOADS_DIR):
-                for f in os.listdir(UPLOADS_DIR):
-                    p = os.path.join(UPLOADS_DIR, f)
-                    if os.path.isfile(p):
-                        z.write(p, "uploads/" + f)
-                        n_ph += 1
-        buf.seek(0)
-        name = "backup_" + time.strftime("%Y%m%d_%H%M") + ".zip"
-        await m.answer_document(
-            BufferedInputFile(buf.read(), filename=name),
-            caption=(f"Бэкап доски: data.db + secret.key + {n_ph} фото.\n\n"
-                     "Перенос на другой хост: распакуй архив — data.db и secret.key в DATA_DIR "
-                     "(или рядом с bot.py), фото в uploads/. Пропиши те же переменные: "
-                     "BOT_TOKEN, OWNER_ID, CHANNEL_ID, DATA_DIR."))
-    except Exception as e:
-        logging.exception("Не удалось собрать бэкап")
-        await m.answer(f"Не удалось собрать бэкап: {esc(str(e)[:200])}")
-    finally:
-        if tmp:
-            try:
-                os.remove(tmp)
-            except OSError:
-                pass
 
 
 async def _run_guarded():
