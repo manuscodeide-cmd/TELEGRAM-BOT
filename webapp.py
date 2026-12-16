@@ -548,11 +548,15 @@ async def start(B, bot, port):
         url = (row.get("url") or "")
         if "url" in d:
             url = B.clean(str(d.get("url") or ""))[:300].strip()
-            if url and not url.startswith("https://"):
-                return err("Ссылка должна начинаться с https://")
-            if url and not any(h in url.lower() for h in STREAM_HOSTS):
-                return err("Пока поддерживаем Twitch и YouTube — вставь ссылку на канал")
+            if url:
+                from urllib.parse import urlparse
+                host = (urlparse(url).hostname or "").lower()
+                if urlparse(url).scheme != "https" or not any(
+                        host == h or host.endswith("." + h) for h in STREAM_HOSTS):
+                    return err("Нужна https-ссылка на Twitch или YouTube (twitch.tv, youtube.com, youtu.be)")
         live = bool(d.get("live")) if "live" in d else bool(row.get("live"))
+        if live and not url:
+            return err("Сначала укажи ссылку на трансляцию")
         was_live = bool(row.get("live"))
         B.q("""INSERT INTO stream_links (user_id, url, live, live_ts, updated_at) VALUES (?,?,?,?,?)
                ON CONFLICT(user_id) DO UPDATE SET url=excluded.url, live=excluded.live,

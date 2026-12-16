@@ -247,6 +247,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 /* профиль и доверие */
 .avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--soft);border:1px solid var(--line);flex:none}
 .avatar.sm{width:42px;height:42px}
+.av-letter{display:grid;place-items:center;font-weight:700;color:#fff;text-transform:uppercase;user-select:none}
 .prof{display:flex;gap:14px;align-items:center}
 .prof .who{min-width:0;flex:1}
 .prof .who b{display:block;font-size:18px;overflow-wrap:anywhere}
@@ -1154,13 +1155,21 @@ function streamCard(){
   }).catch(e=>{body.textContent=e.message});
   return box;
 }
-const DEF_AVATAR='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#2457e6"/><circle cx="48" cy="34" r="14" fill="#ffffff" opacity=".95"/><path d="M20 78c3-19 14-28 28-28s25 9 28 28z" fill="#ffffff" opacity=".95"/></svg>');
+/* Нет аватарки — рисуем букву ника на градиенте: цвет детерминирован именем,
+   у каждого игрока свой «фирменный» кружок вместо одинаковой заглушки. */
+function avFallback(p,cls){
+  const src=((p&&(p.game_nick||p.name))||'').trim();
+  const m=src.match(/[A-Za-zА-Яа-яЁё0-9]/);
+  const ch=m?m[0].toUpperCase():'?';
+  let hsh=0;for(const c of src)hsh=(hsh*31+c.charCodeAt(0))>>>0;
+  const hue=hsh%360;
+  return h('div',{class:cls+' av-letter',style:'background:linear-gradient(135deg,hsl('+hue+',62%,40%),hsl('+((hue+55)%360)+',62%,55%))'},ch);
+}
 function avatarEl(p,cls='avatar sm'){
-  const fb=()=>h('img',{class:cls,src:DEF_AVATAR,alt:''});
-  if(!(p&&p.avatar))return fb();
+  if(!(p&&p.avatar))return avFallback(p,cls);
   const im=h('img',{class:cls,src:p.avatar,alt:'',referrerpolicy:'no-referrer'});
   let fell=false;
-  im.onerror=()=>{if(!fell){fell=true;im.src=DEF_AVATAR}};
+  im.onerror=()=>{if(!fell){fell=true;im.replaceWith(avFallback(p,cls))}};
   return im;
 }
 const ROLE_LABEL={owner:'Владелец',creator:'Создатель',admin:'Админ',dev:'Кодер',mod:'Модератор',support:'Поддержка',user:'Игрок'};
@@ -1661,7 +1670,7 @@ function profileCard(){
 function editProfile(){
   const p=S.me.profile||{};const s=sheetShell('Профиль');s.body.classList.add('f');
   const avPrev=h('div');
-  const drawAv=u=>avPrev.replaceChildren(avatarEl({avatar:u},'avatar'));
+  const drawAv=u=>avPrev.replaceChildren(avatarEl({avatar:u,name:p.name||p.game_nick},'avatar'));
   drawAv(p.avatar);
   const file=h('input',{type:'file',accept:'image/*',style:'display:none'});
   const upAv=h('button',{class:'btn sm',type:'button',onclick:()=>file.click()},'Загрузить');
@@ -1888,7 +1897,7 @@ function adminPanel(){
   api('/api/admin/staff_online').then(r=>{
     const items=r.items||[];
     const rows=items.map(x=>{
-      const av=x.avatar?h('img',{class:'avatar sm',src:x.avatar,alt:'',referrerpolicy:'no-referrer'}):h('img',{class:'avatar sm',src:DEF_AVATAR,alt:''});
+      const av=avatarEl({avatar:x.avatar,name:x.name},'avatar sm');
       const priv=x.privilege&&PRIV_LABEL[x.privilege]?h('span',{class:'badge role r-'+x.privilege},PRIV_LABEL[x.privilege]):null;
       const seen=x.online?'в сети '+ago(x.active):(x.active?'был в сети '+ago(x.active):'ещё не заходил');
       return h('div',{class:'mini-row'},h('div',{class:'rev-who'},av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),priv),h('small',{},'ID '+x.id+' · '+seen))),
@@ -1963,7 +1972,7 @@ function adminPanel(){
   const tl=mini();dTeam.append(tl);
   api('/api/admin/team').then(r=>{
     const rows=(r.items||[]).map(x=>{
-      const av=x.avatar?h('img',{class:'avatar sm',src:x.avatar,alt:'',referrerpolicy:'no-referrer'}):h('img',{class:'avatar sm',src:DEF_AVATAR,alt:''});
+      const av=avatarEl({avatar:x.avatar,name:x.name},'avatar sm');
       const seen=x.online?'в сети':(x.active?'был(а) '+ago(x.active):'ещё не заходил(а)');
       return h('div',{class:'mini-row',style:'cursor:pointer',onclick:()=>openProfile(x.id)},
         av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),privBadge({privilege:x.privilege}),x.verified?verifiedBadge({verified:1}):null),h('small',{},'ID '+x.id+' · '+seen)));
@@ -2019,7 +2028,7 @@ function adminPanel(){
 function lbRow(x,metric){
   const place=h('div',{class:'lb-place p'+(x.place<=3?x.place:'')},x.place);
   const sub=[x.game_id?fmtGameId(x.game_id):''].filter(Boolean).join(' · ')||'на доске';
-  return h('div',{class:'lb-row',onclick:()=>openProfile(x.id)},place,avatarEl({avatar:x.avatar},'avatar sm'),
+  return h('div',{class:'lb-row',onclick:()=>openProfile(x.id)},place,avatarEl({avatar:x.avatar,name:x.name||x.game_nick},'avatar sm'),
     h('div',{class:'who'},h('b',{},x.name||'Игрок'),h('small',{},sub)),
     h('div',{class:'m'},metric));
 }
