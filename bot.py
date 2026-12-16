@@ -1403,8 +1403,8 @@ def reject_text(ad, author=""):
 
 def mod_kb(ad_id):
     return InlineKeyboardMarkup(inline_keyboard=[
-        [InlineKeyboardButton(text="[ ok ] одобрить", callback_data=f"mod:ok:{ad_id}"),
-         InlineKeyboardButton(text="[ no ] отклонить", callback_data=f"mod:no:{ad_id}")],
+        [InlineKeyboardButton(text="Одобрить", callback_data=f"mod:ok:{ad_id}"),
+         InlineKeyboardButton(text="Отклонить", callback_data=f"mod:no:{ad_id}")],
     ])
 
 
@@ -1532,8 +1532,8 @@ async def reject_ad(bot: Bot, ad, actor_id, reason):
             f"{BRAND}\n{DIV}\n\n// <b>объявление отклонено</b>\n\n"
             f"«{esc(ad['title'])}»\n"
             f"Причина: {esc(reason)}\n\n"
-            "Исправь текст/фото и подай заново — кнопка «Подать объявление».\n"
-            "Если это ошибка модерации — напиши в поддержку.")
+            "Исправь и подай заново — кнопка «+» в приложении.\n"
+            "Если модератор ошибся — напиши в поддержку.")
     except Exception:
         pass
     return True, f"#{ad_id} отклонено ({reason})"
@@ -1668,7 +1668,7 @@ class Guard(BaseMiddleware):
         # (после перезапуска бота или удаления). Редактировать такое нельзя.
         if is_cb and msg is None:
             try:
-                await event.answer("Сообщение устарело. Начните подачу заново.", show_alert=True)
+                await event.answer("Сообщение устарело — начни подачу заново.", show_alert=True)
             except Exception:
                 pass
             return
@@ -1777,10 +1777,10 @@ async def do_ban(bot: Bot, uid: int, hours: int = 0, reason: str = "", actor_id:
 @router.callback_query(F.data.startswith("mod:"))
 async def moderate(c: CallbackQuery, bot: Bot):
     if not MODERATION_CHAT_ID or c.message is None or not is_moderation_chat(c.message.chat):
-        await c.answer("Решения по объявлениям принимаются только в группе модерации", show_alert=True)
+        await c.answer("Это решается в группе модерации", show_alert=True)
         return
     if not await can_moderate_chat(bot, c.from_user.id, c.message.chat.id):
-        await c.answer("Нет доступа: добавь себя в группу проверки", show_alert=True)
+        await c.answer("Нет доступа — добавь бота в группу проверки", show_alert=True)
         return
     parts = c.data.split(":")
     try:
@@ -1989,14 +1989,13 @@ async def cmd_help(m: Message):
     await m.answer(
         f"{BRAND}\n{DIV}\n\n"
         "<b>Доска объявлений Radmir RP</b>\n\n"
-        "1. Нажмите «Открыть доску» — внутри приложения выбирайте категорию, подкатегорию и предмет.\n"
-        "2. Выберите «Покупаю» или «Продаю», укажите цену, описание, фото, контакт.\n"
-        "3. Подтвердите подачу — объявление уйдёт на модерацию.\n\n"
+        "Нажми «Открыть доску» — внутри выбирай категорию, цену, фото и подавай объявление.\n"
+        "Всё проверяется модератором, потом попадает в ленту и канал.\n\n"
         "<b>Команды:</b>\n"
-        "/start — открыть главное меню с кнопкой приложения\n"
-        "/my — ваши объявления и их статусы\n"
+        "/start — открыть доску\n"
+        "/my — твои объявления и их статусы\n"
         "/help — эта справка\n\n"
-        "Объявление попадает в канал только после одобрения модератором."
+        "Вопросы и проблемы — через кнопку «!» в профиле."
     )
 
 
@@ -2007,16 +2006,18 @@ async def cmd_my(m: Message):
     rows = q("""SELECT id, category, subcategory, title, price, status, created_at, expires_at
                 FROM ads WHERE user_id=? ORDER BY id DESC LIMIT 10""", (uid,), "all")
     if not rows:
-        await m.answer("У вас пока нет объявлений.")
+        await m.answer("У тебя пока нет объявлений. Подай первое через «Открыть доску».")
         return
-    lines = [f"Ваши объявления (последние {len(rows)}):\n"]
+    lines = [f"Твои объявления (последние {len(rows)}):\n"]
+    st_txt = {"pending": "на проверке", "active": "в ленте", "rejected": "отклонено",
+              "sold": "продано", "removed": "удалено", "expired": "срок истёк"}
     for r in rows:
         status = r["status"]
         if status == "active" and r["expires_at"] and r["expires_at"] <= now:
             status = "expired"
         status_emoji = {"pending": "⏳", "active": "✅", "rejected": "❌", "sold": "💸", "removed": "🗑", "expired": "⌛"}.get(status, "❓")
         lines.append(
-            f"#{r['id']} {status_emoji} {r['category']}"
+            f"#{r['id']} {status_emoji} {st_txt.get(status, status)} · {r['category']}"
             + (f" · {r['subcategory']}" if r.get("subcategory") else "")
             + f"\n   {r['title']} — {price_label(r['price'])}"
         )

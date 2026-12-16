@@ -508,7 +508,7 @@ async def start(B, bot, port):
             f"{B.esc(ad['title'])}\n"
             f"{B.esc(ad['category'])} · {B.esc(ad['price'])}\n\n"
             f"автор: id {ad['user_id']}\n"
-            f"жалобщик: id {uid}\n"
+            f"пожаловался: id {uid}\n"
             f"причина: {B.esc(reason) or '—'}\n"
             f"открытых жалоб: {n}")
         if n >= 3 and B.q("UPDATE ads SET status='pending', channel_msg_ids='[]', moderation_msg_ids='[]', moderated_by=0, moderated_at=0 WHERE id=? AND status='active' AND (expires_at=0 OR expires_at>?)",
@@ -952,7 +952,7 @@ async def start(B, bot, port):
                                          ("причина", B.esc(B.clean(d.get('reason', ''))[:200]) or "—"),
                                          ("выполнил", f"{B.esc(who)} · id {uid}"), ("когда", B.fmt_msk())))
         try:
-            await bot.send_message(ad["user_id"], f"Объявление «{B.esc(ad['title'])}» удалено администратором.")
+            await bot.send_message(ad["user_id"], f"Объявление «{B.esc(ad['title'])}» удалил администратор.")
         except Exception:
             pass
         return web.json_response({"ok": True})
@@ -1018,7 +1018,7 @@ async def start(B, bot, port):
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND status IN ('pending','publishing')", (uid,), "one")["n"] >= B.MAX_PENDING:
             return web.json_response({"error": "У тебя уже есть объявления на проверке"}, status=400)
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND created_at>?", (uid, int(time.time()) - 86400), "one")["n"] >= B.MAX_PER_DAY:
-            return web.json_response({"error": "Лимит на сегодня исчерпан"}, status=400)
+            return web.json_response({"error": "На сегодня лимит исчерпан — возвращайся завтра"}, status=400)
         data, files, skipped = {}, [], 0
         reader = await request.multipart()
         async for part in reader:
@@ -1086,7 +1086,7 @@ async def start(B, bot, port):
             rt = B.dec(r["title"]) or r["title"] or ""
             rp = B.dec(r["price"]) or r["price"] or ""
             if (re.sub(r"\s+", " ", rt.strip().lower()) == tnorm and rp == price):
-                return web.json_response({"error": "Такое объявление уже подано — отредактируй его вместо дубля"}, status=409)
+                return web.json_response({"error": "Такое объявление уже подано — отредактируй его в профиле"}, status=409)
         paths, saved = [], []
         try:
             for blob in files:
@@ -1102,7 +1102,7 @@ async def start(B, bot, port):
                     os.remove(os.path.join(UPLOADS, name))
                 except OSError:
                     pass
-            return web.json_response({"error": "Не удалось обработать фото: нужен корректный JPEG до 5 МБ"}, status=400)
+            return web.json_response({"error": "Фото не подошло — загрузи JPG или PNG до 5 МБ"}, status=400)
         try:
             dur = int(data.get("duration", "0") or 0)
         except ValueError:
@@ -1139,7 +1139,7 @@ async def start(B, bot, port):
         if not ad or ad["user_id"] != uid:
             return err("Нет доступа", 403)
         if ad["status"] not in ("pending", "rejected", "active"):
-            return err("Редактировать можно только объявления на проверке, отклонённые или активные")
+            return err("Это объявление нельзя редактировать")
         cat = B.clean(d.get("category", ""))[:B.MAX_CATEGORY]
         subcat = B.clean(d.get("subcategory", ""))[:B.MAX_CATEGORY]
         kind = "buy" if d.get("kind") == "buy" else "sell"
@@ -1228,7 +1228,7 @@ async def start(B, bot, port):
             return web.json_response({"error": "Объявление недоступно"}, status=404)
         had_unlock = B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad["id"], uid), "one") is not None
         if ad["status"] == "sold" and not had_unlock:
-            return web.json_response({"error": "Контакты доступны только покупателям, открывшим их до снятия"}, status=404)
+            return web.json_response({"error": "Контакты недоступны — объявление снято с доски"}, status=404)
         opened = 0 if ad["user_id"] == uid else B.q(
             "INSERT OR IGNORE INTO contact_unlocks (ad_id, user_id, ts) VALUES (?,?,?)",
             (ad["id"], uid, int(time.time())), "rows")
@@ -1315,7 +1315,7 @@ async def start(B, bot, port):
         if ad["user_id"] == uid:
             return err("Своё объявление оценить нельзя")
         if not B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one"):
-            return err("Сначала открой контакты покупателя")
+            return err("Сначала открой контакты продавца")
         written = B.q("""INSERT OR IGNORE INTO reviews (ad_id, seller_id, user_id, rating, text, tips, ts)
                          VALUES (?,?,?,?,?,?,?)""",
                       (ad_id, ad["user_id"], uid, rating, B.enc(text), B.enc(tips), int(time.time())), "rows")
@@ -1325,11 +1325,12 @@ async def start(B, bot, port):
         if rev:
             B.award_xp(ad["user_id"], f"review_seller:{rev['id']}", 5, ad["title"])
             B.award_xp(uid, f"review_given:{rev['id']}", 2, ad["title"])
-        note = f"Новый отзыв об объявлении #{ad_id}: {rating} / 5"
+        note = (f"{BRAND}\n{DIV}\n\n// <b>новый отзыв</b>\n\n"
+                f"Объявление #{ad_id}: оценка {rating} / 5")
         if text:
-            note += "\n" + B.esc(text)
+            note += "\n«" + B.esc(text) + "»"
         if tips:
-            note += "\nВажно знать: " + B.esc(tips)
+            note += "\n\nВажно знать покупателям: " + B.esc(tips)
         try:
             await bot.send_message(ad["user_id"], note)
         except Exception:
@@ -1363,7 +1364,7 @@ async def start(B, bot, port):
             f"Оценка: {rev['rating']}/5\n{B.esc((rev['text'] or '')[:120])}\n\n"
             f"автор отзыва: id {rev['user_id']}\n"
             f"продавец: id {rev['seller_id']}\n"
-            f"жалобщик: id {uid}\n"
+            f"пожаловался: id {uid}\n"
             f"причина: {B.esc(reason) or '—'}")
         return web.json_response({"ok": True})
 
@@ -1380,14 +1381,14 @@ async def start(B, bot, port):
             return err("Объявление не активно")
         wait = B.promote_wait(uid)
         if wait > 0:
-            return err(f"Следующий подъём в ТОП через {wait // 3600} ч. {wait % 3600 // 60} мин.", 429)
+            return err(f"Поднять в ТОП можно через {wait // 3600} ч. {wait % 3600 // 60} мин.", 429)
         now = int(time.time())
         # self-продвижение живёт не дольше часа после установки — по нему считаем занятые места ТОП
         self_vip_max = now + B.PROMOTE_VIP_SECS + 300
         slots = B.q("SELECT COUNT(*) AS n FROM ads WHERE status='active' AND vip_until>? AND vip_until<=?",
                     (now, self_vip_max), "one")["n"]
         if slots >= B.PROMO_SLOTS:
-            return err(f"Все {B.PROMO_SLOTS} места в ТОП заняты, попробуй позже", 429)
+            return err(f"Все места в ТОП заняты — попробуй позже", 429)
         # один ТОП на пользователя: снимаем self-ТОП с его других объявлений (админский не трогаем)
         B.q("UPDATE ads SET vip_until=0 WHERE user_id=? AND id!=? AND vip_until>? AND vip_until<=?",
             (uid, ad["id"], now, self_vip_max))
