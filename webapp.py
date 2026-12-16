@@ -340,6 +340,11 @@ async def start(B, bot, port):
             B.q("UPDATE users SET bio=? WHERE user_id=?", (B.enc(bio) if bio else "", uid))
         # Игровой профиль: ник Name_Username и номер/SIM-код 6–7 цифр. Пустое значение очищает поле.
         # Ник и номер уникальны — иначе можно создать копию чужого персонажа.
+        # Свой текущий ник/номер можно оставить даже если он совпал с чужим раньше —
+        # иначе профиль станет невозможно отредактировать вообще.
+        me_row = B.q("SELECT game_nick, game_id FROM users WHERE user_id=?", (uid,), "one") or {}
+        own_gn = re.sub(r"\s+", "_", (B.dec(me_row.get("game_nick")) or "").strip()).lower()
+        own_gid = re.sub(r"\D", "", B.dec(me_row.get("game_id")) or "")
         if "game_nick" in d:
             gn = B.clean(str(d.get("game_nick") or ""))[:33].strip()
             gn = gn.replace(" ", "_")
@@ -347,8 +352,8 @@ async def start(B, bot, port):
                 return err("Игровой ник: латиница и подчёркивание, например Name_Surname")
             if gn and B.has_junk(gn):
                 return err("Игровой ник: недопустимые символы")
-            if gn and B.game_nick_taken(B.uhash(gn.lower()), uid):
-                return err("Такой пользователь уже есть — ник занят другим игроком")
+            if gn and gn.lower() != own_gn and B.game_nick_taken(B.uhash(gn.lower()), uid):
+                return err("Этот ник уже занят другим игроком — придумай другой")
             B.q("UPDATE users SET game_nick=?, game_nick_h=? WHERE user_id=?",
                 (B.enc(gn) if gn else "", B.uhash(gn.lower()) if gn else "", uid))
         if "game_id" in d:
@@ -356,8 +361,8 @@ async def start(B, bot, port):
             if gid and not B.GAME_ID_RE.match(gid):
                 return err("Игровой номер: 6–7 цифр, например 222-223 или 222-2223")
             gid_h = B.uhash(gid) if gid else ""
-            if gid and B.game_id_taken(gid_h, uid):
-                return err("Такой пользователь уже есть — номер занят другим игроком")
+            if gid and gid != own_gid and B.game_id_taken(gid_h, uid):
+                return err("Этот номер уже занят другим игроком — укажи свой")
             B.q("UPDATE users SET game_id=?, game_id_h=? WHERE user_id=?",
                 (B.enc(gid) if gid else "", gid_h, uid))
         if "tg_link" in d:
