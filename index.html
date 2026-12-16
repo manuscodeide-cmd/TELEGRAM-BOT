@@ -25,7 +25,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --sh-card:0 1px 2px rgba(24,24,27,.04),0 8px 24px rgba(24,24,27,.05);
   --sh-pop:0 4px 12px rgba(24,24,27,.10),0 24px 48px rgba(24,24,27,.14);
   --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 6px 14px rgba(24,24,27,.16);
-  --lg1:#3f3f46;--lg2:#18181b;--lgdot:#ffffff;--lgink:#18181b;
+  --lg1:#3f3f46;--lg2:#18181b;--lgdot:#ffffff;--lgink:#18181b;--lg-tag:#ffffff;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
@@ -53,6 +53,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .logo-mark svg{width:18px;height:18px;stroke-width:2.1}
 .logo b{font-size:21px;font-weight:750;letter-spacing:-.02em;white-space:nowrap}
 .logo-wrap{position:relative;display:inline-flex;flex:none}
+.logo-img{width:40px;height:40px;flex:none;display:block}
 .brand-r{display:flex;align-items:center;gap:8px;flex:none}
 .brand-fav{display:inline-flex;color:#d64545}
 .brand-fav svg{width:16px;height:16px;fill:currentColor;stroke:none}
@@ -493,7 +494,7 @@ input.invalid{border-color:var(--danger)!important}
   --sh-card:0 1px 2px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.3);
   --sh-pop:0 4px 12px rgba(0,0,0,.45),0 24px 48px rgba(0,0,0,.5);
   --sh-btn:0 1px 0 rgba(255,255,255,.05) inset,0 6px 14px rgba(0,0,0,.4);
-  --lg1:#52525b;--lg2:#27272a;--lgdot:#f4f4f5;--lgink:#18181b;
+  --lg1:#d4d4d8;--lg2:#71717a;--lgdot:#f4f4f5;--lgink:#f4f4f5;--lg-tag:#18181b;
 }
 :root[data-theme=dark] .pic .n,:root[data-theme=dark] .tag,:root[data-theme=dark] .like{background:rgba(18,21,28,.6);border-color:rgba(255,255,255,.14);color:#f2f3f5;box-shadow:none}
 :root[data-theme=dark] .tag.vip{color:#1d1600}
@@ -528,7 +529,7 @@ let _logoN=0;
 function logoEl(cls){
   const uid='lgg'+(++_logoN);
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#fff"/><circle cx="36" cy="64" r="6" style="fill:var(--lgdot)"/><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--lgink)"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" style="fill:var(--lg-tag)"/><circle cx="36" cy="64" r="6" style="fill:var(--lgdot)"/><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--lgink)"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></span>';
   return t.content.firstChild;
 }
 let tg=null;
@@ -933,7 +934,7 @@ function themeSheet(){
     return h('button',{class:'theme-opt'+(on?' on':''),onclick:()=>{v?localStorage.setItem(THEME_KEY,v):localStorage.removeItem(THEME_KEY);applyTheme();haptic();s.close()}},
       h('div',{},h('b',{},label),h('small',{},sub)),on?svg('check'):null)};
   s.body.append(h('div',{class:'sec'},
-    opt('','Светлая','По умолчанию'),opt('dark','Тёмная','Вечером, меньше нагрузка на глаза'),opt('auto','Авто','Как в Telegram')));
+    opt('','Светлая','По умолчанию'),opt('dark','Тёмная','Вечером, меньше нагрузка на глаза')));
 }
 function bugSheet(){
   const s=sheetShell('Нашли баг?');s.body.classList.add('f');
