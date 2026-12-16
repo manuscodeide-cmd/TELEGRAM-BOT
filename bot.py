@@ -1248,8 +1248,8 @@ def case_info(ad) -> str:
 def ad_text(ad, private=False):
     tag = "#" + re.sub(r"\s+", "", ad["category"].split(" ", 1)[-1]) + " #Radmir14"
     rating, reviews_n = seller_rating(ad.get("user_id"))
-    su = q("SELECT display_name, privilege FROM users WHERE user_id=?", (ad.get("user_id"),), "one") or {}
-    seller = su.get("display_name") or ad.get("username") or f"Игрок {ad.get('user_id')}"
+    su = q("SELECT display_name, privilege, game_nick FROM users WHERE user_id=?", (ad.get("user_id"),), "one") or {}
+    seller = dec(su.get("game_nick")) or su.get("display_name") or ad.get("username") or f"Игрок {ad.get('user_id')}"
     priv = PRIVILEGES.get(su.get("privilege") or "", "")
     seller_line = (f"{'Покупает' if ad.get('kind') == 'buy' else 'Продаёт'}: {esc(seller)}"
                    + (f" · {priv}" if priv else "") + "\n")

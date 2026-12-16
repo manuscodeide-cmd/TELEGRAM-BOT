@@ -202,7 +202,8 @@ async def start(B, bot, port):
               "(SELECT COUNT(*) FROM views WHERE ad_id=ads.id) AS views_n, "
               "(SELECT ROUND(AVG(rating), 1) FROM reviews WHERE seller_id=ads.user_id) AS rating, "
               "(SELECT COUNT(*) FROM reviews WHERE seller_id=ads.user_id) AS reviews_n, "
-              "(SELECT display_name FROM users WHERE user_id=ads.user_id) AS seller_name FROM ads ")
+              "(SELECT display_name FROM users WHERE user_id=ads.user_id) AS seller_name, "
+              "(SELECT game_nick FROM users WHERE user_id=ads.user_id) AS seller_gnick FROM ads ")
 
     def card(ad, now):
         photos = [p.split("/")[-1] for p in json.loads(ad["photos"] or "[]") if str(p).startswith("f:")]
@@ -222,7 +223,7 @@ async def start(B, bot, port):
             "status": status, "expires_at": exp, "likes": ad.get("likes") or 0, "views": ad.get("views_n") or 0,
             "rating": ad.get("rating"), "reviews_n": ad.get("reviews_n") or 0,
             "nick": ad.get("nick") or "", "seller_id": ad["user_id"],
-            "seller_name": ad.get("seller_name") or f"Игрок {ad['user_id']}",
+            "seller_name": B.dec(ad.get("seller_gnick") or "") or ad.get("seller_name") or f"Игрок {ad['user_id']}",
             "reject_reason": ad.get("reject_reason") or "",
             "tuning": ad.get("tuning") or "", "stage": ad.get("stage") or "", "wear": ad.get("wear") or "",
             "vehicle": ad.get("vehicle") or "",
@@ -469,7 +470,8 @@ async def start(B, bot, port):
                             OR (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id)>0
                          ORDER BY sold DESC, rating DESC, reviews DESC, u.xp DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
-                items.append({"place": i, "id": r["user_id"], "name": r["display_name"] or f"Игрок {r['user_id']}",
+                items.append({"place": i, "id": r["user_id"],
+                              "name": B.dec(r["game_nick"]) or r["display_name"] or f"Игрок {r['user_id']}",
                               "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) or "",
                               "game_id": B.dec(r["game_id"]) or "",
                               "sold": r["sold"] or 0, "rating": r["rating"], "reviews": r["reviews"] or 0,
@@ -483,7 +485,8 @@ async def start(B, bot, port):
                          FROM users u WHERE u.xp>0 OR u.level>1
                          ORDER BY u.xp DESC, sold DESC, u.last_seen DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
-                items.append({"place": i, "id": r["user_id"], "name": r["display_name"] or f"Игрок {r['user_id']}",
+                items.append({"place": i, "id": r["user_id"],
+                              "name": B.dec(r["game_nick"]) or r["display_name"] or f"Игрок {r['user_id']}",
                               "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) or "",
                               "game_id": B.dec(r["game_id"]) or "",
                               "sold": r["sold"] or 0, "rating": r["rating"], "reviews": r["reviews"] or 0,
@@ -517,10 +520,9 @@ async def start(B, bot, port):
             fname = (fan.get("display_name") or "").strip()
             fnick = B.dec(fan.get("game_nick") or "")
             fgid = B.dec(fan.get("game_id") or "")
-            who = fname or fnick or f"Игрок {uid}"
+            # публично — только игровой ник; имя профиля — запасной вариант
+            who = fnick or fname or f"Игрок {uid}"
             bits = [who]
-            if fnick and fnick.lower() != who.lower():
-                bits.append(fnick)
             if fgid:
                 bits.append("№ " + fgid)
             head = (f"{B.BRAND}\n{B.DIV}\n\n// <b>объявление в избранном</b>\n\n"
@@ -1382,7 +1384,7 @@ async def start(B, bot, port):
         stat = B.q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=?",
                    (seller_id,), "one")
         rows = B.q("""SELECT rv.id, rv.ad_id, rv.rating, rv.text, rv.tips, rv.ts, rv.user_id,
-                            u.display_name, u.level, a.title AS ad_title
+                            u.display_name, u.game_nick, u.level, a.title AS ad_title
                       FROM reviews rv
                       LEFT JOIN users u ON u.user_id=rv.user_id
                       LEFT JOIN ads a ON a.id=rv.ad_id
@@ -1399,7 +1401,8 @@ async def start(B, bot, port):
             "items": [{"id": r["id"], "ad_id": r["ad_id"], "ad": B.dec(r["ad_title"] or ""),
                        "rating": r["rating"], "text": B.dec(r["text"]),
                        "tips": B.dec(r["tips"] or ""), "ts": r["ts"],
-                       "author": r["display_name"] or "Покупатель", "level": r["level"] or 1} for r in rows],
+                       "author": B.dec(r["game_nick"] or "") or r["display_name"] or "Покупатель",
+                       "level": r["level"] or 1} for r in rows],
         })
 
     async def add_review(request):

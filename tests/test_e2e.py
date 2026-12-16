@@ -234,8 +234,11 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         # автор получил пуш о первом лайке с именем и номером из профиля; без дублей
         fav_msgs = [s for s in self.stub.sent if s[0] and s[0][0] == 5000 and "избранном" in str(s)]
         self.assertTrue(fav_msgs, "нет уведомления автору о лайке")
-        self.assertTrue(any("Fan One" in str(s) and "112233" in str(s) for s in fav_msgs),
-                        "в пуше нет имени/номера поклонника")
+        # в пуше — игровой ник и номер, реальное имя не светится
+        self.assertTrue(any("Fan_Nick" in str(s) and "112233" in str(s) for s in fav_msgs),
+                        "в пуше нет игрового ника/номера поклонника")
+        self.assertFalse(any("Fan One" in str(s) for s in fav_msgs),
+                         "в пуше засветилось реальное имя")
         self.assertEqual(bot.q("SELECT COUNT(*) AS n FROM fav_notified WHERE ad_id=? AND user_id=?",
                                (ad_id, 6000), "one")["n"], 1)
         status, _ = await self.api("post", "/api/fav", uid=6000, json={"id": ad_id})  # снять

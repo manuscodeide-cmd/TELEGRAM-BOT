@@ -1031,7 +1031,7 @@ function profileMini(p){
   const isSelf=p.id===S.me.id;
   const star=isSelf?null:h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',onclick:e=>{e.stopPropagation();toggleSellerFav(p,star)}},svg('star'));
   return h('div',{class:'seller',style:'cursor:pointer',onclick:()=>openProfile(p.id)},avatarEl(p),
-    h('div',{class:'who'},h('b',{},p.name||'Игрок',' ',roleBadge(p.role),privBadge(p)),h('small',{},(p.game_nick?p.game_nick+' · ':'')+'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
+    h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',roleBadge(p.role),privBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
     star,
     p.rating!=null?h('span',{class:'rate'},h('b',{},fmtR(p.rating)),' / 5'):null,
     svg('next'));
@@ -1052,7 +1052,7 @@ function openProfile(uid){
       gpRow('Telegram',p.tg_link===false?'отключён':'привязан')]);
     const starBtn=p.id===S.me.id?null:(()=>{const b=h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',style:'width:42px;height:42px',onclick:()=>toggleSellerFav(p,b)},svg('star'));return b})();
     sh.querySelector('.pad').replaceChildren(
-      h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.name||'Игрок',' ',roleBadge(p.role),privBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
+      h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',roleBadge(p.role),privBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
       gpRows,
       p.bio?h('p',{class:'desc',style:'margin-top:12px'},p.bio):null,
       h('div',{class:'stat-grid'},
@@ -1839,7 +1839,7 @@ function adminPanel(){
 /* ---------- рейтинг ---------- */
 function lbRow(x,metric){
   const place=h('div',{class:'lb-place p'+(x.place<=3?x.place:'')},x.place);
-  const sub=[x.game_nick,x.game_id?fmtGameId(x.game_id):''].filter(Boolean).join(' · ')||'на доске';
+  const sub=[x.game_id?fmtGameId(x.game_id):''].filter(Boolean).join(' · ')||'на доске';
   return h('div',{class:'lb-row',onclick:()=>openProfile(x.id)},place,avatarEl({avatar:x.avatar},'avatar sm'),
     h('div',{class:'who'},h('b',{},x.name||'Игрок'),h('small',{},sub)),
     h('div',{class:'m'},metric));
@@ -1882,7 +1882,7 @@ function favSellersView(){
       const nt=h('button',{class:'btn sm sec',onclick:async e=>{e.stopPropagation();try{const r=await post('/api/seller/fav',{id:p.id,notify:!sellerNotify(p.id)});S.me.fav_sellers=r.fav_sellers||[];haptic();nt.textContent=sellerNotify(p.id)?'Уведомления: вкл':'Уведомления: выкл'}catch(x){toast(x.message)}}},sellerNotify(p.id)?'Уведомления: вкл':'Уведомления: выкл');
       const unsub=h('button',{class:'btn sm sec',onclick:async e=>{e.stopPropagation();try{const r=await post('/api/seller/fav',{id:p.id,on:false});S.me.fav_sellers=r.fav_sellers||[];toast('Вы отписались');render()}catch(x){toast(x.message)}}},'Отписаться');
       return h('div',{class:'line',style:'cursor:default'},star,
-        h('div',{class:'tb',style:'flex:1'},h('div',{class:'price',style:'font-size:16px'},p.name||'Игрок',p.game_nick?' · '+p.game_nick:''),
+        h('div',{class:'tb',style:'flex:1'},h('div',{class:'price',style:'font-size:16px'},p.game_nick||p.name||'Игрок'),
           h('div',{class:'sub'},h('span',{},svg('check'),st.ads_sold||0+' '+plural(st.ads_sold||0,['продажа','продажи','продаж'])),p.rating!=null?h('span',{class:'rate'},'★ ',h('b',{},fmtR(p.rating))):null,h('span',{},p.reviews||0+' '+plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
           h('div',{class:'tools',style:'margin-top:8px'},nt,unsub)));
     }));
