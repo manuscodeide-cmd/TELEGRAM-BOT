@@ -130,12 +130,12 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--muted);padding:6px 2px;position:relative;min-width:0;border-radius:12px;transition:color .15s;white-space:nowrap}
 .nav button svg{width:21px;height:21px;display:block;flex:none}
 .nav button.on{color:var(--accent);font-weight:700}
-.nav .add{flex:0 0 72px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;font-size:10.5px;color:var(--muted);padding:6px 0;min-width:0;line-height:1.15}
-.nav .plus{width:50px;height:50px;border-radius:50%;margin-top:-26px;border:0;background:linear-gradient(180deg,color-mix(in srgb,var(--accent) 88%,#ffffff),var(--accent));display:grid;place-items:center;color:#fff;box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 0 0 4px var(--surface),0 6px 0 color-mix(in srgb,var(--accent) 80%,#101d16),0 10px 22px color-mix(in srgb,var(--accent) 40%,transparent)}
-.nav .plus svg{width:22px;height:22px;stroke-width:2.4}
-.nav .plus:active{transform:translateY(3px);box-shadow:inset 0 2px 0 rgba(255,255,255,.3),0 0 0 4px var(--surface),0 2px 0 color-mix(in srgb,var(--accent) 80%,#101d16),0 4px 10px color-mix(in srgb,var(--accent) 35%,transparent)}
+.nav .add{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;color:var(--muted);padding:6px 2px;min-width:0;border-radius:12px;line-height:1.15}
+.nav .plus{width:36px;height:36px;border-radius:12px;border:0;background:var(--accent);display:grid;place-items:center;color:#fff;box-shadow:0 4px 10px color-mix(in srgb,var(--accent) 35%,transparent);transition:transform .12s ease,background .15s}
+.nav .plus svg{width:19px;height:19px;stroke-width:2.4}
+.nav .plus:active{transform:scale(.9)}
 .nav .dot{position:absolute;top:2px;left:calc(50% + 6px);background:var(--danger);color:#fff;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px;border-radius:8px}
-@media(max-width:380px){.nav button{font-size:10px;gap:2px}.nav button svg{width:19px;height:19px}.nav .plus{width:46px;height:46px;margin-top:-22px}.nav .add{flex-basis:62px}}
+@media(max-width:380px){.nav button{font-size:10px;gap:2px}.nav button svg{width:19px;height:19px}.nav .plus{width:32px;height:32px;border-radius:10px}.nav .plus svg{width:17px;height:17px}}
 
 /* ---------- экраны ---------- */
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -456,6 +456,17 @@ input.invalid{border-color:var(--danger)!important}
 @media(min-width:700px){.lb-row,.lb-me{max-width:760px;margin-left:auto;margin-right:auto}}
 @supports not (aspect-ratio:1/1){.pic,.car,.ph>div,.line .pic,.tile .pic,.ph .add{height:130px}}
 
+/* ---------- микро-анимации ---------- */
+@keyframes tileIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+.grid .tile{animation:tileIn .34s cubic-bezier(.2,.8,.3,1) backwards}
+@media(hover:hover){.tile:hover{transform:translateY(-2px);box-shadow:0 2px 5px rgba(34,30,23,.07),0 16px 34px rgba(34,30,23,.13)}}
+@keyframes sheetIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+.sheet{animation:sheetIn .24s cubic-bezier(.2,.8,.3,1)}
+@keyframes likePop{40%{transform:scale(1.3)}}
+.like.on{animation:likePop .28s cubic-bezier(.2,.8,.3,1)}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+.card,.line,.lb-row,.pf-xp,.pf-stat,.ach,.mini-row,.stat{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
+
 /* ---------- сплэш ---------- */
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .45s ease,visibility .45s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
@@ -699,7 +710,7 @@ function filtered(){
 }
 
 /* ---------- плитка ---------- */
-function tile(a){
+function tile(a,i){
   const like=h('button',{class:'like'+(isFav(a.id)?' on':''),'data-fav':a.id,'aria-label':'В избранное',onclick:e=>{e.stopPropagation();toggleFav(a,like)}},svg('heart'));
   const photos=a.photos||[];
   let picInner,picCount=null,swiped=false,curIdx=0;
@@ -714,7 +725,7 @@ function tile(a){
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
   }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
   const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),like,picCount);
-  return h('div',{class:'tile'+(a.status==='sold'?' sold':''),onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),h('div',{class:'ttl'},a.title||''),
+  return h('div',{class:'tile'+(a.status==='sold'?' sold':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),h('div',{class:'ttl'},a.title||''),
     h('div',{class:'sub'},h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
 }
 async function toggleFav(a,btn){
@@ -844,7 +855,7 @@ function drawList(){
   const cnt=document.getElementById('cnt');if(cnt)cnt.textContent=S.loaded?(r.length?r.length+' '+plural(r.length,['объявление','объявления','объявлений']):''):'';
   if(!S.loaded){listEl.replaceChildren(h('div',{class:'grid'},[1,2,3,4].map(()=>h('div',{class:'tile sk'},h('div',{class:'pic'}),h('div',{class:'tb'},h('div',{class:'l',style:'width:60%'}),h('div',{class:'l'}))))));return}
   if(!r.length){listEl.replaceChildren(h('div',{class:'empty'},h('b',{},S.tab==='favs'?'В избранном пусто':'Ничего не найдено'),S.tab==='favs'?'Нажми на сердечко у объявления, чтобы сохранить его.':(S.ads.length?'Попробуй другое слово или категорию.':'Объявлений пока нет. Нажми «+» внизу и подай первое.')));return}
-  const g=h('div',{class:'grid'},r.slice(0,S.shown).map(tile));
+  const g=h('div',{class:'grid'},r.slice(0,S.shown).map((a,i)=>tile(a,i)));
   sentinel=h('div',{class:'more'});
   listEl.replaceChildren(g,r.length>S.shown?sentinel:'');
   if(io)io.disconnect();
