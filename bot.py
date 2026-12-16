@@ -226,8 +226,8 @@ def items_for_subcategory(category: str, subcategory: str) -> list[str]:
         return [key for key, v in CAR_DB.items() if v.get("m") == 1 or v.get("c") == ""]
     return []
 MAX_PHOTOS = 5
-MAX_PENDING = 3      # одновременно на проверке
-MAX_PER_DAY = 10     # новых объявлений за 24 часа
+MAX_PENDING = 10**9  # лимит очереди фактически снят — модерация решает в группе
+MAX_PER_DAY = 10**9  # дневной лимит снят — объявлений можно подавать сколько угодно
 THROTTLE_SEC = 0.5   # антифлуд: минимум между действиями
 START_COOLDOWN = 8.0     # сек между повторными /start (защита от спама кнопки старт)
 AD_COOLDOWN = 4.0        # сек между созданиями объявлений (защита от спама подачи)

@@ -299,12 +299,10 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(status, 400, f"{kw}: {data}")
 
         ids = []
-        for i in range(3):
+        for i in range(4):
             d = await self.post_ad(uid=6100, title=f"Лимит тест {i}", price=str(100000 + i))
             ids.append(d["id"])
-        status, data = await self.api("post", "/api/ads", uid=6100,
-                                      data=ad_form(title="Лимит тест 4", price="999999"))
-        self.assertEqual(status, 400)
+        # лимиты на количество объявлений сняты — 4-я подача тоже проходит
         for i in ids:
             await self.approve(i)
         # дубликат активного объявления -> 409
