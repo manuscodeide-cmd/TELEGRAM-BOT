@@ -1281,7 +1281,7 @@ function openForm(){
     desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
   }},h('span',{class:'cat-l'},c.l))));
-  const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5200000'});
+  const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5.200.000'});
   const phint=h('div',{class:'hint'},'Только цифры — можно 350.000.000 или 5кк.');
   const priceLab=h('label',{},KIND_TEXT.sell.price);
   price.oninput=()=>{price.value=price.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');const n=parsePrice(price.value);phint.textContent=n?'Получится '+fmt(n)+' ₽':'Можно писать 350.000.000 или 5кк.'};
@@ -1329,7 +1329,11 @@ function openForm(){
     if(info.s)lines.push('Максимальная скорость: '+info.s);
     if(info.t){const ev=/%/.test(info.t)||/электро/i.test(info.f||'');lines.push((ev?'Аккумулятор: ':'Объём: ')+info.t)}
     if(info.f)lines.push('Тип топлива: '+info.f);
-    if(lines.length)desc.value=lines.join('\n');
+    /* Не затираем текст пользователя: характеристики добавляем, только если описание пустое
+       или в нём уже лежат автоподставленные характеристики этой же модели. */
+    const spec=lines.join('\n');
+    if(!desc.value.trim()||desc.value.includes('Привод:')||desc.value.includes('Максимальная скорость:'))desc.value=spec;
+    else if(spec&&!desc.value.includes(spec))desc.value=desc.value.replace(/\s+$/,'')+'\n'+spec;
   }
   const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес');
   const bizFields=h('div',{class:'sec',style:'display:none'},
@@ -1343,21 +1347,23 @@ function openForm(){
     const lines=[];
     if(info.t)lines.push('Тип: '+info.t);
     if(info.l)lines.push('Локация: '+info.l);
-    if(lines.length)desc.value=lines.join('\n');
+    const spec=lines.join('\n');
+    if(!desc.value.trim()||desc.value.includes('Тип:')||desc.value.includes('Локация:'))desc.value=spec;
+    else if(spec&&!desc.value.includes(spec))desc.value=desc.value.replace(/\s+$/,'')+'\n'+spec;
   }
   /* Кейсы: количество × цена за штуку = итоговая цена */
   const qtyIn=h('input',{type:'text',inputmode:'numeric',maxlength:6,placeholder:'Например: 10'});
   qtyIn.oninput=()=>{qtyIn.value=qtyIn.value.replace(/\D/g,'').slice(0,3);syncCase()};
   const unitIn=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 150'});
-  unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'');syncCase()};
+  unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');syncCase()};
   livePriceFormat(unitIn);
   const caseTotal=h('div',{class:'hint',style:'margin-top:6px'});
   const caseFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Количество кейсов',h('em',{},'шт.')),qtyIn,
     h('label',{},'Цена за одну штуку, ₽',h('em',{},'₽')),unitIn,caseTotal);
   function syncCase(){
-    if(st.cat!=='Кейсы'){caseFields.style.display='none';price.readOnly=false;return}
-    caseFields.style.display='block';price.readOnly=true;
+    if(st.cat!=='Кейсы'){caseFields.style.display='none';price.readOnly=false;price.placeholder='Например: 5.200.000';return}
+    caseFields.style.display='block';price.readOnly=true;price.placeholder='Итог: количество × цена за штуку';
     const q=parseInt(qtyIn.value,10)||0,u=parsePrice(unitIn.value)||0;
     if(q>0&&u>0){price.value=fmt(q*u);phint.textContent='Итого: '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽';caseTotal.textContent=''}
     else{price.value='';phint.textContent='Укажи количество и цену за штуку — итог посчитается сам';caseTotal.textContent=''}
@@ -1545,7 +1551,7 @@ function editAd(a){
   const qtyIn=h('input',{type:'text',inputmode:'numeric',maxlength:6,value:String(a.qty||1),placeholder:'Например: 10'});
   qtyIn.oninput=()=>{qtyIn.value=qtyIn.value.replace(/\D/g,'').slice(0,3);syncCaseE()};
   const unitIn=h('input',{type:'text',inputmode:'numeric',maxlength:20,value:a.unit_price?fmt(a.unit_price):'',placeholder:'Например: 150'});
-  unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'');syncCaseE()};
+  unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');syncCaseE()};
   livePriceFormat(unitIn);
   const caseHint=h('div',{class:'hint',style:'margin-top:6px'});
   const caseBox=h('div',{style:'margin-top:10px',display:isCase()?'block':'none'},
