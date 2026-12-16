@@ -227,7 +227,7 @@ def items_for_subcategory(category: str, subcategory: str) -> list[str]:
     return []
 MAX_PHOTOS = 5
 MAX_PENDING = 3      # одновременно на проверке
-MAX_PER_DAY = 5      # новых объявлений за 24 часа
+MAX_PER_DAY = 10     # новых объявлений за 24 часа
 THROTTLE_SEC = 0.5   # антифлуд: минимум между действиями
 START_COOLDOWN = 8.0     # сек между повторными /start (защита от спама кнопки старт)
 AD_COOLDOWN = 4.0        # сек между созданиями объявлений (защита от спама подачи)
