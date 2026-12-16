@@ -768,7 +768,10 @@ function agoS(ts){const s=Date.now()/1000-ts;if(s<3600)return Math.max(1,Math.fl
 const fmtR=v=>v==null||v===''?'—':(+v).toFixed(1).replace('.',',');
 const wearFmt=w=>{w=(w||'').trim();return /^\d{1,3}%?$/.test(w)?(w.endsWith('%')?w:w+'%'):w};
 async function copy(t){try{await navigator.clipboard.writeText(t)}catch(e){const i=h('textarea');i.value=t;document.body.append(i);i.select();try{document.execCommand('copy')}catch(e){}i.remove()}toast('Скопировано');haptic()}
-function openTg(u){const l='https://t.me/'+u.replace(/^@/,'');tg&&tg.openTelegramLink?tg.openTelegramLink(l):open(l)}
+function openTg(u,text){const l='https://t.me/'+u.replace(/^@/,'')+(text?'?text='+encodeURIComponent(text):'');tg&&tg.openTelegramLink?tg.openTelegramLink(l):open(l)}
+const dmText=a=>a.kind==='buy'
+  ?'Здравствуйте! Откликаюсь на «'+a.title+'». Что можете предложить?'
+  :'Здравствуйте! Интересует «'+a.title+'»'+(a.price_num?' за '+a.price:'')+'. Актуально?';
 const ask=(m,cb)=>tg&&tg.showConfirm?tg.showConfirm(m,ok=>ok&&cb()):confirm(m)&&cb();
 
 /* ---------- фото: сначала миниатюра, потом оригинал ---------- */
@@ -1216,7 +1219,7 @@ function openAd(a,fromMine){
   }
   const reveal=h('button',{class:'btn',onclick:async()=>{
     reveal.disabled=true;
-    try{const r=await post('/api/tear',{id:a.id});box.replaceChildren(contactCard(r));reveal.remove();box.scrollIntoView({behavior:'smooth',block:'center'});haptic('medium');loadReviews()}catch(e){toast(e.message);reveal.disabled=false}}},'Показать контакты');
+    try{const r=await post('/api/tear',{id:a.id});box.replaceChildren(contactCard(r,a));reveal.remove();box.scrollIntoView({behavior:'smooth',block:'center'});haptic('medium');loadReviews()}catch(e){toast(e.message);reveal.disabled=false}}},'Показать контакты');
   const fmtCD=s=>s>=3600?(Math.floor(s/3600)+' ч. '+Math.floor(s%3600/60)+' мин.'):(Math.max(1,Math.ceil(s/60))+' мин.');
   const promoBtn=fromMine&&a.status==='active'?(()=>{let left=S.me.promo_left||0;
     const b=h('button',{class:'btn sec',style:'width:100%'},left>0?'ТОП через '+fmtCD(left):'Поднять в ТОП на 1 час');
@@ -1252,13 +1255,14 @@ function openAd(a,fromMine){
   if(tg&&tg.BackButton){tg.BackButton.show()}
   loadReviews();if(!fromMine)loadSeller();
 }
-function contactCard(r){
+function contactCard(r,a){
   const row=(label,val,extra)=>val?h('div',{class:'row'},h('div',{},h('small',{},label),h('b',{},val)),extra):null;
   const cp=v=>h('button',{class:'ib','aria-label':'Скопировать',onclick:()=>copy(v)},svg('copy'));
   const tgu=r.phone&&r.phone.startsWith('@')?r.phone:(r.username?'@'+r.username:'');
   const realPhone=r.phone&&!r.phone.startsWith('@')?r.phone:'';
-  const rows=[row('Ник в игре',r.nick,r.nick&&cp(r.nick)),row('Номер телефона в игре',r.game_phone,r.game_phone&&cp(r.game_phone)),row('Телефон',realPhone,realPhone&&cp(realPhone)),row('Telegram',tgu,tgu&&h('button',{class:'btn sm',onclick:()=>openTg(tgu)},svg('tg'),'Написать'))].filter(Boolean);
-  return h('div',{class:'card',style:'margin-top:0'},h('h3',{},'Контакты продавца'),...(rows.length?rows:[h('p',{class:'desc'},'Контакты не указаны.')]));
+  const write=tgu?h('button',{class:'btn',style:'width:100%;margin-bottom:12px',onclick:()=>{openTg(tgu,a?dmText(a):'');haptic('medium')}},svg('tg'),'Написать в Telegram'):null;
+  const rows=[row('Ник в игре',r.nick,r.nick&&cp(r.nick)),row('Номер телефона в игре',r.game_phone,r.game_phone&&cp(r.game_phone)),row('Телефон',realPhone,realPhone&&cp(realPhone)),row('Telegram',tgu,tgu&&cp(tgu))].filter(Boolean);
+  return h('div',{class:'card',style:'margin-top:0'},h('h3',{},'Контакты'),write,...(rows.length?rows:[h('p',{class:'desc'},'Контакты не указаны.')]));
 }
 function viewer(photos,i){
   const v=h('div',{class:'view'},h('div',{onclick:()=>v.remove(),style:'position:absolute;inset:0'}));
