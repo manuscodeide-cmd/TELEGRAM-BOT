@@ -244,8 +244,9 @@ AD_DURATIONS = [("1 час", 3600), ("6 часов", 21600), ("1 день", 8640
 AD_TTL = {sec for _, sec in AD_DURATIONS}
 DEFAULT_AD_TTL = 7 * 86400
 # Минимум между новыми объявлениями одного пользователя (антиспам подачи).
-# 0 — выключено. Настраивается через env AD_INTERVAL.
-AD_INTERVAL = int(os.getenv("AD_INTERVAL", "600"))
+# 0 — выключено (по умолчанию): очередь модерации держат MAX_PENDING и MAX_PER_DAY.
+# При необходимости вернуть паузу: env AD_INTERVAL=600.
+AD_INTERVAL = int(os.getenv("AD_INTERVAL", "0"))
 
 # Привилегии профиля: выдаются админом, видны в объявлении и профиле
 PRIVILEGES = {"youtuber": "ютубер", "streamer": "стример"}
