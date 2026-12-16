@@ -136,7 +136,8 @@ async def start(B, bot, port):
         PRIMARY KEY (user_id, seller_id)
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_reviews_seller ON reviews(seller_id)")
-    for col in ("vip_until INTEGER DEFAULT 0", "tears INTEGER DEFAULT 0"):
+    for col in ("vip_until INTEGER DEFAULT 0", "tears INTEGER DEFAULT 0",
+                "qty INTEGER DEFAULT 1", "unit_price INTEGER DEFAULT 0"):
         try:
             B.q(f"ALTER TABLE ads ADD COLUMN {col}")
         except Exception:
@@ -219,6 +220,7 @@ async def start(B, bot, port):
             "reject_reason": ad.get("reject_reason") or "",
             "tuning": ad.get("tuning") or "", "stage": ad.get("stage") or "", "wear": ad.get("wear") or "",
             "vehicle": ad.get("vehicle") or "",
+            "qty": ad.get("qty") or 1, "unit_price": ad.get("unit_price") or 0,
         }
 
     async def index(request):
@@ -1028,7 +1030,7 @@ async def start(B, bot, port):
                     files.append(blob)
                 else:
                     skipped += 1
-            elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle"):
+            elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price"):
                 data[part.name] = B.clean((await part.text())[:700])
         cat, title, price, desc, phone = (data.get(k, "") for k in ("category", "title", "price", "description", "phone"))
         kind = "buy" if data.get("kind") == "buy" else "sell"
@@ -1040,6 +1042,22 @@ async def start(B, bot, port):
         vehicle = data.get("vehicle", "")[:120]
         if cat != "Транспорт":
             tuning = stage = wear = vehicle = ""
+        # Кейсы: цена = количество × цена за штуку — считаем на сервере, клиенту не верим
+        qty, unit_price, case_err = 1, 0, None
+        if cat == "Кейсы":
+            try:
+                qty = int(re.sub(r"\D", "", data.get("qty", "")) or 0)
+                unit_price = int(re.sub(r"\D", "", data.get("unit_price", "")) or 0)
+            except ValueError:
+                qty, unit_price = 0, 0
+            if not 1 <= qty <= 999 or not 1 <= unit_price <= 1_000_000_000:
+                case_err = "Кейс: количество от 1 до 999, цена за штуку — положительное число"
+            elif qty * unit_price > 1_000_000_000:
+                case_err = "Итого больше 1.000.000.000 — уменьши количество или цену"
+            else:
+                price = str(qty * unit_price)
+        else:
+            qty, unit_price = 1, 0
         if wear:
             _wm = re.fullmatch(r"\s*(\d{1,3})\s*%?\s*", wear)
             if _wm:
@@ -1051,6 +1069,8 @@ async def start(B, bot, port):
             err = f"Категория: от 2 до {B.MAX_CATEGORY} символов. Аккаунты продавать нельзя"
         elif subs and subcat not in subs:
             err = "Выбери подкатегорию из списка"
+        elif case_err:
+            err = case_err
         elif not subs and (len(subcat) > B.MAX_CATEGORY or B.URL_RE.search(subcat)):
             err = "Подкатегория указана неверно"
         elif not 3 <= len(title) <= 80:
@@ -1110,11 +1130,11 @@ async def start(B, bot, port):
         ttl = dur if dur in B.AD_TTL else B.DEFAULT_AD_TTL
         created = int(time.time())
         ad_id = B.q(
-            """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle, kind)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle, kind, qty, unit_price)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (uid, B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc),
              B.enc(json.dumps(paths)), B.enc(phone), B.enc(B.fmt_game_phone(gphone)), B.enc(nick), "pending", created, created + ttl,
-             tuning, stage, wear, vehicle, kind))
+             tuning, stage, wear, vehicle, kind, qty, unit_price))
         ad = B.get_ad(ad_id)
         who = f"@{user['username']}" if user.get("username") else "без @username"
         try:
@@ -1156,6 +1176,22 @@ async def start(B, bot, port):
         vehicle = B.clean(d.get("vehicle", ""))[:120]
         if cat != "Транспорт":
             tuning = stage = wear = vehicle = ""
+        # Кейсы: цена = количество × цена за штуку — считаем на сервере
+        qty, unit_price, case_err = 1, 0, None
+        if cat == "Кейсы":
+            try:
+                qty = int(re.sub(r"\D", "", str(d.get("qty", ""))) or 0)
+                unit_price = int(re.sub(r"\D", "", str(d.get("unit_price", ""))) or 0)
+            except ValueError:
+                qty, unit_price = 0, 0
+            if not 1 <= qty <= 999 or not 1 <= unit_price <= 1_000_000_000:
+                case_err = "Кейс: количество от 1 до 999, цена за штуку — положительное число"
+            elif qty * unit_price > 1_000_000_000:
+                case_err = "Итого больше 1.000.000.000 — уменьши количество или цену"
+            else:
+                price = str(qty * unit_price)
+        else:
+            qty, unit_price = 1, 0
         if wear:
             _wm = re.fullmatch(r"\s*(\d{1,3})\s*%?\s*", wear)
             if _wm:
@@ -1167,6 +1203,8 @@ async def start(B, bot, port):
             problem = "Категория: от 2 до 40 символов. Аккаунты продавать нельзя"
         elif subs and subcat not in subs:
             problem = "Выбери подкатегорию из списка"
+        elif case_err:
+            problem = case_err
         elif not subs and (len(subcat) > B.MAX_CATEGORY or B.URL_RE.search(subcat)):
             problem = "Подкатегория указана неверно"
         elif not 3 <= len(title) <= 80:
@@ -1198,10 +1236,10 @@ async def start(B, bot, port):
         channel_ids = "[]" if was_active else (ad.get("channel_msg_ids") or "[]")
         B.q("""UPDATE ads SET username=?, category=?, subcategory=?, title=?, price=?, description=?, contact=?, game_phone=?, nick=?,
                status='pending', moderated_by=0, moderated_at=0, reject_reason='', moderation_msg_ids='[]',
-               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=? WHERE id=?""",
+               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=? WHERE id=?""",
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
-             tuning, stage, wear, vehicle, kind, ad["id"]))
+             tuning, stage, wear, vehicle, kind, qty, unit_price, ad["id"]))
         fresh = B.get_ad(ad["id"])
         who = f"@{user['username']}" if user.get("username") else f"id {uid}"
         await B.mod_log(bot, B.log_block("Объявление изменено и отправлено на проверку",

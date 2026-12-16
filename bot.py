@@ -160,8 +160,14 @@ WEBAPP_URL = (os.getenv("WEBAPP_URL") or os.getenv("RENDER_EXTERNAL_URL") or (f"
 PORT = int(os.getenv("PORT", "8080"))
 
 # Быстрые категории под Radmir RP; пользователь может написать свою — продавать можно что угодно
-CATEGORIES = ["Транспорт", "Недвижимость", "Бизнесы", "Номера", "Аксессуары", "Скины", "Прочее"]
+CATEGORIES = ["Транспорт", "Недвижимость", "Бизнесы", "Номера", "Аксессуары", "Скины", "Кейсы", "Прочее"]
 MAX_CATEGORY = 40
+
+# Кейсы Radmir RP — выбор только из этого списка, ничего не выдумываем.
+CASES = ["Форсаж", "Тёмные дела", "Велесова ночь 1", "Велесова ночь 2", "Оперской",
+         "Новогодний", "Чёрное золото", "Охотничий", "Египетская сила",
+         "Рождественский экспресс", "Путь воина", "Пиратский",
+         "Проклятие Велеса", "Бандитский", "Тихая роскошь", "Мандариновый кейс"]
 
 # Подкатегории-фильтры для каждой основной категории. Пустой список = свободный текст.
 CAT_SUBS = {
@@ -173,7 +179,8 @@ CAT_SUBS = {
     "Аксессуары": ["Шапки и головные уборы",
                    "Сумки и рюкзаки", "Часы и украшения", "Автомобильные"],
     "Скины": ["Обычные", "Редкие", "Эксклюзивные"],
-    "Прочее": ["Кейсы", "Инструменты", "Для крафта", "Другое"],
+    "Кейсы": CASES,
+    "Прочее": ["Кейсы", "Инструменты", "Для крафта", "Другое"],   # «Кейсы» оставлены для старых объявлений
 }
 # Старые классы из car_db -> новые подкатегории «Транспорта»
 CAR_CLASS_MAP = {"Низкий класс": "Эконом", "Средний класс": "Средний",
@@ -355,6 +362,10 @@ def init_db():
     q("CREATE TABLE IF NOT EXISTS creators (user_id INTEGER PRIMARY KEY, added_by INTEGER, ts INTEGER)")
     q("CREATE TABLE IF NOT EXISTS devs (user_id INTEGER PRIMARY KEY, added_by INTEGER, ts INTEGER)")
     q("CREATE TABLE IF NOT EXISTS admin_pending (username_h TEXT PRIMARY KEY)")
+    try:
+        q("ALTER TABLE admin_pending ADD COLUMN ts INTEGER DEFAULT 0")
+    except Exception:
+        pass
     q("""CREATE TABLE IF NOT EXISTS pending_grants (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         username_h TEXT, kind TEXT, value TEXT DEFAULT '',
@@ -457,7 +468,7 @@ def init_db():
                 "vip_until INTEGER DEFAULT 0", "tears INTEGER DEFAULT 0",
                 "moderation_msg_ids TEXT DEFAULT '[]'", "moderated_at INTEGER DEFAULT 0",
                 "reject_reason TEXT DEFAULT ''", "buyer_id INTEGER DEFAULT 0", "expires_at INTEGER DEFAULT 0",
-                "sold_at INTEGER DEFAULT 0"):
+                "sold_at INTEGER DEFAULT 0", "qty INTEGER DEFAULT 1", "unit_price INTEGER DEFAULT 0"):
         try:
             q(f"ALTER TABLE ads ADD COLUMN {col}")
         except Exception:
@@ -503,6 +514,8 @@ def init_db():
 
 
 ENC_FIELDS = ("username", "title", "price", "description", "photos", "contact", "game_phone", "nick")
+# Текстовые колонки ads, которые могут прийти из БД как NULL — приводим к ''
+TEXT_FIELDS = ("category", "subcategory", "tuning", "stage", "wear", "vehicle", "kind", "reject_reason")
 
 
 def unpack(r):
@@ -511,6 +524,9 @@ def unpack(r):
     r = dict(r)
     for f in ENC_FIELDS:
         r[f] = dec(r.get(f))
+    for f in TEXT_FIELDS:
+        if r.get(f) is None:
+            r[f] = ""
     return r
 
 
@@ -537,6 +553,9 @@ def grant_by_username(user):
             ADMIN_IDS.add(uid)
         else:
             logging.warning("Чужой аккаунт использует ник владельца: доступ не выдан")
+    # Очередь живёт 30 дней: старый грант по чужому нику не должен срабатывать внезапно
+    q("DELETE FROM admin_pending WHERE ts>0 AND ts<?", (int(time.time()) - 30 * 86400,))
+    q("DELETE FROM admin_pending WHERE ts=0")   # записи до миграции — без даты, считаем просроченными
     if q("DELETE FROM admin_pending WHERE username_h=?", (uhash(name),), "rows"):
         q("INSERT OR IGNORE INTO admins (user_id, added_by, ts) VALUES (?,?,?)", (uid, 0, int(time.time())))
 
@@ -610,7 +629,7 @@ def set_admin(arg: str, on: bool, by: int) -> str:
         if row:
             q("INSERT OR IGNORE INTO admins (user_id, added_by, ts) VALUES (?,?,?)", (row["user_id"], by, int(time.time())))
         else:
-            q("INSERT OR IGNORE INTO admin_pending (username_h) VALUES (?)", (uhash(name),))
+            q("INSERT OR REPLACE INTO admin_pending (username_h, ts) VALUES (?,?)", (uhash(name), int(time.time())))
         log_event(log_block("Права администратора",
                             ("действие", "выдан" if on else "снят"), ("игрок", f"@{name}"),
                             ("кем", f"id {by}"), ("когда", fmt_msk())), keep=True)
@@ -646,6 +665,8 @@ def apply_pending_grants(uid, username):
     if not name:
         return
     uh = uhash(name)
+    # Очередь живёт 30 дней: старый грант по чужому нику не должен срабатывать внезапно
+    q("DELETE FROM pending_grants WHERE username_h=? AND ts<?", (uh, int(time.time()) - 30 * 86400))
     for r in q("SELECT id, kind, value, added_by FROM pending_grants WHERE username_h=?", (uh,), "all"):
         kind, val = r.get("kind"), r.get("value") or ""
         if kind == "admin":
@@ -1149,6 +1170,17 @@ def car_info(ad) -> str:
     return ("\n".join(lines) + "\n") if lines else ""
 
 
+def case_info(ad) -> str:
+    """Параметры кейса: количество, цена за штуку, итог."""
+    if ad.get("category") != "Кейсы" or not ad.get("unit_price"):
+        return ""
+    qty = ad.get("qty") or 1
+    lines = [f"Количество: {qty} шт.",
+             f"Цена за штуку: {fmt_price(str(ad['unit_price']))} руб.",
+             f"Итого: {price_label(ad.get('price'))}"]
+    return "\n".join(lines) + "\n"
+
+
 def ad_text(ad, private=False):
     tag = "#" + re.sub(r"\s+", "", ad["category"].split(" ", 1)[-1]) + " #Radmir14"
     rating, reviews_n = seller_rating(ad.get("user_id"))
@@ -1172,6 +1204,7 @@ def ad_text(ad, private=False):
         + (f"Отзывы продавца: {rating} / 5 ({reviews_n})\n" if reviews_n else "")
         + contacts
         + car_info(ad)
+        + case_info(ad)
         + "\n"
         f"{esc(tag)}"
     )

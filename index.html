@@ -303,7 +303,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .card{border:0}
 .card h3{text-transform:none;letter-spacing:0;font-size:15px;color:var(--text)}
 .btn{height:50px}.btn.sm{height:36px}.btn.sec{border-color:var(--line)}
-.car{aspect-ratio:1;max-height:52vh;flex:none}
+.car{aspect-ratio:1;max-height:78vh;flex:none}
 .sheet .pad.ad{padding-bottom:16px}
 .dock{position:sticky;bottom:0;z-index:3;display:flex;gap:10px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line)}
 .dock .btn.sec{width:50px;flex:none;padding:0;font-size:0;gap:0}
@@ -463,7 +463,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .bar{flex-direction:column;align-items:stretch;gap:8px}
 .sort{justify-content:flex-start;flex:none;width:100%;padding-bottom:2px}
 /* страховка от вылезания длинных строк в карточках и деталях */
-.meta span,.veh-item,.row b,.seller .who b,.seller .who small,.prof .who b,.rev .rev-who b,.badge,.st,.sub span,.ttl,.d-ttl,.d-price,.price,.desc,.mini-row b,.mini-row small,.gp-row b,.lb-row .who b,.lb-row .who small,.lb-row .m,.rz-desc{overflow-wrap:anywhere;min-width:0}
+.meta span,.veh-item,.row b,.seller .who b,.seller .who small,.prof .who b,.rev .rev-who b,.badge,.st,.sub span,.ttl,.d-ttl,.d-price,.price,.desc,.mini-row b,.mini-row small,.gp-row b,.lb-row .who b,.lb-row .who small,.lb-row .m,.rz-desc,.pf-id b,.pf-id small,.pf-xpnum,.pf-xpnext,.hint,.empty b,.stat b,.stat span,.cat-l,.chip,.sbtn,.rev-tips,.rate,.veh-empty,.field-err,.setup-note,.top h2,.lb-empty,.lb-me,.acts .btn{overflow-wrap:anywhere;min-width:0}
 .line .tb,.tb,.veh{min-width:0}
 .sheet .pad{overflow-wrap:anywhere}
 
@@ -598,7 +598,8 @@ const CATS=[
  {v:'Номера',l:'Номера',subs:['Беларусь','Россия','Украина','Казахстан','Кастомные']},
  {v:'Аксессуары',l:'Аксессуары',subs:['Шапки и головные уборы','Сумки и рюкзаки','Часы и украшения','Автомобильные']},
  {v:'Скины',l:'Скины',subs:['Обычные','Редкие','Эксклюзивные']},
- {v:'Прочее',l:'Прочее',subs:['Кейсы','Инструменты','Для крафта','Другое']},
+ {v:'Кейсы',l:'Кейсы',subs:['Форсаж','Тёмные дела','Велесова ночь 1','Велесова ночь 2','Оперской','Новогодний','Чёрное золото','Охотничий','Египетская сила','Рождественский экспресс','Путь воина','Пиратский','Проклятие Велеса','Бандитский','Тихая роскошь','Мандариновый кейс']},
+ {v:'Прочее',l:'Прочее',subs:['Инструменты','Для крафта','Другое']},
 ];
 const CAT_SUBS=Object.fromEntries(CATS.map(c=>[c.v,c.subs]));
 
@@ -651,10 +652,10 @@ Object.assign(ICON,{
   flame:'<path d="M12 3c1 3-1.5 4.5-1.5 7a1.6 1.6 0 0 0 3.2 0c0-1 .5-1.8 1.3-2.6.9 1.3 1.5 2.4 1.5 3.6a5.2 5.2 0 0 1-10.5 0c0-4.5 3-6 4.5-8z"/>',
   snow:'<path d="M12 3v18M4.4 7.6l15.2 8.8M19.6 7.6 4.4 16.4"/><path d="M12 3l-1.8 1.8M12 3l1.8 1.8M12 21l-1.8-1.8M12 21l1.8-1.8"/>'
 });
-const catIcon=v=>({'':'all','Транспорт':'car','Недвижимость':'building','Бизнесы':'biz','Номера':'hash','Аксессуары':'bag','Скины':'gem','Прочее':'box'})[v]||'tag';
+const catIcon=v=>({'':'all','Транспорт':'car','Недвижимость':'building','Бизнесы':'biz','Номера':'hash','Аксессуары':'bag','Скины':'gem','Кейсы':'box','Прочее':'box'})[v]||'tag';
 /* иконки категорий — линейные SVG в общем стиле интерфейса */
 const svg=(n,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');if(cls)s.setAttribute('class',cls);s.innerHTML=ICON[n];return s};
-const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n==='class')e.className=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v===true?'':v)}for(const c of k.flat())if(c!=null&&c!==false&&c!=='null'&&c!=='undefined')e.append(c.nodeType?c:document.createTextNode(c));return e};
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n==='class')e.className=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v===true?'':String(v).replace(/^(null|undefined|None)$/,'')||'') }for(const c of k.flat()){if(c==null||c===false)continue;const s=(typeof c==='string'||typeof c==='number')?String(c):null;if(s!=null&&(s==='null'||s==='undefined'||s==='None'))continue;e.append(c.nodeType?c:document.createTextNode(s==null?c:s))}return e};
 function closeSheet(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
 const root=document.getElementById('root');
 function toast(m){const t=h('div',{class:'toast'},m);document.body.append(t);setTimeout(()=>t.remove(),3000)}
@@ -699,13 +700,14 @@ function progressive(thumb,full,onload){
 }
 
 /* карусель на pointer events: свайп работает одинаково на iOS, Android и ПК */
-function dragStrip(view,track,n,onIdx,onSwipe,startIdx){
+function dragStrip(view,track,n,onIdx,onSwipe,startIdx,canDrag){
   let idx=startIdx||0,sx=0,px=0,base=0,dx=0,mt=0,drag=false,w=0;
+  const act=new Set();
   const pos=(off,anim)=>{track.style.transition=anim?'transform .3s cubic-bezier(.25,.8,.3,1)':'none';track.style.transform='translateX('+off+'px)'};
   const go=i=>{idx=Math.max(0,Math.min(n-1,i));pos(-idx*w,true);if(onIdx)onIdx(idx)};
-  view.addEventListener('pointerdown',e=>{if(e.button!=null&&e.button!==0)return;w=view.clientWidth||1;sx=e.clientX;px=e.clientX;base=-idx*w;dx=0;mt=0;drag=true;try{view.setPointerCapture(e.pointerId)}catch(_){};pos(base,false)});
-  view.addEventListener('pointermove',e=>{if(!drag)return;dx=e.clientX-sx;mt+=Math.abs(e.clientX-px);px=e.clientX;let off=base+dx;const min=-(n-1)*w;off=off>0?off*.25:off<min?min+(off-min)*.25:off;pos(off,false)});
-  const end=()=>{if(!drag)return;drag=false;const th=w*.18;go(dx<-th?idx+1:dx>th?idx-1:idx);if(onSwipe)onSwipe(mt>12)};
+  view.addEventListener('pointerdown',e=>{act.add(e.pointerId);if(act.size>1){drag=false;return}if(canDrag&&canDrag())return;if(e.button!=null&&e.button!==0)return;w=view.clientWidth||1;sx=e.clientX;px=e.clientX;base=-idx*w;dx=0;mt=0;drag=true;try{view.setPointerCapture(e.pointerId)}catch(_){};pos(base,false)});
+  view.addEventListener('pointermove',e=>{if(!drag||!act.has(e.pointerId))return;dx=e.clientX-sx;mt+=Math.abs(e.clientX-px);px=e.clientX;let off=base+dx;const min=-(n-1)*w;off=off>0?off*.25:off<min?min+(off-min)*.25:off;pos(off,false)});
+  const end=e=>{act.delete(e.pointerId);if(!drag)return;drag=false;const th=w*.18;go(dx<-th?idx+1:dx>th?idx-1:idx);if(onSwipe)onSwipe(mt>12)};
   view.addEventListener('pointerup',end);view.addEventListener('pointercancel',end);
   return{go,relayout:()=>{w=view.clientWidth||1;pos(-idx*w,true)}};
 }
@@ -932,7 +934,12 @@ function bugSheet(){
 }
 const DEF_AVATAR='data:image/svg+xml;utf8,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"><rect width="96" height="96" fill="#2457e6"/><circle cx="48" cy="34" r="14" fill="#ffffff" opacity=".95"/><path d="M20 78c3-19 14-28 28-28s25 9 28 28z" fill="#ffffff" opacity=".95"/></svg>');
 function avatarEl(p,cls='avatar sm'){
-  return p&&p.avatar?h('img',{class:cls,src:p.avatar,alt:'',referrerpolicy:'no-referrer'}):h('img',{class:cls,src:DEF_AVATAR,alt:''});
+  const fb=()=>h('img',{class:cls,src:DEF_AVATAR,alt:''});
+  if(!(p&&p.avatar))return fb();
+  const im=h('img',{class:cls,src:p.avatar,alt:'',referrerpolicy:'no-referrer'});
+  let fell=false;
+  im.onerror=()=>{if(!fell){fell=true;im.src=DEF_AVATAR}};
+  return im;
 }
 const ROLE_LABEL={owner:'Владелец',creator:'Создатель',admin:'Админ',dev:'Кодер',mod:'Модератор',support:'Поддержка',user:'Игрок'};
 const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r]):null;
@@ -1093,6 +1100,11 @@ function openAd(a,fromMine){
         a.tuning?h('div',{class:'row'},h('div',{},h('small',{},'Тюнинг')),h('b',{},a.tuning)):null,
         a.stage?h('div',{class:'row'},h('div',{},h('small',{},'Стейдж')),h('b',{},a.stage)):null,
         a.wear?h('div',{class:'row'},h('div',{},h('small',{},'Износ')),h('b',{},wearFmt(a.wear))):null):null,
+      a.category==='Кейсы'&&a.unit_price?h('div',{class:'card',style:'margin-top:10px'},
+        h('h3',{},'Параметры кейса'),
+        h('div',{class:'row'},h('div',{},h('small',{},'Количество')),h('b',{},(a.qty||1)+' '+plural(a.qty||1,['шт.','шт.','шт.']))),
+        h('div',{class:'row'},h('div',{},h('small',{},'Цена за штуку')),h('b',{},fmt(a.unit_price)+' ₽')),
+        h('div',{class:'row'},h('div',{},h('small',{},'Итого')),h('b',{},a.price))):null,
       promoBtn,
       fromMine?null:sellerBox,
       fromMine?null:revBox,
@@ -1114,7 +1126,10 @@ function viewer(photos,i){
   const v=h('div',{class:'view'},h('div',{onclick:()=>v.remove(),style:'position:absolute;inset:0'}));
   const ct=h('div',{class:'ct'},(i+1)+' / '+photos.length);
   const strip=h('div',{class:'strip'}),track=h('div',{class:'strip-t'});
-  const dims=[];let dg=null,lastD=null;
+  const dims=[];let dg=null,lastD=null,cur=i,zoom=1,zt=[0,0],ptrs=new Map(),pinch=null,lp=null;
+  const actImg=()=>{const d=track.children[cur];return d?d.querySelector('img'):null};
+  const applyZoom=()=>{const im=actImg();if(im)im.style.transform='translate('+zt[0]+'px,'+zt[1]+'px) scale('+zoom+')'};
+  const resetZoom=()=>{zoom=1;zt=[0,0];ptrs.clear();pinch=null;[...track.querySelectorAll('img')].forEach(x=>x.style.transform='')};
   const fit=()=>{
     const d=dims[cur]||lastD||dims[i];if(!d)return;
     lastD=d;
@@ -1122,14 +1137,29 @@ function viewer(photos,i){
     strip.style.width=Math.round(d[0]*s)+'px';strip.style.height=Math.round(d[1]*s)+'px';
     if(dg)requestAnimationFrame(()=>dg.relayout());
   };
-  let cur=i;
   track.append(...photos.map((p,pi)=>{const d=h('div',{onclick:e=>e.stopPropagation()});const im=h('img',{src:p,alt:''});im.onload=()=>{dims[pi]=[im.naturalWidth,im.naturalHeight];if(pi===cur)fit()};im.onerror=()=>im.replaceWith(h('div',{class:'none',style:'width:100%;height:100%;display:grid;place-items:center'},svg('img')));d.append(im);return d}));
   strip.append(track);
   const cl=h('button',{class:'cl',onclick:()=>v.remove(),'aria-label':'Закрыть'},svg('x'));
+  const navBtn=(dir,txt)=>h('button',{class:'cl',style:'top:auto;bottom:12px;'+(dir<0?'left:12px;right:auto':'right:12px'),onclick:()=>dg&&dg.go(cur+dir),'aria-label':dir<0?'Назад':'Вперёд'},txt);
   v.append(strip,ct,cl);document.body.append(v);
+  if(photos.length>1){v.append(navBtn(-1,'‹'),navBtn(1,'›'))}
   const dots=photos.length>1?h('div',{style:'position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:1'},...photos.map((_,j)=>h('i',{style:'width:6px;height:6px;border-radius:50%;background:'+(j===i?'#fff':'rgba(255,255,255,.4)')+';display:block'}))):null;
   if(dots)v.append(dots);
-  dg=dragStrip(strip,track,photos.length,j=>{cur=j;ct.textContent=(j+1)+' / '+photos.length;fit();if(dots)[...dots.children].forEach((d,k)=>{d.style.background=k===j?'#fff':'rgba(255,255,255,.4)'})},null,i);
+  dg=dragStrip(strip,track,photos.length,j=>{cur=j;ct.textContent=(j+1)+' / '+photos.length;fit();resetZoom();if(dots)[...dots.children].forEach((d,k)=>{d.style.background=k===j?'#fff':'rgba(255,255,255,.4)'})},null,i,()=>zoom>1.05);
+  /* pinch-зум и панорамирование пальцами — как в обычном просмотрщике */
+  const dist=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
+  const mid=()=>{const a=[...ptrs.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
+  strip.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});lp={x:e.clientX,y:e.clientY};
+    if(ptrs.size===2){const m=mid();pinch={d:dist()||1,z:zoom,tx:zt[0],ty:zt[1],mx:m.x,my:m.y};try{strip.setPointerCapture(e.pointerId)}catch(_){}}});
+  strip.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;
+    const prev=ptrs.get(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    if(pinch&&ptrs.size>=2){const d=dist()||1,nz=Math.min(4,Math.max(1,pinch.z*d/pinch.d));
+      const m=mid();zt[0]=pinch.tx+(m.x-pinch.mx);zt[1]=pinch.ty+(m.y-pinch.my);
+      zoom=nz<=1.02?1:nz;if(zoom===1)zt=[0,0];applyZoom();
+    }else if(ptrs.size===1&&zoom>1&&lp){zt[0]+=e.clientX-lp.x;zt[1]+=e.clientY-lp.y;applyZoom()}
+    lp={x:e.clientX,y:e.clientY}});
+  const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0){lp=null;if(zoom<=1.02)resetZoom()}};
+  strip.addEventListener('pointerup',up);strip.addEventListener('pointercancel',up);
   fit();
 }
 
@@ -1211,7 +1241,7 @@ function openForm(){
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
     subFreeBox.style.display=subs.length?'none':'block';
-    st.cat=c.v;vehPick.input.value='';syncCar();
+    st.cat=c.v;vehPick.input.value='';syncCar();syncCase();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':(c.v==='Номера'?'Например: Продам номер А111АА77, Россия':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase())));
@@ -1281,6 +1311,22 @@ function openForm(){
     if(info.l)lines.push('Локация: '+info.l);
     if(lines.length)desc.value=lines.join('\n');
   }
+  /* Кейсы: количество × цена за штуку = итоговая цена */
+  const qtyIn=h('input',{type:'text',inputmode:'numeric',maxlength:6,placeholder:'Например: 10'});
+  qtyIn.oninput=()=>{qtyIn.value=qtyIn.value.replace(/\D/g,'').slice(0,3);syncCase()};
+  const unitIn=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 150'});
+  unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'');syncCase()};
+  const caseTotal=h('div',{class:'hint',style:'margin-top:6px'});
+  const caseFields=h('div',{class:'sec',style:'display:none'},
+    h('label',{},'Количество кейсов',h('em',{},'шт.')),qtyIn,
+    h('label',{},'Цена за одну штуку, ₽',h('em',{},'₽')),unitIn,caseTotal);
+  function syncCase(){
+    if(st.cat!=='Кейсы'){caseFields.style.display='none';price.readOnly=false;return}
+    caseFields.style.display='block';price.readOnly=true;
+    const q=parseInt(qtyIn.value,10)||0,u=parsePrice(unitIn.value)||0;
+    if(q>0&&u>0){price.value=fmt(q*u);phint.textContent='Итого: '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽';caseTotal.textContent=''}
+    else{price.value='';phint.textContent='Укажи количество и цену за штуку — итог посчитается сам';caseTotal.textContent=''}
+  }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
   file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{const b=await shrink(f);st.files.push(b||f);drawPh()}catch(e){st.files.push(f);drawPh()}}};drawPh();
@@ -1300,10 +1346,19 @@ function openForm(){
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
     const needSubs=CAT_SUBS[cat]||[];
-    if(needSubs.length&&!needSubs.includes(st.subcat))return toast('Выбери подкатегорию');
+    if(needSubs.length&&!needSubs.includes(st.subcat))return toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
+    let caseQty=1,caseUnit=0;
+    if(cat==='Кейсы'){
+      caseQty=parseInt(qtyIn.value,10)||0;
+      caseUnit=parsePrice(unitIn.value)||0;
+      if(!caseQty||caseQty>999)return toast('Количество: от 1 до 999');
+      if(!caseUnit||caseUnit<1)return toast('Укажи цену за одну штуку');
+      if(caseQty*caseUnit>1000000000)return toast('Итого больше 1.000.000.000');
+    }
     const fd=new FormData();fd.append('kind',st.kind);fd.append('category',cat);fd.append('subcategory',st.subcat||'');
     const isCar=cat==='Транспорт';fd.append('vehicle',isCar?vehPick.input.value.trim():'');fd.append('tuning',isCar?tuning.value.trim():'');fd.append('stage',isCar?st.stage:'');fd.append('wear',isCar?wear.value.trim():'');
     fd.append('title',title.value);fd.append('price',String(pn));fd.append('description',desc.value);
+    if(cat==='Кейсы'){fd.append('qty',String(caseQty));fd.append('unit_price',String(caseUnit))}
     fd.append('phone',c.phone);fd.append('nick',nick.value.trim());fd.append('game_phone',c.gp);fd.append('tg','0');fd.append('duration',st.ttl);
     st.files.forEach(b=>fd.append('f',b,'p.jpg'));
     send.disabled=true;prog.style.display='block';
@@ -1321,7 +1376,7 @@ function openForm(){
       h('label',{},'Тип объявления'),kindRow(),
       h('label',{},'Категория'),catEl,subEl,subFreeBox,
       h('label',{},'Заголовок'),title,
-      priceLab,price,phint,
+      priceLab,price,phint,caseFields,
       h('label',{},'Описание'),desc,cnt),h('div',{class:'sec'},
       h('label',{},'Срок публикации ',h('em',{},'объявление уйдёт из ленты по истечении')),durRow,
       h('label',{},'Контакт для связи ',h('em',{},'username или номер в игре')),contact,
@@ -1449,7 +1504,23 @@ function editAd(a){
   wear.oninput=()=>{wear.value=wear.value.replace(/\D/g,'').slice(0,3)};
   const carBox=h('div',{style:'margin-top:10px'},h('label',{},'Модель ТС'),vehPick.box,h('label',{},'Тюнинг'),tuning,h('label',{},'Стейдж'),stage,h('label',{},'Износ'),wear);
   const syncCar=()=>{carBox.style.display=cat.value==='Транспорт'?'block':'none'};
-  cat.onchange=()=>{syncCar();syncSub()};syncCar();syncSub();
+  /* Кейсы: количество × цена за штуку */
+  const isCase=()=>cat.value==='Кейсы';
+  const qtyIn=h('input',{type:'text',inputmode:'numeric',maxlength:6,value:String(a.qty||1),placeholder:'Например: 10'});
+  qtyIn.oninput=()=>{qtyIn.value=qtyIn.value.replace(/\D/g,'').slice(0,3);syncCaseE()};
+  const unitIn=h('input',{type:'text',inputmode:'numeric',maxlength:20,value:a.unit_price?fmt(a.unit_price):'',placeholder:'Например: 150'});
+  unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'');syncCaseE()};
+  const caseHint=h('div',{class:'hint',style:'margin-top:6px'});
+  const caseBox=h('div',{style:'margin-top:10px',display:isCase()?'block':'none'},
+    h('label',{},'Количество кейсов'),qtyIn,h('label',{},'Цена за одну штуку, ₽'),unitIn,caseHint);
+  function syncCaseE(){
+    if(!isCase()){caseBox.style.display='none';price.readOnly=false;return}
+    caseBox.style.display='block';price.readOnly=true;
+    const q=parseInt(qtyIn.value,10)||0,u=parsePrice(unitIn.value)||0;
+    if(q>0&&u>0){price.value=fmt(q*u);caseHint.textContent='Итого: '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽'}
+    else{price.value='';caseHint.textContent='Укажи количество и цену за штуку — итог посчитается сам'}
+  }
+  cat.onchange=()=>{syncCar();syncSub();syncCaseE()};syncCar();syncSub();syncCaseE();
   const save=h('button',{class:'btn',type:'button'},'Сохранить и отправить на проверку');
   save.onclick=async()=>{
     if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');
@@ -1458,11 +1529,19 @@ function editAd(a){
     if(pn==null)return toast('Цена не распознана: напиши 350.000.000 или 5кк');
     if(pn>1000000000)return toast('Максимум 1.000.000.000');
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
-    const subs=CAT_SUBS[cat.value]||[];if(subs.length&&!subs.includes(subcat.value))return toast('Выбери подкатегорию');
-    const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');const isCar=cat.value==='Транспорт';save.disabled=true;try{await post('/api/ad/update',{id:a.id,kind:kind.value,category:cat.value,subcategory:subcat.value,title:title.value,price:String(pn),description:desc.value,contact:c.phone,nick:nick.value,game_phone:c.gp,tg:'0',vehicle:isCar?vehPick.input.value.trim():'',tuning:isCar?tuning.value.trim():'',stage:isCar?stage.value.trim():'',wear:isCar?wear.value.trim():''});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
+    const subs=CAT_SUBS[cat.value]||[];if(subs.length&&!subs.includes(subcat.value))return toast(cat.value==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
+    let caseQty=1,caseUnit=0;
+    if(isCase()){
+      caseQty=parseInt(qtyIn.value,10)||0;
+      caseUnit=parsePrice(unitIn.value)||0;
+      if(!caseQty||caseQty>999)return toast('Количество: от 1 до 999');
+      if(!caseUnit||caseUnit<1)return toast('Укажи цену за одну штуку');
+      if(caseQty*caseUnit>1000000000)return toast('Итого больше 1.000.000.000');
+    }
+    const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');const isCar=cat.value==='Транспорт';save.disabled=true;try{await post('/api/ad/update',{id:a.id,kind:kind.value,category:cat.value,subcategory:subcat.value,title:title.value,price:String(pn),description:desc.value,contact:c.phone,nick:nick.value,game_phone:c.gp,tg:'0',vehicle:isCar?vehPick.input.value.trim():'',tuning:isCar?tuning.value.trim():'',stage:isCar?stage.value.trim():'',wear:isCar?wear.value.trim():'',qty:caseQty,unit_price:caseUnit});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
   s.body.append(h('label',{},'Тип объявления'),kind,h('label',{},'Категория'),cat,h('label',{},'Подкатегория'),subChips,subcat,h('label',{},'Заголовок'),title,h('label',{},'Цена'),price,h('label',{},'Описание (кратко)'),desc,
     h('label',{},'Контакт для связи (@username или номер в игре)'),contact,h('label',{},'Ник в игре'),nick,
-    carBox,
+    carBox,caseBox,
     h('div',{class:'hint',style:'margin-top:10px'},'Фото в этой форме не меняются. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));
 }
