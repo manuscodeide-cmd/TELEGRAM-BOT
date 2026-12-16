@@ -822,15 +822,19 @@ async def start(B, bot, port):
             return web.json_response({"items": [], "now": now})
         marks = ",".join("?" * len(ids))
         rows = B.q(f"""SELECT user_id, display_name, avatar_url, last_active, privilege
-                      FROM users WHERE user_id IN ({marks}) AND last_active>=? ORDER BY last_active DESC""",
-                   (*ids, now - 900), "all")
+                      FROM users WHERE user_id IN ({marks})""", tuple(ids), "all")
+        by_id = {r["user_id"]: r for r in rows}
+        online_cut = now - 300   # активность за последние 5 минут = «в сети»
         items = []
-        for r in rows:
-            uid = r["user_id"]
+        for uid in ids:
+            r = by_id.get(uid) or {}
             role = B.role_name(uid)
+            last = r.get("last_active") or 0
             items.append({"id": uid, "name": r.get("display_name") or f"Игрок {uid}",
                           "avatar": r.get("avatar_url") or "", "role": role,
-                          "privilege": r.get("privilege") or "", "active": r.get("last_active") or 0})
+                          "privilege": r.get("privilege") or "",
+                          "active": last, "online": last >= online_cut})
+        items.sort(key=lambda x: (not x["online"], -x["active"]))
         return web.json_response({"items": items, "now": now})
 
     async def admin_bans(request):
