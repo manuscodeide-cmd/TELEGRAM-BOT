@@ -116,6 +116,10 @@ async def start(B, bot, port):
         logging.warning("Не удалось создать папку фото %s", UPLOADS)
     B.q("CREATE TABLE IF NOT EXISTS favs (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
     B.q("CREATE TABLE IF NOT EXISTS views (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
+    B.q("""CREATE TABLE IF NOT EXISTS fav_notified (
+        ad_id INTEGER NOT NULL, user_id INTEGER NOT NULL, ts INTEGER NOT NULL,
+        PRIMARY KEY (ad_id, user_id)
+    )""")
     B.q("""CREATE TABLE IF NOT EXISTS contact_unlocks (
         ad_id INTEGER NOT NULL, user_id INTEGER NOT NULL, ts INTEGER NOT NULL,
         PRIMARY KEY (ad_id, user_id)
@@ -488,16 +492,33 @@ async def start(B, bot, port):
         return web.json_response({"items": items, "me": me_row["place"] if me_row else 0})
 
     async def fav(request):
-        uid = request["user"]["id"]
+        user = request["user"]
+        uid = user["id"]
         try:
             i = int((await request.json())["id"])
         except (ValueError, KeyError, TypeError):
             return err("Ошибка")
-        if not B.q("SELECT 1 FROM ads WHERE id=?", (i,), "one"):
+        ad_row = B.q("SELECT user_id FROM ads WHERE id=?", (i,), "one")
+        if not ad_row:
             return err("Объявление не найдено", 404)
+        added = False
         if B.q("DELETE FROM favs WHERE user_id=? AND ad_id=?", (uid, i), "rows") == 0:
-            B.q("INSERT OR IGNORE INTO favs (user_id, ad_id) VALUES (?,?)", (uid, i))
+            added = B.q("INSERT OR IGNORE INTO favs (user_id, ad_id) VALUES (?,?)", (uid, i), "rows") > 0
         n = B.q("SELECT COUNT(*) AS n FROM favs WHERE ad_id=?", (i,), "one")["n"]
+        # Пуш автору при первом лайке от этого пользователя — fav_notified защищает от спама
+        # при повторных «лайк-снять-лайк».
+        if added and ad_row["user_id"] != uid and B.q(
+                "INSERT OR IGNORE INTO fav_notified (ad_id, user_id, ts) VALUES (?,?,?)",
+                (i, uid, int(time.time())), "rows") > 0:
+            ad = B.get_ad(i)
+            who = f"@{user['username']}" if user.get("username") else f"id {uid}"
+            try:
+                await bot.send_message(ad_row["user_id"],
+                                       f"{B.BRAND}\n{B.DIV}\n\n// <b>объявление в избранном</b>\n\n"
+                                       f"«{B.esc(ad['title'])}» добавили в избранное — "
+                                       f"{B.esc(who)} присматривается.")
+            except Exception:
+                pass
         return web.json_response({"favs": favs_of(uid), "likes": n})
 
     async def view(request):
