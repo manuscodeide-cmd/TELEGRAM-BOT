@@ -1565,8 +1565,16 @@ async def approve_ad(bot: Bot, ad, actor_id):
     else:
         ids = []   # канала нет — объявление живёт только в приложении
     ttl = max(3600, int(ad.get("expires_at") or 0) - int(ad.get("created_at") or 0)) if ad.get("expires_at") else DEFAULT_AD_TTL
-    q("UPDATE ads SET status='active', channel_msg_ids=?, moderated_by=?, moderated_at=?, expires_at=? WHERE id=?",
-      (json.dumps(ids), actor_id, ts, ts + ttl, ad_id))
+    # Защита от гонки: пока шла публикация, объявление могли снять/удалить —
+    # тогда не воскрешаем его и подчищаем уже отправленные сообщения канала.
+    if q("UPDATE ads SET status='active', channel_msg_ids=?, moderated_by=?, moderated_at=?, expires_at=? WHERE id=? AND status='publishing'",
+         (json.dumps(ids), actor_id, ts, ts + ttl, ad_id), "rows") == 0:
+        for mid in ids:
+            try:
+                await bot.delete_message(CHANNEL_ID, mid)
+            except Exception:
+                pass
+        return False, "Уже обработано"
     award_xp(ad["user_id"], f"ad_approved:{ad_id}", 10, ad["title"])
     log_moderation(ad_id, actor_id, "approve", "", 0)
     who = await actor_name(bot, actor_id)

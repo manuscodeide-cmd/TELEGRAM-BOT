@@ -231,6 +231,7 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         status, me = await self.api("get", "/api/me", uid=5000)
         item = next(a for a in me["mine"] if a["id"] == ad_id)
         self.assertEqual(item["status"], "expired")
+        webapp.EDIT_LAST.clear()   # в тесте имитируем повторную подачу без паузы EDIT_GAP
         status, data = await self.api("post", "/api/ad/update", uid=5000,
                                       json={"id": ad_id, "kind": "sell", "category": "Скины",
                                             "subcategory": "Обычные", "title": "Скин обновлённый",

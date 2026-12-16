@@ -131,6 +131,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .btn.sm{height:34px;width:auto;padding:0 12px;font-size:14px}
 .btn:disabled{opacity:.5}
 .btn.on{color:var(--danger)}
+.btn.sec.danger{color:var(--danger);border-color:color-mix(in srgb,var(--danger) 45%,var(--line))}
 .btn.on svg{fill:currentColor}
 .acts{display:flex;gap:8px;margin-top:14px}
 .acts .btn{flex:1 1 0;min-width:0;width:auto;white-space:nowrap}
@@ -1249,12 +1250,13 @@ function openAd(a,fromMine){
         h('div',{class:'row'},h('div',{},h('small',{},'Итого')),h('b',{},a.price))):null,
       promoBtn,
       fromMine?null:sellerBox,
-      fromMine?null:revBox,
+      revBox,
       fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться')));
-  if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn,reveal));
+  if(!fromMine&&['active','sold'].includes(a.status))sh.append(h('div',{class:'dock'},likeBtn,reveal));
+  else if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn));
   document.body.append(sh);
   if(tg&&tg.BackButton){tg.BackButton.show()}
-  if(!fromMine){loadSeller();loadReviews()}
+  loadReviews();if(!fromMine)loadSeller();
 }
 function contactCard(r){
   const row=(label,val,extra)=>val?h('div',{class:'row'},h('div',{},h('small',{},label),h('b',{},val)),extra):null;
@@ -1722,7 +1724,8 @@ function mineView(){
   const mineItem=a=>{
     const tools=h('div',{class:'tools'},
       ['pending','rejected','active','expired'].includes(a.status)&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();editAd(a)}},a.status==='expired'?'Продлить':'Редактировать'),
-      a.status==='active'&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();ask('Отметить объявление проданным?',async()=>{try{await post('/api/sold',{id:a.id});toast('Объявление продано');load()}catch(x){toast(x.message)}})}},'Отметить проданным'));
+      a.status==='active'&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();ask('Отметить объявление проданным?',async()=>{try{await post('/api/sold',{id:a.id});toast('Объявление продано');load()}catch(x){toast(x.message)}})}},'Отметить проданным'),
+      !['sold','removed'].includes(a.status)&&h('button',{class:'btn sm sec danger',onclick:e=>{e.stopPropagation();ask('Снять объявление с доски?',async()=>{try{await post('/api/ad/remove',{id:a.id});toast('Объявление снято');load()}catch(x){toast(x.message)}})}},'Снять'));
     const reason=a.status==='rejected'&&a.reject_reason?h('div',{class:'hint',style:'margin-top:6px'},'Причина: '+a.reject_reason):null;
     const left=a.status==='active'&&a.expires_at?h('div',{class:'hint',style:'margin-top:4px'},'В ленте: '+leftTxt(a)):null;
     return h('div',{class:'line',onclick:()=>openAd(a,1)},h('div',{class:'pic'},a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos[0]):h('div',{class:'none'},svg('img'))),
@@ -1988,7 +1991,7 @@ async function load(){
   try{
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
     const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
-  }catch(e){root.replaceChildren(h('div',{class:'empty'},h('b',{},'Не открывается'),e.message));splashReady();return}
+  }catch(e){root.replaceChildren(h('div',{class:'empty'},h('b',{},'Не открывается'),e.message,h('button',{class:'btn',style:'margin-top:14px',onclick:()=>{root.replaceChildren();S.loaded=false;shell();drawList();load()}},'Попробовать ещё раз')));splashReady();return}
   render();splashReady();
   const prof=S.me.profile||{};
   if(!(prof.game_nick&&prof.game_id))setupProfile();

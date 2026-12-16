@@ -89,9 +89,11 @@ def save_photo(blob, dst):
 
 HITS = {}
 BUG_LAST = {}
+EDIT_LAST = {}
+EDIT_GAP = 120   # секунд между повторными отправками объявления на проверку
 
 
-def verify(init_data: str, token: str, max_age=86400):
+def verify(init_data: str, token: str, max_age=7 * 86400):
     pairs = dict(parse_qsl(init_data or "", keep_blank_values=True))
     got = pairs.pop("hash", "")
     check = "\n".join(f"{k}={v}" for k, v in sorted(pairs.items()))
@@ -238,13 +240,19 @@ async def start(B, bot, port):
         return web.FileResponse(os.path.join(HERE, "index.html"))
 
     async def car_db(request):
-        return web.FileResponse(CAR_DB_PATH)
+        resp = web.FileResponse(CAR_DB_PATH)
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
 
     async def biz_db(request):
-        return web.FileResponse(BIZ_DB_PATH)
+        resp = web.FileResponse(BIZ_DB_PATH)
+        resp.headers["Cache-Control"] = "public, max-age=3600"
+        return resp
 
     async def logo_png(request):
-        return web.FileResponse(os.path.join(HERE, "logo.png"))
+        resp = web.FileResponse(os.path.join(HERE, "logo.png"))
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
 
     async def health(request):
         return web.json_response({"ok": True, "service": "doska"})
@@ -762,7 +770,6 @@ async def start(B, bot, port):
                                                  ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
                 return web.json_response({"ok": True, "pending": True})
             return err("Пользователь не найден — проверь @username")
-            return err("Укажи @username или числовой ID")
         if not has_user:
             return err("Пользователь не найден — у него ещё нет профиля на доске")
         if role == "admin":
@@ -948,7 +955,10 @@ async def start(B, bot, port):
                 return err("Нельзя забанить самого себя")
             if B.is_mod(uid):
                 return err("Нельзя забанить сотрудника")
-            hours = max(0, int(d.get("hours") or 0))
+            try:
+                hours = max(0, int(d.get("hours") or 0))
+            except (ValueError, TypeError):
+                return err("Срок бана: целое число часов")
             reason = B.clean(d.get("reason", ""))[:200]
             removed = await B.do_ban(bot, uid, hours, reason, request["user"]["id"])
             await B.mod_log(bot, B.log_block("Пользователь забанен",
@@ -1315,6 +1325,13 @@ async def start(B, bot, port):
             problem = "Ссылки в объявлении запрещены"
         if problem:
             return web.json_response({"error": problem}, status=400)
+        # Антиспам: редактирование тоже отправляет объявление на проверку —
+        # без паузы модераторов можно завалить карточками, а лимит очереди обойти.
+        if ad["status"] != "pending":
+            if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND status IN ('pending','publishing')", (uid,), "one")["n"] >= B.MAX_PENDING:
+                return err("У тебя уже есть объявления на проверке — дождись решения", 429)
+        if int(time.time()) - EDIT_LAST.get(uid, 0) < EDIT_GAP:
+            return err("Подожди пару минут перед следующей отправкой на проверку", 429)
         was_active = ad["status"] == "active"
         if was_active:
             await B.remove_from_channel(bot, ad)
@@ -1326,6 +1343,7 @@ async def start(B, bot, port):
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
              tuning, stage, wear, vehicle, kind, qty, unit_price, ad["id"]))
+        EDIT_LAST[uid] = int(time.time())
         fresh = B.get_ad(ad["id"])
         who = f"@{user['username']}" if user.get("username") else f"id {uid}"
         await B.mod_log(bot, B.log_block("Объявление изменено и отправлено на проверку",
@@ -1562,6 +1580,25 @@ async def start(B, bot, port):
                                          ("игрок", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True, "promo_left": B.promote_wait(uid)})
 
+    async def ad_remove(request):
+        """Автор снимает своё объявление с доски. Доступно для любого статуса,
+        кроме уже снятых — запись остаётся в «Моих объявлениях» как архив."""
+        uid = request["user"]["id"]
+        try:
+            ad = B.get_ad(int((await request.json()).get("id", 0)))
+        except (ValueError, KeyError, TypeError):
+            return err("Ошибка")
+        if not ad or ad["user_id"] != uid:
+            return err("Нет доступа", 403)
+        if ad["status"] in ("sold", "removed", "publishing"):
+            return err("Объявление уже снято" if ad["status"] != "publishing" else "Объявление обрабатывается — попробуй через минуту", 409)
+        await B.remove_from_channel(bot, ad)
+        await B.remove_moderation_message(bot, ad)
+        B.q("UPDATE ads SET status='removed', moderated_by=?, moderated_at=? WHERE id=?",
+            (uid, int(time.time()), ad["id"]))
+        B.log_moderation(ad["id"], uid, "self_remove", "", 0)
+        return web.json_response({"ok": True})
+
     async def sold(request):
         try:
             ad = B.get_ad(int((await request.json())["id"]))
@@ -1646,8 +1683,8 @@ async def start(B, bot, port):
             status = r["status"]
             if status == "active" and r["expires_at"] and r["expires_at"] <= int(time.time()):
                 status = "expired"
-            ads.append({"id": r["id"], "category": r["category"], "title": r["title"],
-                        "price": B.price_label(r["price"]), "status": status})
+            ads.append({"id": r["id"], "category": r["category"], "title": B.dec(r["title"]),
+                        "price": B.price_label(B.dec(r["price"]) or ""), "status": status})
         warns = []
         for r in B.q("""SELECT id, reason, ts FROM user_warns WHERE user_id=? ORDER BY ts DESC LIMIT 20""",
                      (target,), "all"):
@@ -1671,29 +1708,39 @@ async def start(B, bot, port):
         category = request.query.get("category", "")
         user_id = request.query.get("user_id", "")
         where, args = "1=1", []
+        q_id = 0
         if q_param:
-            where += " AND (title LIKE ? OR id = ?)"
-            args += [f"%{q_param[:100]}%", int(q_param) if q_param.lstrip("-").isdigit() else 0]
+            # title в базе зашифрован — LIKE по нему не работает.
+            # Точный id фильтруем в SQL, текст ищем после расшифровки ниже.
+            q_id = int(q_param) if q_param.lstrip("-").isdigit() else 0
+            where += " AND id = ?"
+            args.append(q_id)
         if status:
             where += " AND status=?"
             args.append(status)
         if category:
             where += " AND category=?"
             args.append(category)
-        if user_id:
+        if user_id and user_id.lstrip("-").isdigit():
             where += " AND user_id=?"
             args.append(int(user_id))
         rows = B.q(f"""SELECT id, user_id, category, subcategory, title, price, status, created_at, expires_at
-                       FROM ads WHERE {where} ORDER BY id DESC LIMIT 100""", args, "all")
+                       FROM ads WHERE {where} ORDER BY id DESC LIMIT 500""", args, "all")
         now = int(time.time())
         items = []
+        needle = q_param.lower() if q_param and not q_id else ""
         for r in rows:
+            title = B.dec(r["title"]) or ""
+            if needle and needle not in title.lower():
+                continue
             st = r["status"]
             if st == "active" and r["expires_at"] and r["expires_at"] <= now:
                 st = "expired"
             items.append({"id": r["id"], "user_id": r["user_id"], "category": r["category"],
-                          "subcategory": r.get("subcategory") or "", "title": r["title"],
-                          "price": B.price_label(r["price"]), "status": st})
+                          "subcategory": r.get("subcategory") or "", "title": title,
+                          "price": B.price_label(B.dec(r["price"]) or ""), "status": st})
+            if len(items) >= 100:
+                break
         return web.json_response({"items": items})
 
     async def admin_ads_bulk(request):
@@ -1703,6 +1750,7 @@ async def start(B, bot, port):
             d = await request.json()
             action = d["action"]
             ids = d["ids"] if isinstance(d.get("ids"), list) else [int(d["id"])]
+            ids = [int(x) for x in ids[:100]]   # не даём прокачать тысячи id за один запрос
         except (ValueError, KeyError, TypeError):
             return err("Укажи action и список id")
         if action not in ("remove", "ban_author", "approve"):
@@ -1785,6 +1833,7 @@ async def start(B, bot, port):
             try:
                 await bot.send_message(r["user_id"], f"{B.BRAND}\n{B.DIV}\n\n// <b>сообщение от администрации</b>\n\n{text}")
                 sent += 1
+                await asyncio.sleep(0.1)   # щадим лимиты Telegram при большой базе
             except Exception:
                 pass
         await B.mod_log(bot, B.log_block("Рассылка от администрации",
@@ -1798,7 +1847,7 @@ async def start(B, bot, port):
     app.add_routes([
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
-        web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/sold", sold),
+        web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),
         web.post("/api/fav", fav), web.post("/api/view", view), web.post("/api/report", report), web.post("/api/bug", bug_report), web.get("/api/staff/queue", queue),
