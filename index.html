@@ -1673,15 +1673,9 @@ function render(){
   else if(S.tab==='top'){shell();topView()}
   else{shell();drawList()}
 }
-let lastY=0;
 addEventListener('scroll',()=>{
   const y=scrollY;
   if(headEl)headEl.classList.toggle('stuck',y>4);
-  if(headEl){
-    if(y>150&&y>lastY+6)headEl.classList.add('hide');
-    else if(y<lastY-6||y<=150)headEl.classList.remove('hide');
-  }
-  lastY=y;
 },{passive:true});
 S.loaded=false;shell();drawList();load();
 </script>
