@@ -506,17 +506,33 @@ async def start(B, bot, port):
             added = B.q("INSERT OR IGNORE INTO favs (user_id, ad_id) VALUES (?,?)", (uid, i), "rows") > 0
         n = B.q("SELECT COUNT(*) AS n FROM favs WHERE ad_id=?", (i,), "one")["n"]
         # Пуш автору при первом лайке от этого пользователя — fav_notified защищает от спама
-        # при повторных «лайк-снять-лайк».
+        # при повторных «лайк-снять-лайк». Показываем имя из профиля, игровой ник и номер —
+        # это публичные данные доски, плюс фото и текст самого объявления.
         if added and ad_row["user_id"] != uid and B.q(
                 "INSERT OR IGNORE INTO fav_notified (ad_id, user_id, ts) VALUES (?,?,?)",
                 (i, uid, int(time.time())), "rows") > 0:
             ad = B.get_ad(i)
-            who = f"@{user['username']}" if user.get("username") else f"id {uid}"
+            fan = B.q("SELECT display_name, game_nick, game_id FROM users WHERE user_id=?",
+                      (uid,), "one") or {}
+            fname = (fan.get("display_name") or "").strip()
+            fnick = B.dec(fan.get("game_nick") or "")
+            fgid = B.dec(fan.get("game_id") or "")
+            who = fname or fnick or f"Игрок {uid}"
+            bits = [who]
+            if fnick and fnick.lower() != who.lower():
+                bits.append(fnick)
+            if fgid:
+                bits.append("№ " + fgid)
+            head = (f"{B.BRAND}\n{B.DIV}\n\n// <b>объявление в избранном</b>\n\n"
+                    f"Твоё объявление сохранил <b>{B.esc(' · '.join(bits))}</b>:\n"
+                    f"«{B.esc(ad['title'])}» — {B.esc(B.price_label(ad['price']) or 'без цены')}")
             try:
-                await bot.send_message(ad_row["user_id"],
-                                       f"{B.BRAND}\n{B.DIV}\n\n// <b>объявление в избранном</b>\n\n"
-                                       f"«{B.esc(ad['title'])}» добавили в избранное — "
-                                       f"{B.esc(who)} присматривается.")
+                photos, _missing = B.ad_photo_files(ad)
+                if photos:
+                    await bot.send_photo(ad_row["user_id"], photos[0], caption=head)
+                    await bot.send_message(ad_row["user_id"], B.ad_text(ad))
+                else:
+                    await bot.send_message(ad_row["user_id"], head + "\n\n" + B.ad_text(ad))
             except Exception:
                 pass
         return web.json_response({"favs": favs_of(uid), "likes": n})

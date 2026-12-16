@@ -43,7 +43,8 @@ class StubBot:
         return SimpleNamespace(message_id=1, chat=SimpleNamespace(id=-100111))
 
     async def send_photo(self, *a, **k):
-        return SimpleNamespace(message_id=1)
+        self.sent.append((a, k))
+        return SimpleNamespace(message_id=1, chat=SimpleNamespace(id=-100111))
 
     async def send_media_group(self, *a, **k):
         return []
@@ -224,11 +225,17 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
 
         status, _ = await self.api("post", "/api/view", uid=6000, json={"id": ad_id})
         self.assertEqual(status, 200)
+        # профиль «поклонника» — в пуше должно быть имя из профиля, а не @username
+        await self.api("post", "/api/profile", uid=6000,
+                       json={"name": "Fan One", "bio": "", "game_nick": "Fan_Nick",
+                             "game_id": "11-22-33", "tg_link": True})
         status, _ = await self.api("post", "/api/fav", uid=6000, json={"id": ad_id})
         self.assertEqual(status, 200)
-        # автор получил пуш о первом лайке; повторный лайк после снятия — без дубля
-        fav_msgs = [s for s in self.stub.sent if s[0] and s[0][0] == 5000 and "избранном" in str(s[0][1:])]
+        # автор получил пуш о первом лайке с именем и номером из профиля; без дублей
+        fav_msgs = [s for s in self.stub.sent if s[0] and s[0][0] == 5000 and "избранном" in str(s)]
         self.assertTrue(fav_msgs, "нет уведомления автору о лайке")
+        self.assertTrue(any("Fan One" in str(s) and "112233" in str(s) for s in fav_msgs),
+                        "в пуше нет имени/номера поклонника")
         self.assertEqual(bot.q("SELECT COUNT(*) AS n FROM fav_notified WHERE ad_id=? AND user_id=?",
                                (ad_id, 6000), "one")["n"], 1)
         status, _ = await self.api("post", "/api/fav", uid=6000, json={"id": ad_id})  # снять
