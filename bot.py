@@ -346,11 +346,40 @@ def game_nick_taken(nick_h: str, uid: int) -> bool:
 
 
 # ======================= БАЗА ДАННЫХ =======================
+# Одно постоянное соединение вместо connect/close на каждый запрос:
+# при наплыве пользователей открытие файла БД на каждый чих — главный тормоз.
+# WAL + synchronous=NORMAL выставляются один раз здесь, а не в init_db.
+_DB = {"conn": None}
+_DB_LOCK = __import__("threading").Lock()
+
+
+def _db():
+    with _DB_LOCK:
+        # DB_PATH может меняться (тесты поднимают временную базу) —
+        # при смене пути старое соединение закрываем и открываем новое.
+        if _DB["conn"] is not None and _DB.get("path") != DB_PATH:
+            try:
+                _DB["conn"].close()
+            except Exception:
+                pass
+            _DB["conn"] = None
+        if _DB["conn"] is None:
+            conn = sqlite3.connect(DB_PATH, timeout=15, check_same_thread=False)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA journal_mode=WAL")
+            conn.execute("PRAGMA synchronous=NORMAL")
+            conn.execute("PRAGMA busy_timeout=15000")
+            conn.execute("PRAGMA temp_store=MEMORY")
+            conn.execute("PRAGMA secure_delete=ON")
+            _DB["conn"] = conn
+            _DB["path"] = DB_PATH
+        return _DB["conn"]
+
+
 def q(sql, args=(), fetch=None):
     """Только параметризованные запросы. fetch: one / all / rows / None(lastrowid)."""
-    conn = sqlite3.connect(DB_PATH, timeout=10)
-    conn.row_factory = sqlite3.Row
-    try:
+    conn = _db()
+    with _DB_LOCK:
         cur = conn.execute(sql, args)
         conn.commit()
         if fetch == "one":
@@ -361,8 +390,6 @@ def q(sql, args=(), fetch=None):
         if fetch == "rows":
             return cur.rowcount
         return cur.lastrowid
-    finally:
-        conn.close()
 
 
 def init_db():
@@ -510,6 +537,7 @@ def init_db():
             q(f"ALTER TABLE ads ADD COLUMN {col}")
         except Exception:
             pass
+    q("CREATE INDEX IF NOT EXISTS idx_ads_feed ON ads(status, expires_at, id)")
     for col in ("display_name TEXT DEFAULT ''", "bio TEXT DEFAULT ''", "avatar_url TEXT DEFAULT ''",
                 "xp INTEGER DEFAULT 0", "level INTEGER DEFAULT 1", "name_custom INTEGER DEFAULT 0",
                 "last_active INTEGER DEFAULT 0", "privilege TEXT DEFAULT ''", "last_promote INTEGER DEFAULT 0",
