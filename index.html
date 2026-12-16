@@ -68,7 +68,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .pic img.in{opacity:1}
 .pic .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .pic .n{position:absolute;left:8px;bottom:8px;background:var(--surface);border:1px solid var(--line);font-size:11px;border-radius:6px;padding:1px 6px;z-index:2}
-.pic .ps{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none}
+.pic .ps{position:absolute;inset:0;display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain;scrollbar-width:none;touch-action:pan-x}
 .pic .ps::-webkit-scrollbar{display:none}
 .ps-i{position:relative;flex:0 0 100%;height:100%;scroll-snap-align:center;scroll-snap-stop:always}
 .tag{position:absolute;left:8px;top:8px;background:var(--surface);border:1px solid var(--line);color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;padding:3px 7px;border-radius:6px}
@@ -106,7 +106,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .ib{width:38px;height:38px;border-radius:var(--radius-sm);display:grid;place-items:center;background:var(--surface);border:1px solid var(--line)}
 .pad{padding:16px}
 .sheet .pad{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
-.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--soft);aspect-ratio:4/3;max-height:60vh}
+.car{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:var(--soft);aspect-ratio:4/3;max-height:60vh;touch-action:pan-x;-webkit-overflow-scrolling:touch}
 .car::-webkit-scrollbar{display:none}
 .car .s{flex:none;width:100%;height:100%;scroll-snap-align:center;position:relative}
 .car img{width:100%;height:100%;object-fit:cover;display:block}
@@ -213,7 +213,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 
 /* просмотр фото — модальное окно, не на весь экран */
 .view{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.55)}
-.view .strip{flex:none;width:min(92vw,640px);height:min(78vh,560px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:#000;border-radius:16px;display:flex;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.view .strip{flex:none;width:min(92vw,640px);height:min(78vh,560px);overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;background:#000;border-radius:16px;display:flex;box-shadow:0 20px 60px rgba(0,0,0,.6);touch-action:pan-x;-webkit-overflow-scrolling:touch}
 .view .strip::-webkit-scrollbar{display:none}
 .view .strip div{flex:none;width:100%;height:100%;scroll-snap-align:center;display:grid;place-items:center}
 .view img{max-width:100%;max-height:100%;object-fit:contain;border-radius:12px}
@@ -744,8 +744,11 @@ function tile(a){
   if(photos.length){
     const strip=h('div',{class:'ps'});
     photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p));strip.append(w)});
-    let acc=0,lastL=strip.scrollLeft;
-    strip.addEventListener('pointerdown',()=>{swiped=false;acc=0;lastL=strip.scrollLeft});
+    let acc=0,lastL=strip.scrollLeft,tX=null,tAcc=0;
+    strip.addEventListener('pointerdown',()=>{swiped=false;acc=0;tAcc=0;lastL=strip.scrollLeft});
+    strip.addEventListener('touchstart',e=>{tX=e.touches[0].clientX;tAcc=0},{passive:true});
+    strip.addEventListener('touchmove',e=>{if(tX==null)return;tAcc+=Math.abs(e.touches[0].clientX-tX);tX=e.touches[0].clientX;if(tAcc>12)swiped=true},{passive:true});
+    strip.addEventListener('touchend',()=>{tX=null},{passive:true});
     strip.onscroll=()=>{const d=Math.abs(strip.scrollLeft-lastL);lastL=strip.scrollLeft;acc+=d;if(acc>12)swiped=true;if(picCount)picCount.textContent=(Math.min(photos.length,Math.round(strip.scrollLeft/strip.clientWidth)+1))+'/'+photos.length};
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
@@ -1025,6 +1028,10 @@ function openAd(a,fromMine){
   const car=h('div',{class:'car'},a.photos.map((p,i)=>h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}},progressive(a.thumbs[i]||a.photos[i],p))));
   const dots=h('div',{class:'dots'},a.photos.map((_,i)=>h('i',{class:i?'':'on'})));
   car.addEventListener('pointerdown',()=>{carMoved=false;carAcc=0;carLast=car.scrollLeft});
+  let cX=null,cTAcc=0;
+  car.addEventListener('touchstart',e=>{cX=e.touches[0].clientX;cTAcc=0},{passive:true});
+  car.addEventListener('touchmove',e=>{if(cX==null)return;cTAcc+=Math.abs(e.touches[0].clientX-cX);cX=e.touches[0].clientX;if(cTAcc>12)carMoved=true},{passive:true});
+  car.addEventListener('touchend',()=>{cX=null},{passive:true});
   car.onscroll=()=>{const d=Math.abs(car.scrollLeft-carLast);carLast=car.scrollLeft;carAcc+=d;if(carAcc>12)carMoved=true;const i=Math.round(car.scrollLeft/car.clientWidth);[...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j))};
   const box=h('div');
   const sellerBox=h('div',{class:'card',style:'padding:12px'},h('div',{class:'hint'},'Загрузка продавца...'));
