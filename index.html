@@ -17,7 +17,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --radius:16px;--radius-sm:12px;
   --font:"Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
 }
-:root[data-theme=never-dark]{
+:root[data-theme=dark]{
   --bg:#0e0f12;--surface:#16181d;--line:#262a31;--text:#eceef1;--muted:#8b8f98;
   --accent:#eceef1;--accent-ink:#0e0f12;--soft:#1e2126;--danger:#e0654f;
 }
@@ -288,7 +288,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 
 /* ===== новый дизайн ===== */
 :root{--bg:#f4f5f9;--surface:#fff;--line:#e6e8f0;--text:#171a26;--muted:#6d7488;--soft:#eceef6;--accent:#2f6bff;--accent-ink:#fff;--vip:#ffc53d;--radius:16px;--radius-sm:12px}
-:root[data-theme=never-dark]{--bg:#14161f;--surface:#1c1f2b;--line:#2c3040;--text:#eef0f8;--muted:#9aa1b8;--soft:#262a3a;--accent:#6d9bff;--accent-ink:#0d1120}
+:root[data-theme=dark]{--bg:#14161f;--surface:#1c1f2b;--line:#2c3040;--text:#eef0f8;--muted:#9aa1b8;--soft:#262a3a;--accent:#6d9bff;--accent-ink:#0d1120}
 .head{padding-top:14px}
 .logo-mark{width:32px;height:32px;border-radius:10px;background:var(--accent);color:#fff}
 .logo b{font-size:21px;font-weight:750}
@@ -379,11 +379,15 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .theme-opt b{display:block;font-size:14px}
 .theme-opt small{color:var(--muted);font-size:12px}
 .theme-opt>svg{color:var(--accent);width:18px;height:18px}
+.theme-dot{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);flex:none;background:var(--soft)}
+.theme-dot.lt{background:linear-gradient(135deg,#fff 50%,#0e1621 50%)}
+.theme-dot.dk{background:#0e1621}
+.theme-dot.au{background:conic-gradient(#fff 0 50%,#0e1621 0 100%)}
 
 /* ===== полировка: гладкость и глубина ===== */
 .head .chip svg{width:17px;height:17px;stroke-width:1.9}
 .nav{background:rgba(255,255,255,.78);backdrop-filter:blur(20px) saturate(1.4);-webkit-backdrop-filter:blur(20px) saturate(1.4)}
-:root[data-theme=never-dark] .nav{background:rgba(18,20,28,.8)}
+:root[data-theme=dark] .nav{background:rgba(18,20,28,.8)}
 .sheet .top{backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .tile{transition:transform .15s ease,box-shadow .15s ease}
 .tile:hover{box-shadow:0 2px 5px rgba(20,30,60,.08),0 12px 28px rgba(20,30,60,.11)}
@@ -425,8 +429,8 @@ body{overflow-x:hidden}
 /* ===== v3: спокойная доска объявлений ===== */
 .catsbar{position:sticky;z-index:4;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:0 12px;transition:top .3s cubic-bezier(.32,.72,.35,1),border-color .2s}
 .catsbar:empty{display:none}
-:root{--bg:#f5f6f8;--surface:#ffffff;--line:#e6e8ef;--text:#14161f;--muted:#69707f;--soft:#eef0f5;--accent:#2457e6;--accent-ink:#fff;--vip:#ffc53d;--radius:12px;--radius-sm:10px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-:root[data-theme=never-dark]{--bg:#101218;--surface:#171a22;--line:#262b38;--text:#eef0f6;--muted:#8d93a3;--soft:#1f232e;--accent:#6d9bff;--accent-ink:#0d1120}
+:root{--bg:#f4f4f6;--surface:#ffffff;--line:#e4e4e9;--text:#101014;--muted:#82828a;--soft:#ebebef;--accent:#3390ec;--accent-ink:#ffffff;--vip:#ffc53d;--danger:#d64545;--radius:12px;--radius-sm:10px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+:root[data-theme=dark]{--bg:#0e1621;--surface:#17212b;--line:#1e2c3a;--text:#eef2f6;--muted:#7f91a4;--soft:#1c2836;--accent:#5288c1;--accent-ink:#ffffff;--danger:#e0654f}
 ::selection{background:color-mix(in srgb,var(--accent) 18%,transparent)}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .head{background:var(--surface);color:var(--text);border-radius:0;border-bottom:1px solid var(--line);padding:12px 12px 0;transition:transform .3s cubic-bezier(.32,.72,.35,1),margin-top .3s cubic-bezier(.32,.72,.35,1);will-change:transform}
@@ -460,7 +464,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .d-price{color:var(--text);font-size:28px;font-variant-numeric:tabular-nums;letter-spacing:-.02em}
 .btn:not(.sec){box-shadow:none}
 .btn{border-radius:12px}
-.nav,:root .nav,:root[data-theme=never-dark] .nav{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--line);box-shadow:none;background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
+.nav,:root .nav,:root[data-theme=dark] .nav{left:0;right:0;bottom:0;border-radius:0;border:0;border-top:1px solid var(--line);box-shadow:none;background:var(--surface);backdrop-filter:none;-webkit-backdrop-filter:none;padding:6px 8px calc(6px + env(safe-area-inset-bottom))}
 .nav .plus{width:46px;height:32px;border-radius:10px;margin-top:0;background:var(--accent);box-shadow:none}
 .nav .plus svg{width:20px;height:20px}
 .nav .add{flex:0 0 70px;justify-content:center}
@@ -594,8 +598,8 @@ function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashS
 setTimeout(hideSplash,6000);
 const THEME_KEY='doska_theme';
 const isDarkUI=()=>{const t=localStorage.getItem(THEME_KEY);return t==='dark'||(t==='auto'&&!!(tg&&tg.colorScheme==='dark'))};
-function applyTheme(){const d=isDarkUI();document.documentElement.dataset.theme=d?'never-dark':'light';
-  try{tg&&tg.setHeaderColor(d?'#0f1218':'#eff1f5');tg&&tg.setBackgroundColor(d?'#0f1218':'#eff1f5')}catch(e){}
+function applyTheme(){const d=isDarkUI();document.documentElement.dataset.theme=d?'dark':'light';
+  try{tg&&tg.setHeaderColor(d?'#17212b':'#ffffff');tg&&tg.setBackgroundColor(d?'#0e1621':'#f4f4f6')}catch(e){}
 }
 applyTheme();
 
@@ -947,11 +951,11 @@ function priceSheet(){
 function themeSheet(){
   const s=sheetShell('Оформление');
   const cur=localStorage.getItem(THEME_KEY)||'';
-  const opt=(v,label,sub)=>{const on=cur===v;
+  const opt=(v,label,sub,dot)=>{const on=cur===v;
     return h('button',{class:'theme-opt'+(on?' on':''),onclick:()=>{v?localStorage.setItem(THEME_KEY,v):localStorage.removeItem(THEME_KEY);applyTheme();haptic();s.close()}},
-      h('div',{},h('b',{},label),h('small',{},sub)),on?svg('check'):null)};
+      h('span',{class:'theme-dot '+dot}),h('div',{},h('b',{},label),h('small',{},sub)),on?svg('check'):null)};
   s.body.append(h('div',{class:'sec'},
-    opt('','Светлая','По умолчанию'),opt('dark','Тёмная','Вечером, меньше нагрузка на глаза'),opt('auto','Авто','Как в Telegram')));
+    opt('','Светлая','Белая, как в Telegram днём','lt'),opt('dark','Тёмная','Тёмно-синяя, как ночная тема Telegram','dk'),opt('auto','Авто','Подстраивается под тему Telegram','au')));
 
 }
 function bugSheet(){
