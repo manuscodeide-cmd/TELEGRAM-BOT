@@ -444,7 +444,9 @@ body{overflow-x:hidden}
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .45s ease,visibility .45s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
 .sp-in{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-.sp-logo{width:56px;height:56px;border-radius:16px;display:block;box-shadow:0 1px 2px rgba(20,25,40,.08),0 10px 28px rgba(20,25,40,.12);animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both}
+.sp-badge{position:relative;width:112px;height:112px;display:grid;place-items:center;animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both}
+.sp-badge::before{content:'';position:absolute;inset:0;border-radius:50%;border:3px solid var(--line);border-top-color:var(--accent);animation:spSpin .9s linear infinite}
+.sp-logo{width:92px;height:92px;border-radius:26px;display:block;box-shadow:0 1px 2px rgba(20,25,40,.08),0 10px 28px rgba(20,25,40,.12)}
 .sp-name{margin-top:28px;font-size:25px;font-weight:650;letter-spacing:-1.2px;color:var(--text);animation:spUp .6s .15s cubic-bezier(.2,.8,.3,1) both}
 .sp-sub{margin-top:9px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .28s cubic-bezier(.2,.8,.3,1) both}
 .sp-line{margin-top:42px;width:110px;height:2px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .4s cubic-bezier(.2,.8,.3,1) both}
@@ -453,6 +455,7 @@ body{overflow-x:hidden}
 @keyframes spLogo{from{opacity:0;transform:scale(.86) translateY(8px)}to{opacity:1;transform:none}}
 @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
+@keyframes spSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* ===== v3: спокойная доска объявлений ===== */
@@ -681,7 +684,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-in"><img class="sp-logo" src="logo.png" alt=""><h1 class="sp-name">Купи. Продай.</h1><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Marketplace · Radmir RP · 14</div></div>
+<div id="splash"><div class="sp-in"><div class="sp-badge"><img class="sp-logo" src="logo.png" alt=""></div><h1 class="sp-name">Купи. Продай.</h1><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Marketplace · Radmir RP · 14</div></div>
 <script src="/car_db.js"></script>
 <script src="/biz_db.js"></script>
 <script>
