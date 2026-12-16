@@ -116,6 +116,10 @@ async def start(B, bot, port):
         logging.warning("Не удалось создать папку фото %s", UPLOADS)
     B.q("CREATE TABLE IF NOT EXISTS favs (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
     B.q("CREATE TABLE IF NOT EXISTS views (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
+    B.q("""CREATE TABLE IF NOT EXISTS review_helpful (
+        review_id INTEGER NOT NULL, user_id INTEGER NOT NULL, ts INTEGER NOT NULL,
+        PRIMARY KEY (review_id, user_id)
+    )""")
     B.q("""CREATE TABLE IF NOT EXISTS fav_notified (
         ad_id INTEGER NOT NULL, user_id INTEGER NOT NULL, ts INTEGER NOT NULL,
         PRIMARY KEY (ad_id, user_id)
@@ -563,6 +567,16 @@ async def start(B, bot, port):
             return err("Ссылки в жалобе запрещены")
         if not ad or ad["status"] != "active":
             return err("Объявление уже снято", 404)
+        if ad["user_id"] == uid:
+            return err("На своё объявление жаловаться нельзя")
+        # Антиспам: не больше 5 открытых жалоб и не чаще раза в сутки на одно объявление
+        open_n = B.q("SELECT COUNT(*) AS n FROM reports WHERE user_id=? AND status='open'",
+                     (uid,), "one")["n"]
+        if open_n >= 5:
+            return err("Слишком много жалоб — дождись, пока штаб разберёт текущие", 429)
+        prev = B.q("SELECT created_at FROM reports WHERE ad_id=? AND user_id=?", (ad["id"], uid), "one")
+        if prev and int(time.time()) - int(prev["created_at"]) < 86400:
+            return err("Ты уже жаловался на это объявление — подожди сутки", 429)
         B.q("""INSERT INTO reports (ad_id, user_id, reason, status, created_at) VALUES (?,?,?,'open',?)
                ON CONFLICT(ad_id,user_id) DO UPDATE SET reason=excluded.reason,status='open',created_at=excluded.created_at""",
             (ad["id"], uid, reason, int(time.time())))
@@ -1389,11 +1403,13 @@ async def start(B, bot, port):
         stat = B.q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=?",
                    (seller_id,), "one")
         rows = B.q("""SELECT rv.id, rv.ad_id, rv.rating, rv.text, rv.tips, rv.ts, rv.user_id,
-                            u.display_name, u.game_nick, u.level, a.title AS ad_title
+                            u.display_name, u.game_nick, u.level, a.title AS ad_title,
+                            (SELECT COUNT(*) FROM review_helpful h WHERE h.review_id=rv.id) AS helpful,
+                            (SELECT 1 FROM review_helpful h WHERE h.review_id=rv.id AND h.user_id=?) AS helped
                       FROM reviews rv
                       LEFT JOIN users u ON u.user_id=rv.user_id
                       LEFT JOIN ads a ON a.id=rv.ad_id
-                      WHERE rv.seller_id=? ORDER BY rv.ts DESC LIMIT 50""", (seller_id,), "all")
+                      WHERE rv.seller_id=? ORDER BY rv.ts DESC LIMIT 50""", (uid, seller_id), "all")
         unlocked = B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one") is not None
         own = seller_id == uid
         already = B.q("SELECT 1 FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, uid), "one") is not None
@@ -1407,7 +1423,8 @@ async def start(B, bot, port):
                        "rating": r["rating"], "text": B.dec(r["text"]),
                        "tips": B.dec(r["tips"] or ""), "ts": r["ts"],
                        "author": B.dec(r["game_nick"] or "") or r["display_name"] or "Покупатель",
-                       "level": r["level"] or 1} for r in rows],
+                       "level": r["level"] or 1, "helpful": r["helpful"] or 0,
+                       "helped": bool(r["helped"])} for r in rows],
         })
 
     async def add_review(request):
@@ -1469,20 +1486,50 @@ async def start(B, bot, port):
         if reason and B.URL_RE.search(reason):
             return err("Ссылки в жалобе запрещены")
         rev = B.q("SELECT id, user_id, seller_id, rating, text FROM reviews WHERE id=?", (rid,), "one")
-        if not rev or rev["user_id"] == uid:
+        if not rev:
             return err("Отзыв не найден", 404)
+        if rev["user_id"] == uid:
+            return err("На свой отзыв жаловаться нельзя")
+        # Антиспам: не больше 5 открытых жалоб и не чаще раза в сутки на один отзыв
+        open_n = B.q("SELECT COUNT(*) AS n FROM review_reports WHERE user_id=? AND status='open'",
+                     (uid,), "one")["n"]
+        if open_n >= 5:
+            return err("Слишком много жалоб — дождись, пока штаб разберёт текущие", 429)
+        prev = B.q("SELECT created_at, status FROM review_reports WHERE review_id=? AND user_id=?",
+                   (rid, uid), "one")
+        if prev and int(time.time()) - int(prev["created_at"]) < 86400:
+            return err("Ты уже жаловался на этот отзыв — подожди сутки", 429)
         B.q("""INSERT INTO review_reports (review_id, user_id, reason, status, created_at) VALUES (?,?,?,'open',?)
                ON CONFLICT(review_id,user_id) DO UPDATE SET reason=excluded.reason,status='open',created_at=excluded.created_at""",
             (rid, uid, reason, int(time.time())))
         await notify_mod(
             "// <b>жалоба</b>\n━━━━━━━━━━━━━━━\n\n"
             f"<b>отзыв #{rid}</b>\n"
-            f"Оценка: {rev['rating']}/5\n{B.esc((rev['text'] or '')[:120])}\n\n"
+            f"Оценка: {rev['rating']}/5\n{B.esc((B.dec(rev['text']) or '')[:120])}\n\n"
             f"автор отзыва: id {rev['user_id']}\n"
             f"продавец: id {rev['seller_id']}\n"
             f"пожаловался: id {uid}\n"
             f"причина: {B.esc(reason) or '—'}")
         return web.json_response({"ok": True})
+
+    async def review_helpful(request):
+        """«Полезный отзыв» — отметка помогает покупателям, не требует покупки."""
+        uid = request["user"]["id"]
+        try:
+            rid = int((await request.json())["id"])
+        except (ValueError, KeyError, TypeError):
+            return err("Ошибка")
+        rev = B.q("SELECT id FROM reviews WHERE id=?", (rid,), "one")
+        if not rev:
+            return err("Отзыв не найден", 404)
+        if B.q("DELETE FROM review_helpful WHERE review_id=? AND user_id=?", (rid, uid), "rows") == 0:
+            B.q("INSERT OR IGNORE INTO review_helpful (review_id, user_id, ts) VALUES (?,?,?)",
+                 (rid, uid, int(time.time())))
+            on = True
+        else:
+            on = False
+        n = B.q("SELECT COUNT(*) AS n FROM review_helpful WHERE review_id=?", (rid,), "one")["n"]
+        return web.json_response({"ok": True, "helpful": n, "on": on})
 
     async def promote(request):
         """Поднять своё объявление в ТОП. Кулдаун: 6 ч игрокам, 3 ч ютуберам/стримерам и staff."""
@@ -1753,6 +1800,7 @@ async def start(B, bot, port):
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
+        web.post("/api/review/helpful", review_helpful),
         web.post("/api/fav", fav), web.post("/api/view", view), web.post("/api/report", report), web.post("/api/bug", bug_report), web.get("/api/staff/queue", queue),
         web.post("/api/seller/fav", seller_fav), web.get("/api/leaderboard", leaderboard),
         web.post("/api/staff/act", staff_act), web.post("/api/admin/mod", admin_mod), web.post("/api/owner/admin", owner_admin),

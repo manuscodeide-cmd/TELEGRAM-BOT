@@ -171,6 +171,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .rev-wiz .rz-rate-txt{text-align:center;font-weight:700;font-size:15px;margin-top:12px;color:var(--text)}
 .rev-tips{margin-top:8px;background:var(--soft);border-radius:var(--radius-sm);padding:10px 12px;font-size:13px;line-height:1.45}
 .rev-tips b{display:block;font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;margin-bottom:3px}
+.rev-help{margin-top:8px;background:none;border:1px solid var(--line);border-radius:999px;padding:4px 11px;font-size:12px;font-weight:500;color:var(--muted);cursor:pointer;transition:all .15s}
+.rev-help.on{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 55%,var(--line));background:color-mix(in srgb,var(--accent) 10%,transparent)}
 
 /* форма */
 .f label{display:block;font-size:13px;font-weight:600;margin:18px 0 6px}
@@ -1139,6 +1141,8 @@ function openAd(a,fromMine){
     try{
       const r=await api('/api/reviews?ad_id='+a.id);
       const summary=r.count?h('div',{class:'rate'},h('b',{},fmtR(r.rating)),' / 5 · ',r.count,' ',plural(r.count,['отзыв','отзыва','отзывов'])):h('div',{class:'hint'},'Отзывов пока нет');
+      const helpBtn=v=>{const b=h('button',{class:'rev-help'+(v.helped?' on':''),type:'button'},(v.helped?'✓ ':'')+'Полезно'+(v.helpful?' · '+v.helpful:''));
+        b.onclick=async()=>{try{const r=await post('/api/review/helpful',{id:v.id});v.helpful=r.helpful;v.helped=r.on;b.textContent=(r.on?'✓ ':'')+'Полезно'+(r.helpful?' · '+r.helpful:'');b.classList.toggle('on',r.on);haptic()}catch(x){toast(x.message)}};return b};
       const items=r.items.map(v=>h('div',{class:'rev'},
         h('div',{class:'rev-h'},
           h('div',{class:'rev-who'},h('b',{},v.author||'Покупатель'),v.level?lvlBadge(v.level,'ур. '+v.level):null),
@@ -1146,7 +1150,8 @@ function openAd(a,fromMine){
           h('button',{class:'ib','aria-label':'Пожаловаться на отзыв',style:'width:30px;height:30px',onclick:()=>ask('Пожаловаться на этот отзыв?',async()=>{try{await post('/api/review/report',{id:v.id,reason:'Похоже на фейковый отзыв'});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},svg('flag'))),
         v.ad?h('div',{class:'hint',style:'margin:-4px 0 4px'},'к объявлению «'+v.ad+'»'):null,
         v.text?h('p',{},v.text):null,
-        v.tips?h('div',{class:'rev-tips'},h('b',{},'Важно знать другим'),v.tips):null));
+        v.tips?h('div',{class:'rev-tips'},h('b',{},'Важно знать другим'),v.tips):null,
+        helpBtn(v)));
       const note=r.can||!r.reason?null:h('div',{class:'hint',style:'margin-top:8px'},r.reason);
       revBox.replaceChildren(...[h('h3',{},'Отзывы'),summary,...items,note,r.can?reviewWizard(a.id,loadReviews):null].filter(Boolean));
     }catch(e){revBox.replaceChildren(h('h3',{},'Отзывы'),h('div',{class:'hint'},e.message))}

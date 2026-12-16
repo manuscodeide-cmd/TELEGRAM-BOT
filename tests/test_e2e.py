@@ -181,6 +181,24 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         status, data = await self.api("post", "/api/review/report", uid=7000,
                                       json={"id": rid, "reason": "фейк"})
         self.assertEqual(status, 200, data)
+        # повторная жалоба на тот же отзыв в течение суток — 429
+        status, data = await self.api("post", "/api/review/report", uid=7000,
+                                      json={"id": rid, "reason": "снова"})
+        self.assertEqual(status, 429)
+
+        # «полезный отзыв»: отметка и счётчик
+        status, data = await self.api("post", "/api/review/helpful", uid=8000, json={"id": rid})
+        self.assertEqual(status, 200, data)
+        self.assertTrue(data["on"])
+        self.assertEqual(data["helpful"], 1)
+        status, rv3 = await self.api("get", f"/api/reviews?ad_id={ad_id}", uid=8000)
+        it = next(x for x in rv3["items"] if x["id"] == rid)
+        self.assertTrue(it["helped"])
+        self.assertEqual(it["helpful"], 1)
+        # повторное нажатие снимает отметку
+        status, data = await self.api("post", "/api/review/helpful", uid=8000, json={"id": rid})
+        self.assertFalse(data["on"])
+        self.assertEqual(data["helpful"], 0)
 
         # отзывы уровня продавца: новое объявление того же продавца показывает старые отзывы
         d2 = await self.post_ad(uid=5000, title="Второй лот продавца")
