@@ -1091,10 +1091,10 @@ def profile_stats(uid):
 
 
 def achievements(stats):
+    """Все достижения с флагом got — профиль показывает и закрытые."""
     out = []
     def add(key, title, desc, ok):
-        if ok:
-            out.append({"id": key, "title": title, "desc": desc})
+        out.append({"id": key, "title": title, "desc": desc, "got": bool(ok)})
     add("first_ad", "Первая сделка", "Подал первое объявление", stats["ads_total"] >= 1)
     add("seller", "Продавец", "Есть объявление в ленте", stats["ads_active"] >= 1)
     add("first_sale", "Продал", "Первое объявление снято как проданное", stats["ads_sold"] >= 1)
@@ -1102,7 +1102,7 @@ def achievements(stats):
     add("known", "Известный", "Пять и больше отзывов", stats["reviews"] >= 5)
     add("reviewer", "Покупатель", "Оставил три отзыва", stats["reviews_given"] >= 3)
     add("collector", "Коллекционер", "Десять объявлений в избранном", stats["favs"] >= 10)
-    return out[:8]
+    return out
 
 
 def public_profile(uid):

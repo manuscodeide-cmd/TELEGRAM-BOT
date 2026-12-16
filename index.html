@@ -626,6 +626,22 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .pf-stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pf-stat span{font-size:11px;color:var(--muted)}
 @media(max-width:380px){.pf-stats{grid-template-columns:repeat(2,1fr)}}
+.pf-menu{padding-top:6px;padding-bottom:6px}
+.pf-link{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;color:var(--text);font:inherit;cursor:pointer}
+.pf-link:first-of-type{border-top:0}
+.pf-link .pf-ic{width:34px;height:34px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--accent);flex:none}
+.pf-link .pf-ic svg{width:17px;height:17px}
+.pf-link .pf-lt{flex:1;min-width:0}
+.pf-link .pf-lt b{display:block;font-size:14px;font-weight:650}
+.pf-link .pf-lt small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.pf-link>svg{width:16px;height:16px;color:var(--muted);flex:none}
+.ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ach{border:1px solid var(--line);border-radius:var(--radius);padding:10px 12px;background:var(--surface)}
+.ach .ach-t{display:flex;align-items:center;gap:7px;font-weight:650;font-size:13px}
+.ach .ach-t svg{width:15px;height:15px;color:var(--muted);flex:none}
+.ach.got .ach-t svg{color:var(--accent)}
+.ach small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px;line-height:1.35}
+.ach:not(.got){opacity:.55}
 /* онбординг */
 .setup-note{font-size:13px;color:var(--muted);margin:0 0 4px}
 .field-err{color:var(--danger);font-size:12px;margin-top:5px;display:none}
@@ -1206,7 +1222,7 @@ function openProfile(uid){
   if(tg&&tg.BackButton){tg.BackButton.show()}
   api('/api/users/'+uid).then(p=>{
     const st=p.stats||{};
-    const ach=(p.achievements||[]).map(a=>h('span',{class:'badge'},a.title));
+    const ach=(p.achievements||[]).filter(a=>a.got).map(a=>h('span',{class:'badge'},a.title));
     const gpRows=gpCard([
       gpRow('Игровой ник',p.game_nick),
       gpRow('Игровой номер',p.game_id?fmtGameId(p.game_id):''),
@@ -1653,8 +1669,9 @@ function profileCard(){
   const pfs=(v,t)=>h('div',{class:'pf-stat'},h('b',{},v),h('span',{},t));
   return h('div',{class:'pf'},
     h('div',{class:'pf-top'},avatarEl(p,'avatar pf-av'),
-      h('div',{class:'pf-id'},h('b',{},p.name||'Игрок',' ',roleBadge(S.me.role),privBadge(p),verifiedBadge(p)),h('small',{},uname||'Игрок на доске')),
+      h('div',{class:'pf-id'},h('b',{},p.name||'Игрок',' ',roleBadge(S.me.role),privBadge(p),verifiedBadge(p)),h('small',{},'ID '+S.me.id+(uname?' · '+uname:' · без @username'))),
       h('button',{class:'btn sm sec pf-edit',onclick:editProfile},'Изменить')),
+    p.bio?h('p',{class:'desc',style:'margin:0'},p.bio):null,
     h('div',{class:'pf-chips'},
       p.game_nick?pfc('user',p.game_nick,'ник в игре'):null,
       p.game_id?pfc('hash',fmtGameId(p.game_id),'номер в игре'):null,
@@ -1690,9 +1707,6 @@ function editProfile(){
   const gId=h('input',{type:'text',maxlength:8,value:p.game_id?p.game_id.replace(/\D/g,''): '',placeholder:'222-223 или 222-2223',inputmode:'numeric'});
   const gIdErr=h('div',{class:'field-err'},'6–7 цифр, например 222-223 или 222-2223');
   gId.oninput=()=>{gId.value=gId.value.replace(/[^\d\-]/g,'').replace(/(\d{3})-(\d{4})[^\d]/,'$1-$2');if(gId.value.replace(/\D/g,'').length>7)gId.value=gId.value.slice(0,-1);gIdErr.classList.remove('show');gId.classList.remove('invalid')};
-  const uname=p.username?'@'+p.username:'';
-  const tgRow=h('div',{class:'gp-row',style:'border-top:0'},h('div',{},h('small',{},'Telegram'),h('b',{},uname||(p.tg_link===false?'отключён':'не привязан'))),
-    uname||p.tg_link!==false?h('button',{class:'btn sm sec',type:'button',id:'tgTg'},p.tg_link===false?'Привязать':'Отвязать'):null);
   const save=h('button',{class:'btn',type:'button'},'Сохранить');
   save.onclick=async()=>{
     const gn=gNick.value.trim().replace(/ /g,'_');
@@ -1701,16 +1715,74 @@ function editProfile(){
     if(gid&&!GAME_ID_OK.test(gid)){gIdErr.classList.add('show');gId.classList.add('invalid');gId.focus();return toast('Игровой номер: 6–7 цифр')}
     save.disabled=true;
     try{const r=await post('/api/profile',{name:name.value,bio:bio.value,game_nick:gn,game_id:gid});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Профиль сохранён');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
-  const tgBtn=tgRow.querySelector('#tgTg');
-  if(tgBtn)tgBtn.onclick=async()=>{tgBtn.disabled=true;try{const r=await post('/api/profile',{tg_link:p.tg_link===false});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});p.tg_link=S.me.profile.tg_link;s.close();editProfile();toast(S.me.profile.tg_link?'Telegram привязан':'Telegram отвязан')}catch(e){toast(e.message);tgBtn.disabled=false}};
   s.body.append(h('label',{},'Фото профиля'),h('div',{style:'display:flex;align-items:center;gap:14px;margin-bottom:14px'},avPrev,h('div',{class:'tools',style:'margin:0'},upAv),file),
     h('label',{},'Имя'),name,h('label',{},'О себе'),bio,
     h('div',{class:'card',style:'margin-top:16px;padding:4px 14px 12px'},
       h('h3',{},'Игровой профиль'),
       h('label',{},'Игровой ник ',h('em',{},'Name_Username, необязательно')),gNick,gNickErr,
-      h('label',{},'Игровой номер / SIM-код ',h('em',{},'6–7 цифр, необязательно')),gId,gIdErr,
-      tgRow),
+      h('label',{},'Игровой номер / SIM-код ',h('em',{},'6–7 цифр, необязательно')),gId,gIdErr),
     h('div',{style:'margin-top:16px'},save));
+}
+/* ---------- разделы профиля ---------- */
+function profileMenu(){
+  const p=S.me.profile||{};const all=p.achievements||[];const got=all.filter(a=>a.got).length;
+  const row=(ic,title,sub,fn)=>h('button',{class:'pf-link',type:'button',onclick:()=>{haptic();fn()}},
+    h('span',{class:'pf-ic'},svg(ic)),
+    h('span',{class:'pf-lt'},h('b',{},title),sub?h('small',{},sub):null),
+    svg('next'));
+  const st=p.stats||{};
+  return h('section',{class:'profile-box pf-menu','aria-label':'Разделы профиля'},
+    row('trophy','Достижения',got+' из '+all.length+' открыто',achSheet),
+    row('flame','Активность',st.ads_total?st.ads_total+' '+plural(st.ads_total,['объявление','объявления','объявлений'])+' · '+st.ads_sold+' продано':'пока нет объявлений',activitySheet),
+    row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Telegram включён',notifSheet),
+    row('check','Статусы',p.verified?'«Помощь проекту»':'роль и верификация',statusSheet),
+    row('theme','Оформление','тема интерфейса',themeSheet),
+    row('help','Нашли баг?','написать в поддержку',bugSheet));
+}
+function achSheet(){
+  const p=S.me.profile||{};const all=p.achievements||[];const got=all.filter(a=>a.got).length;
+  const s=sheetShell('Достижения');s.body.classList.add('f');
+  s.body.append(h('p',{class:'hint',style:'margin:0 0 12px'},got+' из '+all.length+' открыто — считаются автоматически по активности на доске.'),
+    h('div',{class:'ach-grid'},all.map(a=>h('div',{class:'ach'+(a.got?' got':'')},
+      h('div',{class:'ach-t'},svg('trophy'),a.title),h('small',{},a.desc)))));
+}
+function activitySheet(){
+  const p=S.me.profile||{};const st=p.stats||{};
+  const s=sheetShell('Активность');s.body.classList.add('f');
+  s.body.append(gpCard([
+    gpRow('Объявлений подано',st.ads_total||0),
+    gpRow('Активных сейчас',st.ads_active||0),
+    gpRow('Продано',st.ads_sold||0),
+    gpRow('На проверке',st.ads_pending||0),
+    gpRow('Отзывов получено',st.reviews||0),
+    gpRow('Рейтинг',p.rating!=null?fmtR(p.rating)+' / 5':'пока нет'),
+    gpRow('Отзывов оставлено',st.reviews_given||0),
+    gpRow('Контактов открыто',st.unlocks||0),
+    gpRow('В избранном',st.favs||0),
+    gpRow('Слёз получено',st.tears||0)]));
+}
+function notifSheet(){
+  const p=S.me.profile||{};
+  const s=sheetShell('Уведомления');s.body.classList.add('f');
+  const sw=h('button',{class:'btn sm sec',type:'button'},p.tg_link===false?'Включить':'Отключить');
+  sw.onclick=async()=>{sw.disabled=true;
+    try{const r=await post('/api/profile',{tg_link:p.tg_link===false});
+      S.me.profile=Object.assign(S.me.profile||{},r.profile||{});
+      toast(S.me.profile.tg_link?'Уведомления включены':'Уведомления отключены');s.close();load()}
+    catch(e){toast(e.message);sw.disabled=false}};
+  s.body.append(h('div',{class:'card',style:'padding:4px 14px 12px'},
+    h('div',{class:'gp-row',style:'border-top:0'},h('div',{},h('small',{},'Telegram'),h('b',{},p.tg_link===false?'отключены':'включены')),sw),
+    h('div',{class:'hint',style:'padding:0'},'Пуши в Telegram о твоих лотах и событиях. Отвязка также прячет отметку Telegram в профиле.')));
+}
+function statusSheet(){
+  const p=S.me.profile||{};
+  const s=sheetShell('Статусы');s.body.classList.add('f');
+  s.body.append(gpCard([
+    gpRow('Роль на доске',(ROLE_LABEL[S.me.role]||'Игрок')+' · id '+S.me.id),
+    gpRow('Привилегия',p.privilege&&PRIV_LABEL[p.privilege]?PRIV_LABEL[p.privilege]:'нет'),
+    gpRow('Верификация',p.verified?'Помощь проекту':'не подтверждён'),
+    gpRow('Регистрация',p.member_since?new Date(p.member_since*1000).toLocaleDateString('ru'):'—')]),
+    h('p',{class:'hint',style:'margin:12px 0 0'},'Статусы выдаёт только владелец проекта — из приложения их изменить нельзя.'));
 }
 /* ---------- первичное заполнение игрового профиля ---------- */
 function setupProfile(){
@@ -1812,10 +1884,9 @@ const brandBtn=(label)=>h('button',{class:'home-link',onclick:goHome,'aria-label
 function mineView(){
   const p=S.me.profile||{};
   headEl=h('div',{class:'head'},h('div',{class:'brand'},
-    h('button',{class:'home-link',onclick:()=>editProfile(),'aria-label':'Мой профиль'},h('div',{class:'logo'},avatarEl(p,'avatar'),h('b',{},p.name||'Профиль'))),
-    h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help')))));
+    h('button',{class:'home-link',onclick:()=>editProfile(),'aria-label':'Мой профиль'},h('div',{class:'logo'},avatarEl(p,'avatar'),h('b',{},p.name||'Профиль')))));
   root.replaceChildren(headEl);
-  root.append(h('div',{class:'profile-box'},profileCard()));
+  root.append(h('div',{class:'profile-box'},profileCard()),profileMenu());
   if(PRIV_LABEL[p.privilege])root.append(streamCard());
   if(!S.me.mine.length){root.append(h('div',{class:'empty'},h('b',{},'Пока пусто'),'Нажми «+» внизу.'));return}
   const mineItem=a=>{
