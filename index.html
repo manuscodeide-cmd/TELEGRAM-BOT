@@ -643,6 +643,19 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .ach.got .ach-t svg{color:var(--accent)}
 .ach small{display:block;color:var(--muted);font-size:11.5px;margin-top:3px;line-height:1.35}
 .ach:not(.got){opacity:.55}
+.sim-row{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding-bottom:4px}
+.sim-row::-webkit-scrollbar{display:none}
+.sim{flex:0 0 150px;appearance:none;-webkit-appearance:none;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:0;text-align:left;color:var(--text);font:inherit;cursor:pointer;overflow:hidden}
+.sim:active{transform:scale(.98)}
+.sim-p{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden}
+.sim-p img{width:100%;height:100%;object-fit:cover;display:block}
+.sim .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.sim-b{padding:8px 10px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.sim-b b{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.sim-b span{font-size:11.5px;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.to-top{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:5;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--accent);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.14);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}
+.to-top.on{opacity:1;pointer-events:auto;transform:none}
+.to-top svg{width:20px;height:20px}
 /* онбординг */
 .setup-note{font-size:13px;color:var(--muted);margin:0 0 4px}
 .field-err{color:var(--danger);font-size:12px;margin-top:5px;display:none}
@@ -762,6 +775,7 @@ Object.assign(ICON,{
   flame:'<path d="M12 3c1 3-1.5 4.5-1.5 7a1.6 1.6 0 0 0 3.2 0c0-1 .5-1.8 1.3-2.6.9 1.3 1.5 2.4 1.5 3.6a5.2 5.2 0 0 1-10.5 0c0-4.5 3-6 4.5-8z"/>',
   snow:'<path d="M12 3v18M4.4 7.6l15.2 8.8M19.6 7.6 4.4 16.4"/><path d="M12 3l-1.8 1.8M12 3l1.8 1.8M12 21l-1.8-1.8M12 21l1.8-1.8"/>',
   gift:'<rect x="4" y="10" width="16" height="10" rx="1.2"/><path d="M12 10v10M4 14h16"/><path d="M12 10c-2-.8-3.5-.3-3.5 1.2 0 1.5 2 1.8 3.5-1.2z"/><path d="M12 10c2-.8 3.5-.3 3.5 1.2 0 1.5-2 1.8-3.5-1.2z"/><circle cx="12" cy="9.6" r="1.1"/>',
+  up:'<path d="M6 15l6-6 6 6"/>',
   bell:'<path d="M12 3a6 6 0 0 0-6 6v4l-1.5 3h15L18 13V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/>',
   video:'<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3"/>'
 });
@@ -1364,6 +1378,11 @@ function openAd(a,fromMine){
       promoBtn,
       fromMine?null:sellerBox,
       revBox,
+      (()=>{const sim=S.ads.filter(x=>x.id!==a.id&&x.status==='active'&&x.category===a.category).slice(0,6);
+        return sim.length?h('div',{style:'margin-top:18px'},h('h3',{style:'margin:0 0 10px;font-size:15px'},'Похожие объявления'),
+          h('div',{class:'sim-row'},sim.map(x=>h('button',{class:'sim',type:'button',onclick:()=>{close();openAd(x)}},
+            h('div',{class:'sim-p'},x.thumbs&&x.thumbs[0]?lazyImg(x.thumbs[0],'',x.photos&&x.photos[0]):h('div',{class:'none'},svg(catIcon(x.category)))),
+            h('div',{class:'sim-b'},h('b',{},x.price),h('span',{},x.title||'')))))):null})(),
       fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться')));
   if(!fromMine&&['active','sold'].includes(a.status))sh.append(h('div',{class:'dock'},likeBtn,reveal));
   else if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn));
@@ -2198,11 +2217,14 @@ function render(){
   mountBell();
 }
 let lastY=0,scrollRaf=0;
+const toTop=h('button',{class:'to-top','aria-label':'Наверх',onclick:()=>scrollTo({top:0,behavior:'smooth'})},svg('up'));
+document.body.append(toTop);
 addEventListener('scroll',()=>{
   if(scrollRaf)return;
   scrollRaf=requestAnimationFrame(()=>{
     scrollRaf=0;
     const y=scrollY;
+    toTop.classList.toggle('on',y>700&&(S.tab==='feed'||S.tab==='favs'));
     if(headEl)headEl.classList.toggle('stuck',y>4);
     if(headEl&&(S.tab==='feed'||S.tab==='favs')){
       /* гистерезис пошире: на коротких лентах overscroll-«резинка» дёргает scrollY
