@@ -436,7 +436,7 @@ body{overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* ===== v3: спокойная доска объявлений ===== */
-.catsbar{position:sticky;z-index:4;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:0 12px;transition:top .3s cubic-bezier(.32,.72,.35,1),border-color .2s}
+.catsbar{position:sticky;z-index:4;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:0 12px;transition:border-color .2s}
 .catsbar:empty{display:none}
 :root{--bg:#f4f4f6;--surface:#ffffff;--line:#e4e4e9;--text:#101014;--muted:#82828a;--soft:#ebebef;--accent:#3390ec;--accent-ink:#ffffff;--vip:#ffc53d;--danger:#d64545;--radius:12px;--radius-sm:10px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--lg1:#4f8bff;--lg2:#1b3fb8;--lgdot:#ffc53d;--lgink:#1b3fb8}
 :root[data-theme=dark]{--bg:#0e1621;--surface:#17212b;--line:#1e2c3a;--text:#eef2f6;--muted:#7f91a4;--soft:#1c2836;--accent:#5288c1;--accent-ink:#ffffff;--danger:#e0654f;--lg1:#7aa8ff;--lg2:#3b62d6;--lgdot:#ffd166;--lgink:#2f4fae}
@@ -444,7 +444,7 @@ body{overflow-x:hidden}
 :root[data-theme=beta]{--bg:#f4f0e6;--surface:#fffdf6;--line:#e4dcc8;--text:#211d14;--muted:#8a7f66;--soft:#ece5d2;--accent:#2f6f5e;--accent-ink:#ffffff;--vip:#d98e32;--danger:#c2452d;--lg1:#45a185;--lg2:#1e4d3f;--lgdot:#dfa054;--lgink:#1d4a3c}
 ::selection{background:color-mix(in srgb,var(--accent) 18%,transparent)}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.head{background:var(--surface);color:var(--text);border-radius:0;border-bottom:1px solid var(--line);padding:12px 12px 0;transition:transform .3s cubic-bezier(.32,.72,.35,1),margin-top .3s cubic-bezier(.32,.72,.35,1);will-change:transform}
+.head{background:var(--surface);color:var(--text);border-radius:0;border-bottom:1px solid var(--line);padding:12px 12px 0;transition:transform .3s cubic-bezier(.32,.72,.35,1);will-change:transform}
 .head.hide{transform:translateY(-112%)}
 .head.stuck{box-shadow:none}
 .head .brand>span,.head .brand .srv{background:none;color:var(--muted);padding:0}
@@ -888,6 +888,7 @@ function shell(){
     catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
     listEl=h('div');
     root.append(headEl,...(catsBarEl?[catsBarEl]:[]),h('div',{class:'bar'},count,sel),listEl);
+    measureHead();
   }
   nav();
   drawChips();
@@ -895,7 +896,7 @@ function shell(){
 /* Категории берём и из объявлений: свои категории появляются в фильтре автоматически */
 function drawChips(){
   if(!chipsEl)return;
-  const syncHead=()=>{if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headEl.offsetHeight)+'px';layoutCats()};
+  const syncHead=()=>{if(headEl&&headEl.classList.contains('hide'))measureHead();else layoutCats()};
   const cats=[...new Set([...CATS.map(c=>c.v),...S.ads.map(a=>a.category).filter(c=>c&&!S.hidden.has(c)&&!/аккаунт|account/i.test(c))])];
   chipsEl.replaceChildren(...[{v:'',l:'Все'},...cats.map(v=>({v,l:catLabel(v)}))].map(c=>
     h('button',{class:'chip'+(S.cat===c.v?' on':''),onclick:()=>{
@@ -922,10 +923,17 @@ function nav(){
 }
 function go(t){S.tab=t;S.shown=20;load()}
 
-/* прилипание панели категорий: под видимой шапкой — на её высоту, под уехавшей — к верху */
+/* прилипание панели категорий: под видимой шапкой — на её высоту, под уехавшей — к верху.
+   Высоту шапки меряем только при смене раскладки, не на каждый скролл — иначе reflow лагает. */
+let headH=0;
+function measureHead(){
+  headH=headEl?headEl.offsetHeight:0;
+  if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headH)+'px';
+  layoutCats();
+}
 function layoutCats(){
   if(!catsBarEl)return;
-  catsBarEl.style.top=(headEl&&headEl.classList.contains('hide'))?'0px':(headEl?headEl.offsetHeight:0)+'px';
+  catsBarEl.style.top=(headEl&&headEl.classList.contains('hide'))?'0px':headH+'px';
 }
 function drawList(){
   if(!listEl)return;
@@ -1924,20 +1932,23 @@ function render(){
   else if(S.tab==='top'){shell();topView()}
   else{shell();drawList()}
 }
-let lastY=0;
+let lastY=0,scrollRaf=0;
 addEventListener('scroll',()=>{
-  const y=scrollY;
-  if(headEl)headEl.classList.toggle('stuck',y>4);
-  if(headEl&&(S.tab==='feed'||S.tab==='favs')){
-    const hh=headEl.offsetHeight;
-    const hide=y>hh+24&&y>lastY+4, show=y<lastY-4||y<=hh+24;
-    if(hide&&!headEl.classList.contains('hide')){headEl.style.marginTop=(-hh)+'px';headEl.classList.add('hide')}
-    else if(show&&headEl.classList.contains('hide')){headEl.classList.remove('hide');headEl.style.marginTop='0px'}
-  }
-  layoutCats();
-  lastY=y;
+  if(scrollRaf)return;
+  scrollRaf=requestAnimationFrame(()=>{
+    scrollRaf=0;
+    const y=scrollY;
+    if(headEl)headEl.classList.toggle('stuck',y>4);
+    if(headEl&&(S.tab==='feed'||S.tab==='favs')){
+      const hide=y>headH+24&&y>lastY+4, show=y<lastY-4||y<=headH+24;
+      if(hide&&!headEl.classList.contains('hide')){headEl.style.marginTop=(-headH)+'px';headEl.classList.add('hide')}
+      else if(show&&headEl.classList.contains('hide')){headEl.classList.remove('hide');headEl.style.marginTop='0px'}
+    }
+    layoutCats();
+    lastY=y;
+  });
 },{passive:true});
-addEventListener('resize',()=>{if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headEl.offsetHeight)+'px';layoutCats()});
+addEventListener('resize',()=>{measureHead()});
 S.loaded=false;shell();drawList();load();
 </script>
 <script>
