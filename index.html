@@ -612,6 +612,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .pf-id{flex:1;min-width:0}
 .pf-id b{display:block;font-size:18px;font-weight:750;overflow-wrap:anywhere}
 .pf-id small{color:var(--muted);font-size:12.5px}
+.pf-role{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin-top:3px}
+.pf-role:empty{display:none}
 .pf-edit{flex:none}
 .pf-chips{display:flex;flex-wrap:wrap;gap:6px}
 .pf-chip{display:inline-flex;align-items:center;gap:6px;background:var(--soft);border:1px solid var(--line);border-radius:999px;padding:6px 11px;font-size:12.5px;color:var(--text);max-width:100%}
@@ -1716,7 +1718,8 @@ function profileCard(){
   return h('div',{class:'pf'},
     h('div',{class:'pf-top'},avatarEl(p,'avatar pf-av'),
       h('div',{class:'pf-id'},
-        h('b',{},p.name||'Игрок',' ',roleBadge(S.me.role),privBadge(p),verifiedBadge(p)),
+        h('b',{},p.name||'Игрок',' ',verifiedBadge(p)),
+        h('small',{class:'pf-role'},roleBadge(S.me.role),privBadge(p)),
         h('small',{},'ID '+S.me.id+(uname?' · '+uname:' · без @username')),
         p.bio?h('span',{class:'pf-bio'},p.bio):null),
       h('button',{class:'btn sm sec pf-edit',onclick:editProfile},'Изменить')),
