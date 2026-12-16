@@ -1595,6 +1595,23 @@ def cleanup_old_sold(days: int = 15) -> int:
             q(f"DELETE FROM {t} WHERE ad_id=?", (r["id"],))
         q("DELETE FROM ads WHERE id=?", (r["id"],))
         n += 1
+    # у удалённых объявлений старше срока чистим файлы фото — строки остаются в архиве
+    removed = q("""SELECT id, photos FROM ads WHERE status='removed'
+                   AND COALESCE(moderated_at, created_at) < ?""", (cutoff,), "all")
+    for r in removed:
+        try:
+            for p in json.loads(r["photos"] or "[]"):
+                name = str(p).split("/")[-1]
+                if not name:
+                    continue
+                stem = name[:-4] if name.endswith(".jpg") else name
+                for f in (stem + ".jpg", stem + "_t.jpg", stem + "_t.jpg.px"):
+                    try:
+                        os.remove(os.path.join(UPLOADS_DIR, f))
+                    except OSError:
+                        pass
+        except Exception:
+            logging.warning("Не удалось удалить фото объявления #%s", r["id"])
     if n:
         logging.info("Очистка: удалено проданных объявлений старше %d дн.: %d", days, n)
     return n

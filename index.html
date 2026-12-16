@@ -65,7 +65,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;position:relative;display:flex;flex-direction:column;cursor:pointer;transition:transform .12s ease,box-shadow .15s ease}
 .tile:active{transform:scale(.985)}
 .pic{position:relative;aspect-ratio:4/3;background:var(--soft);overflow:hidden}
-.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .2s}
 .pic img.in{opacity:1}
 .pic .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .pic .n{position:absolute;left:8px;bottom:8px;background:var(--surface);border:1px solid var(--line);font-size:11px;border-radius:6px;padding:1px 6px;z-index:2}
@@ -110,7 +110,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .car{overflow:hidden;background:var(--soft);aspect-ratio:4/3;max-height:60vh;touch-action:pan-y}
 .car-t{display:flex;height:100%;will-change:transform}
 .car .s{flex:0 0 100%;width:100%;height:100%;position:relative}
-.car img{width:100%;height:100%;object-fit:cover;display:block}
+.car img{width:100%;height:100%;object-fit:contain;display:block}
 .dots{display:flex;justify-content:center;gap:5px;margin-top:8px}
 .dots i{width:6px;height:6px;background:var(--line)}
 .dots i.on{background:var(--text)}
@@ -214,10 +214,10 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 
 /* просмотр фото — модальное окно, не на весь экран */
 .view{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(0,0,0,.55)}
-.view .strip{flex:none;width:100%;height:100%;overflow:hidden;background:#000;touch-action:none}
+.view .strip{flex:none;width:100%;height:100%;overflow:hidden;background:transparent;touch-action:none;transition:width .2s,height .2s}
 .view .strip-t{display:flex;height:100%;will-change:transform}
 .view .strip-t>div{flex:0 0 100%;width:100%;height:100%;overflow:hidden}
-.view .strip img{width:100%;height:100%;object-fit:cover;display:block}
+.view .strip img{width:100%;height:100%;object-fit:contain;display:block}
 .view .cl{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:10px;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px);z-index:1}
 .view .ct{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:20px;z-index:1}
 
@@ -680,15 +680,17 @@ function openTg(u){const l='https://t.me/'+u.replace(/^@/,'');tg&&tg.openTelegra
 const ask=(m,cb)=>tg&&tg.showConfirm?tg.showConfirm(m,ok=>ok&&cb()):confirm(m)&&cb();
 
 /* ---------- фото: сначала миниатюра, потом оригинал ---------- */
-function lazyImg(src,alt='',fallback=''){
+function lazyImg(src,alt='',fallback='',onload){
   const i=h('img',{alt,decoding:'async',loading:'lazy'});
-  i.onload=()=>i.classList.add('in');
+  i.onload=()=>{i.classList.add('in');if(onload)onload(i)};
   i.onerror=()=>{if(fallback&&i.src!==location.origin+fallback){i.src=fallback;return}i.replaceWith(h('div',{class:'none'},svg('img')))};
   i.src=src;return i
 }
-function progressive(thumb,full){
+function progressive(thumb,full,onload){
   const i=h('img',{alt:'',decoding:'async'});
   let tried=false;
+  const loaded=()=>{if(onload)onload(i)};
+  i.addEventListener('load',loaded);
   i.onerror=()=>{
     if(!tried&&full&&i.src!==location.origin+full){tried=true;i.src=full;return}
     i.replaceWith(h('div',{class:'none'},svg('img')))
@@ -752,13 +754,14 @@ function filtered(){
 function tile(a){
   const like=h('button',{class:'like'+(isFav(a.id)?' on':''),'data-fav':a.id,'aria-label':'В избранное',onclick:e=>{e.stopPropagation();toggleFav(a,like)}},svg('heart'));
   const photos=a.photos||[];
-  let picInner,picCount=null,swiped=false;
+  let picInner,picCount=null,swiped=false,curIdx=0;
+  const ratios=[];
   if(photos.length){
     const strip=h('div',{class:'ps'}),track=h('div',{class:'ps-t'});
-    photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p));track.append(w)});
+    photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p,el=>{const r=el.naturalWidth/el.naturalHeight;if(r>0&&isFinite(r)){ratios[i]=r;if(i===curIdx)pic.style.aspectRatio=(r>=0.4&&r<=2.5)?r:''}}));track.append(w)});
     strip.append(track);
     strip.addEventListener('pointerdown',()=>{swiped=false});
-    dragStrip(strip,track,photos.length,i=>{if(picCount)picCount.textContent=(i+1)+'/'+photos.length},m=>{if(m)swiped=true});
+    dragStrip(strip,track,photos.length,i=>{curIdx=i;if(picCount)picCount.textContent=(i+1)+'/'+photos.length;if(ratios[i])pic.style.aspectRatio=(ratios[i]>=0.4&&ratios[i]<=2.5)?ratios[i]:''},m=>{if(m)swiped=true});
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
   }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
@@ -1037,11 +1040,13 @@ function openAd(a,fromMine){
   const likeCount=h('span',{},a.likes);
   let carMoved=false;
   const car=h('div',{class:'car'}),carTrack=h('div',{class:'car-t'});
-  carTrack.append(...a.photos.map((p,i)=>h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}},progressive(a.thumbs[i]||a.photos[i],p))));
+  const carDims=[];
+  const carFit=j=>{const d=carDims[j];if(d&&d[0]&&d[1])car.style.aspectRatio=(d[0]/d[1]>=0.4&&d[0]/d[1]<=2.5)?d[0]/d[1]:''};
+  carTrack.append(...a.photos.map((p,i)=>{const s=h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}});const im=progressive(a.thumbs[i]||a.photos[i],p,el=>{carDims[i]=[el.naturalWidth,el.naturalHeight];if(i===0)carFit(0)});s.append(im);return s}));
   car.append(carTrack);
   const dots=h('div',{class:'dots'},a.photos.map((_,i)=>h('i',{class:i?'':'on'})));
   car.addEventListener('pointerdown',()=>{carMoved=false});
-  dragStrip(car,carTrack,Math.max(1,a.photos.length),i=>{[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i))},m=>{if(m)carMoved=true});
+  dragStrip(car,carTrack,Math.max(1,a.photos.length),i=>{[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i));carFit(i)},m=>{if(m)carMoved=true});
   const box=h('div');
   const sellerBox=h('div',{class:'card',style:'padding:12px'},h('div',{class:'hint'},'Загрузка продавца...'));
   const revBox=h('div',{class:'card'},h('h3',{},'Отзывы'),h('div',{class:'hint'},'Загрузка...'));
@@ -1108,13 +1113,21 @@ function viewer(photos,i){
   const v=h('div',{class:'view'},h('div',{onclick:()=>v.remove(),style:'position:absolute;inset:0'}));
   const ct=h('div',{class:'ct'},(i+1)+' / '+photos.length);
   const strip=h('div',{class:'strip'}),track=h('div',{class:'strip-t'});
-  track.append(...photos.map(p=>h('div',{onclick:e=>e.stopPropagation()},h('img',{src:p,alt:''}))));
+  const dims=[];
+  const fit=()=>{
+    const d=dims[cur]||dims[i];if(!d)return;
+    const vw=innerWidth*.92,vh=innerHeight*.82,s=Math.min(vw/d[0],vh/d[1]);
+    strip.style.width=Math.round(d[0]*s)+'px';strip.style.height=Math.round(d[1]*s)+'px';
+  };
+  let cur=i;
+  track.append(...photos.map((p,pi)=>{const d=h('div',{onclick:e=>e.stopPropagation()});const im=h('img',{src:p,alt:''});im.onload=()=>{dims[pi]=[im.naturalWidth,im.naturalHeight];if(pi===cur)fit()};d.append(im);return d}));
   strip.append(track);
   const cl=h('button',{class:'cl',onclick:()=>v.remove(),'aria-label':'Закрыть'},svg('x'));
   v.append(strip,ct,cl);document.body.append(v);
   const dots=photos.length>1?h('div',{style:'position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:1'},...photos.map((_,j)=>h('i',{style:'width:6px;height:6px;border-radius:50%;background:'+(j===i?'#fff':'rgba(255,255,255,.4)')+';display:block'}))):null;
   if(dots)v.append(dots);
-  dragStrip(strip,track,photos.length,j=>{ct.textContent=(j+1)+' / '+photos.length;if(dots)[...dots.children].forEach((d,k)=>{d.style.background=k===j?'#fff':'rgba(255,255,255,.4)'})},null,i);
+  dragStrip(strip,track,photos.length,j=>{cur=j;ct.textContent=(j+1)+' / '+photos.length;fit();if(dots)[...dots.children].forEach((d,k)=>{d.style.background=k===j?'#fff':'rgba(255,255,255,.4)'})},null,i);
+  fit();
 }
 
 /* ---------- форма ---------- */

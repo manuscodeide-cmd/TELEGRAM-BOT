@@ -42,7 +42,7 @@ def make_thumb(src, dst):
     from PIL import Image, ImageOps
     with Image.open(src) as im:
         im = ImageOps.exif_transpose(im).convert("RGB")
-        im.thumbnail((THUMB_PX, THUMB_PX))
+        im.thumbnail((THUMB_PX, THUMB_PX), Image.LANCZOS)
         # уникальный tmp: миниатюру могут запросить одновременно несколько человек
         tmp = dst + "." + uuid.uuid4().hex + ".tmp"
         try:
@@ -67,7 +67,7 @@ def save_photo(blob, dst):
         Image.MAX_IMAGE_PIXELS = 30_000_000
         with Image.open(io.BytesIO(blob)) as im:
             im = ImageOps.exif_transpose(im).convert("RGB")
-            im.thumbnail((MAX_SIDE, MAX_SIDE))
+            im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
             tmp = dst + "." + uuid.uuid4().hex + ".tmp"
             try:
                 im.save(tmp, "JPEG", quality=92, optimize=True, progressive=True)
