@@ -314,6 +314,15 @@ def uhash(username: str) -> str:
     return hmac.new(KEY, username.lower().lstrip("@").encode(), hashlib.sha256).hexdigest()
 
 
+JUNK_TXT = ("null", "none", "undefined")
+
+
+def pubtxt(s) -> str:
+    """Публичное текстовое поле: отсекает мусор вида 'null'/'none' из старых записей."""
+    s = (s or "").strip()
+    return "" if s.lower() in JUNK_TXT else s
+
+
 def sync_game_hashes():
     """Хэши игрового ника и номера для проверки уникальности.
     Значения в users зашифрованы, поэтому сравнивать их в SQL нельзя —
@@ -1103,24 +1112,19 @@ def public_profile(uid):
         return None
     stats = profile_stats(uid)
     xp = int(u.get("xp") or 0)
-    _junk = ("null", "none", "undefined")
-    name = (u.get("display_name") or "").strip()
-    bio = dec(u.get("bio")) if u.get("bio") else ""
-    avatar = (u.get("avatar_url") or "").strip()
-    if name.lower() in _junk:
-        name = ""
-    if bio.lower() in _junk:
-        bio = ""
-    if avatar.lower() in _junk:
-        avatar = ""
+    name = pubtxt(u.get("display_name"))
+    bio = pubtxt(dec(u.get("bio")) if u.get("bio") else "")
+    avatar = pubtxt(u.get("avatar_url"))
+    gnick = pubtxt(dec(u.get("game_nick")))
+    gid = pubtxt(dec(u.get("game_id")))
     return {
         "id": uid,
         "name": name or f"Игрок {uid}",
         "bio": bio,
         "avatar": avatar,
         # dec() при неудаче возвращает '' — сырой мусор из базы («null», шифротекст) не показываем
-        "game_nick": dec(u.get("game_nick")) or "",
-        "game_id": dec(u.get("game_id")) or "",
+        "game_nick": gnick,
+        "game_id": gid,
         "tg_link": u.get("tg_link") != 0,
         "xp": xp,
         "level": level_info(xp),
@@ -1256,7 +1260,7 @@ def ad_text(ad, private=False):
     tag = "#" + re.sub(r"\s+", "", ad["category"].split(" ", 1)[-1]) + " #Radmir14"
     rating, reviews_n = seller_rating(ad.get("user_id"))
     su = q("SELECT display_name, privilege, game_nick FROM users WHERE user_id=?", (ad.get("user_id"),), "one") or {}
-    seller = dec(su.get("game_nick")) or su.get("display_name") or ad.get("username") or f"Игрок {ad.get('user_id')}"
+    seller = pubtxt(dec(su.get("game_nick"))) or pubtxt(su.get("display_name")) or ad.get("username") or f"Игрок {ad.get('user_id')}"
     priv = PRIVILEGES.get(su.get("privilege") or "", "")
     seller_line = (f"{'Покупает' if ad.get('kind') == 'buy' else 'Продаёт'}: {esc(seller)}"
                    + (f" · {priv}" if priv else "") + "\n")
@@ -1605,7 +1609,7 @@ async def notify_seller_followers(bot, ad):
     seller = q("SELECT display_name, game_nick, tg_link FROM users WHERE user_id=?", (ad["user_id"],), "one")
     if not seller or seller.get("tg_link") == 0:
         return
-    who = dec(seller.get("game_nick")) or seller.get("display_name") or f"Игрок {ad['user_id']}"
+    who = pubtxt(dec(seller.get("game_nick"))) or pubtxt(seller.get("display_name")) or f"Игрок {ad['user_id']}"
     rows = q("""SELECT fs.user_id FROM fav_sellers fs JOIN users u ON u.user_id=fs.user_id
                 WHERE fs.seller_id=? AND fs.user_id<>? AND fs.notify=1 AND COALESCE(u.tg_link,1)=1 LIMIT 200""",
              (ad["user_id"], ad["user_id"]), "all")

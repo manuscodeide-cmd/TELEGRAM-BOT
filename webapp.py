@@ -20,6 +20,14 @@ MAX_SIDE = 2560
 CAR_DB_PATH = os.path.join(HERE, "car_db.js")
 BIZ_DB_PATH = os.path.join(HERE, "biz_db.js")
 
+JUNK_TXT = ("null", "none", "undefined")
+
+
+def pubtxt(s):
+    """Публичное текстовое поле: отсекает мусор вида 'null'/'none', попавший в базу."""
+    s = (s or "").strip()
+    return "" if s.lower() in JUNK_TXT else s
+
 
 def parse_price(text):
     """«5кк», «5 200 000 $», «1.5кк», «300к» -> число (для сортировки). Нет числа -> None."""
@@ -229,7 +237,7 @@ async def start(B, bot, port):
             "status": status, "expires_at": exp, "likes": ad.get("likes") or 0, "views": ad.get("views_n") or 0,
             "rating": ad.get("rating"), "reviews_n": ad.get("reviews_n") or 0,
             "nick": ad.get("nick") or "", "seller_id": ad["user_id"],
-            "seller_name": B.dec(ad.get("seller_gnick") or "") or ad.get("seller_name") or f"Игрок {ad['user_id']}",
+            "seller_name": pubtxt(B.dec(ad.get("seller_gnick") or "")) or pubtxt(ad.get("seller_name")) or f"Игрок {ad['user_id']}",
             "reject_reason": ad.get("reject_reason") or "",
             "tuning": ad.get("tuning") or "", "stage": ad.get("stage") or "", "wear": ad.get("wear") or "",
             "vehicle": ad.get("vehicle") or "",
@@ -360,6 +368,8 @@ async def start(B, bot, port):
                 B.q("UPDATE users SET display_name=?, name_custom=1 WHERE user_id=?", (name, uid))
             else:
                 B.q("UPDATE users SET name_custom=0 WHERE user_id=?", (uid,))
+        if bio is not None and bio.lower() in JUNK_TXT:
+            bio = ""
         if bio is not None:
             B.q("UPDATE users SET bio=? WHERE user_id=?", (B.enc(bio) if bio else "", uid))
         # Игровой профиль: ник Name_Username и номер/SIM-код 6–7 цифр. Пустое значение очищает поле.
@@ -372,6 +382,8 @@ async def start(B, bot, port):
         if "game_nick" in d:
             gn = B.clean(str(d.get("game_nick") or ""))[:33].strip()
             gn = gn.replace(" ", "_")
+            if gn.lower() in JUNK_TXT:
+                gn = ""   # «null»/«none» — не ник, а мусор из старых версий
             if gn and (not B.NICK_RE.match(gn) or any(ch.isdigit() for ch in gn)):
                 return err("Игровой ник: латиница и подчёркивание, например Name_Surname")
             if gn and B.has_junk(gn):
@@ -482,10 +494,11 @@ async def start(B, bot, port):
                             OR (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id)>0
                          ORDER BY sold DESC, rating DESC, reviews DESC, u.xp DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
+                gn = pubtxt(B.dec(r["game_nick"]))
                 items.append({"place": i, "id": r["user_id"],
-                              "name": B.dec(r["game_nick"]) or r["display_name"] or f"Игрок {r['user_id']}",
-                              "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) or "",
-                              "game_id": B.dec(r["game_id"]) or "",
+                              "name": gn or pubtxt(r["display_name"]) or f"Игрок {r['user_id']}",
+                              "avatar": r["avatar_url"] or "", "game_nick": gn,
+                              "game_id": pubtxt(B.dec(r["game_id"])) or "",
                               "sold": r["sold"] or 0, "rating": r["rating"], "reviews": r["reviews"] or 0,
                               "pos": r["pos"] or 0, "xp": r["xp"] or 0,
                               "level": B.level_info(r["xp"] or 0)["level"]})
@@ -497,10 +510,11 @@ async def start(B, bot, port):
                          FROM users u WHERE u.xp>0 OR u.level>1
                          ORDER BY u.xp DESC, sold DESC, u.last_seen DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
+                gn = pubtxt(B.dec(r["game_nick"]))
                 items.append({"place": i, "id": r["user_id"],
-                              "name": B.dec(r["game_nick"]) or r["display_name"] or f"Игрок {r['user_id']}",
-                              "avatar": r["avatar_url"] or "", "game_nick": B.dec(r["game_nick"]) or "",
-                              "game_id": B.dec(r["game_id"]) or "",
+                              "name": gn or pubtxt(r["display_name"]) or f"Игрок {r['user_id']}",
+                              "avatar": r["avatar_url"] or "", "game_nick": gn,
+                              "game_id": pubtxt(B.dec(r["game_id"])) or "",
                               "sold": r["sold"] or 0, "rating": r["rating"], "reviews": r["reviews"] or 0,
                               "xp": r["xp"] or 0, "level": B.level_info(r["xp"] or 0)["level"]})
         me_row = next((x for x in items if x["id"] == request["user"]["id"]), None)
@@ -529,9 +543,9 @@ async def start(B, bot, port):
             ad = B.get_ad(i)
             fan = B.q("SELECT display_name, game_nick, game_id FROM users WHERE user_id=?",
                       (uid,), "one") or {}
-            fname = (fan.get("display_name") or "").strip()
-            fnick = B.dec(fan.get("game_nick") or "")
-            fgid = B.dec(fan.get("game_id") or "")
+            fname = pubtxt(fan.get("display_name"))
+            fnick = pubtxt(B.dec(fan.get("game_nick") or ""))
+            fgid = pubtxt(B.dec(fan.get("game_id") or ""))
             # публично — только игровой ник; имя профиля — запасной вариант
             who = fnick or fname or f"Игрок {uid}"
             bits = [who]
@@ -1440,7 +1454,7 @@ async def start(B, bot, port):
             "items": [{"id": r["id"], "ad_id": r["ad_id"], "ad": B.dec(r["ad_title"] or ""),
                        "rating": r["rating"], "text": B.dec(r["text"]),
                        "tips": B.dec(r["tips"] or ""), "ts": r["ts"],
-                       "author": B.dec(r["game_nick"] or "") or r["display_name"] or "Покупатель",
+                       "author": pubtxt(B.dec(r["game_nick"] or "")) or pubtxt(r["display_name"]) or "Покупатель",
                        "level": r["level"] or 1, "helpful": r["helpful"] or 0,
                        "helped": bool(r["helped"])} for r in rows],
         })
