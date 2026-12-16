@@ -17,12 +17,36 @@ os.environ.pop("BOT_TOKEN", None)  # токен не нужен для unit-те
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import importlib  # noqa: E402
 import bot  # noqa: E402
+# env этого файла выставлен выше — перезагружаем модуль, чтобы его
+# конфиг победил, даже если bot уже импортировал другой тест
+bot = importlib.reload(bot)
+
+_ENV = {
+    "DATA_DIR": _TMP, "DB_PATH": os.path.join(_TMP, "data.db"),
+    "OWNER_ID": "111", "DOSKA_SKIP_DATA_MIGRATION": "1", "AD_INTERVAL": "0",
+    "BOT_TOKEN": None, "CHANNEL_ID": None, "MODERATION_CHAT_ID": None, "LOG_CHANNEL_ID": None,
+}
+
+def _fresh_bot():
+    """Перевыставляет env этого файла и перезагружает bot — при discover
+    все тестовые модули импортируются до запуска, поэтому env последнего
+    импортёра «побеждал» для всех. Вызывается в setUpClass каждого класса."""
+    for k, v in _ENV.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+    global bot
+    bot = importlib.reload(bot)
+
 
 
 class TestDB(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        _fresh_bot()
         bot.init_db()
 
     def test_tables_created(self):
@@ -99,6 +123,7 @@ class TestValidation(unittest.TestCase):
 class TestRoles(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
+        _fresh_bot()
         bot.init_db()
 
     def test_owner_absolute(self):

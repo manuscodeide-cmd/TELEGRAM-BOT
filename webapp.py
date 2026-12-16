@@ -242,7 +242,11 @@ async def start(B, bot, port):
                 return web.json_response({"error": "Слишком часто, подожди пару секунд"}, status=429)
             HITS[uid] = recent + [now]
             if len(HITS) > 5000:
-                HITS.clear()
+                # Не clear(): полный сброс обнулял бы лимиты всех разом.
+                # Выкидываем только записи, у которых все метки протухли.
+                cutoff = now - 10
+                for k in [k for k, v in HITS.items() if not v or v[-1] < cutoff]:
+                    HITS.pop(k, None)
             if not B.is_mod(uid) and B.is_banned(uid):
                 return web.json_response({"error": "Доступ закрыт"}, status=403)
             request["user"] = user

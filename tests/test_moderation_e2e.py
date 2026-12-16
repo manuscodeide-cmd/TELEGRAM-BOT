@@ -23,7 +23,30 @@ os.environ.pop("BOT_TOKEN", None)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import importlib  # noqa: E402
 import bot  # noqa: E402
+# env этого файла выставлен выше — перезагружаем модуль, чтобы его
+# конфиг победил, даже если bot уже импортировал другой тест
+bot = importlib.reload(bot)
+
+_ENV = {
+    "DATA_DIR": _TMP, "DB_PATH": os.path.join(_TMP, "data.db"),
+    "OWNER_ID": "111", "CHANNEL_ID": "@test_channel",
+    "MODERATION_CHAT_ID": "-100999999", "LOG_CHANNEL_ID": "@test_log",
+    "DOSKA_SKIP_DATA_MIGRATION": "1", "AD_INTERVAL": "0",
+    "BOT_TOKEN": None,
+}
+
+def _fresh_bot():
+    """См. test_core._fresh_bot — env применяем заново перед каждым классом."""
+    for k, v in _ENV.items():
+        if v is None:
+            os.environ.pop(k, None)
+        else:
+            os.environ[k] = v
+    global bot
+    bot = importlib.reload(bot)
+
 
 
 class StubBot:
@@ -77,6 +100,7 @@ def make_ad(uid=5000, cat="Транспорт", sub="Эконом", title="Kia R
 class TestModerationFlow(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
+        _fresh_bot()
         bot.init_db()
         bot.q("INSERT OR REPLACE INTO users (user_id, username_h, display_name, first_seen, last_seen) VALUES (?,?,?,?,?)",
               (5000, bot.uhash("tester"), "Tester", 0, 0))

@@ -25,7 +25,26 @@ os.environ["AD_INTERVAL"] = "0"
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
+import importlib  # noqa: E402
 import bot  # noqa: E402
+# env этого файла выставлен выше — перезагружаем модуль, чтобы его
+# конфиг победил, даже если bot уже импортировал другой тест
+bot = importlib.reload(bot)
+
+_ENV = {
+    "DATA_DIR": _TMP, "DB_PATH": os.path.join(_TMP, "data.db"),
+    "BOT_TOKEN": "999999:TEST_TOKEN_E2E", "OWNER_ID": "111",
+    "CHANNEL_ID": "", "MODERATION_CHAT_ID": "-100111", "LOG_CHANNEL_ID": "",
+    "DOSKA_SKIP_DATA_MIGRATION": "1", "AD_INTERVAL": "0",
+}
+
+def _fresh_bot():
+    """См. test_core._fresh_bot — env применяем заново перед каждым классом."""
+    for k, v in _ENV.items():
+        os.environ[k] = v
+    global bot
+    bot = importlib.reload(bot)
+
 import webapp  # noqa: E402
 from aiohttp import ClientSession, FormData  # noqa: E402
 
@@ -94,6 +113,7 @@ def ad_form(photos=1, **kw):
 class TestE2E(unittest.IsolatedAsyncioTestCase):
     @classmethod
     def setUpClass(cls):
+        _fresh_bot()
         bot.init_db()
         cls.stub = StubBot()
 
