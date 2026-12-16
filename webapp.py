@@ -1654,8 +1654,12 @@ async def start(B, bot, port):
     await web.TCPSite(runner, "0.0.0.0", port).start()
 
     async def cleanup_loop():
-        # раз в час удаляем проданные объявления старше 15 дней вместе с фото
+        # раз в час: снимаем истёкшие объявления + удаляем проданные старше 15 дней с фото
         while True:
+            try:
+                await B.expire_ads(bot)
+            except Exception:
+                logging.exception("expire_ads")
             try:
                 await asyncio.get_running_loop().run_in_executor(None, B.cleanup_old_sold)
             except Exception:

@@ -1596,6 +1596,26 @@ def cleanup_old_sold(days: int = 15) -> int:
     return n
 
 
+async def expire_ads(bot) -> int:
+    """Снимает с доски и канала объявления, у которых истёк срок.
+    Запись и фото остаются — объявление видно в «Моих объявлениях» как истёкшее."""
+    now = int(time.time())
+    rows = q("SELECT * FROM ads WHERE status='active' AND expires_at>0 AND expires_at<=?", (now,), "all")
+    n = 0
+    for r in rows:
+        ad = unpack(r)
+        try:
+            await remove_from_channel(bot, ad)
+            await remove_moderation_message(bot, ad)
+        except Exception as e:
+            logging.warning("Не удалось снять истёкшее объявление #%s: %s", ad["id"], e)
+        q("UPDATE ads SET status='expired' WHERE id=? AND status='active'", (ad["id"],))
+        n += 1
+    if n:
+        logging.info("Снято по истечении срока: %d", n)
+    return n
+
+
 # ======================= ЗАЩИТА: ANTI-FLOOD + БАН-ФИЛЬТР =======================
 class Guard(BaseMiddleware):
     def __init__(self):
