@@ -245,15 +245,23 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .badge.lvl-10{background:#dbeafe;color:#1d4ed8}
 .badge.lvl-25{background:#ede9fe;color:#6d28d9}
 .badge.lvl-50{background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.35)}
-.badge.role{font-weight:700;letter-spacing:.02em;text-transform:uppercase;font-size:10px;padding:3px 8px}
-.badge.r-owner{background:#18181b;border-color:#3f3f46;color:#fafafa;box-shadow:0 0 0 1px rgba(255,255,255,.06) inset}
-.badge.r-creator{background:#7c3aed;border-color:#7c3aed;color:#fff}
-.badge.r-admin{background:#dc2626;border-color:#dc2626;color:#fff}
-.badge.r-dev{background:#0e7490;border-color:#0e7490;color:#fff}
-.badge.r-mod{background:#2563eb;border-color:#2563eb;color:#fff}
-.badge.r-support{background:#475569;border-color:#475569;color:#e2e8f0}
-.badge.r-youtuber{background:#be185d;border-color:#be185d;color:#fff}
-.badge.r-streamer{background:#ea580c;border-color:#ea580c;color:#fff}
+.badge.role{font-weight:700;letter-spacing:.02em;text-transform:uppercase;font-size:10px;padding:3px 8px;background:var(--soft);border-color:var(--line);color:var(--muted)}
+/* роли и привилегии: мягкая тонировка под тему — оттенок роли смешивается
+   с поверхностью и текстом текущей темы, поэтому в светлой/тёмной/бете
+   бейджи выглядят родными и не выбиваются */
+.badge.r-creator,.badge.r-admin,.badge.r-dev,.badge.r-mod,.badge.r-support,.badge.r-youtuber,.badge.r-streamer{
+  background:color-mix(in srgb,var(--rx,#888) 13%,var(--surface));
+  border-color:color-mix(in srgb,var(--rx,#888) 38%,var(--line));
+  color:color-mix(in srgb,var(--rx,#888) 78%,var(--text));
+}
+.badge.r-owner{background:var(--text);border-color:var(--text);color:var(--bg)}
+.badge.r-creator{--rx:#7c3aed}
+.badge.r-admin{--rx:#dc2626}
+.badge.r-dev{--rx:#0e7490}
+.badge.r-mod{--rx:#2563eb}
+.badge.r-support{--rx:#64748b}
+.badge.r-youtuber{--rx:#db2777}
+.badge.r-streamer{--rx:#ea580c}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--soft);border-radius:var(--radius);padding:10px;text-align:center}
 .stat b{display:block;font-size:17px}
