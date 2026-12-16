@@ -251,7 +251,10 @@ AD_INTERVAL = int(os.getenv("AD_INTERVAL", "0"))
 # Привилегии профиля: выдаются админом, видны в объявлении и профиле
 PRIVILEGES = {"youtuber": "ютубер", "streamer": "стример"}
 PRIV_ALIASES = {"ютубер": "youtuber", "youtuber": "youtuber", "стример": "streamer",
-                "streamer": "streamer", "нет": "", "none": "", "-": "", "": ""}
+                "streamer": "streamer", "нет": "", "none": "", "-": "", "": "",
+                # Галочка «за помощь проекту» — отдельный флаг, выдаёт только создатель/владелец
+                "галочка": "verified", "verified": "verified", "verified0": "verified0", "помощник": "verified",
+                "helper": "verified", "снять галочку": "verified0", "снять verified": "verified0"}
 
 # Продвижение «Поднять в ТОП»: кулдаун на пользователя, в ТОПе объявление висит час
 PROMOTE_BASE = 6 * 3600     # игроки — раз в 6 часов
@@ -516,7 +519,7 @@ def init_db():
                 "xp INTEGER DEFAULT 0", "level INTEGER DEFAULT 1", "name_custom INTEGER DEFAULT 0",
                 "last_active INTEGER DEFAULT 0", "privilege TEXT DEFAULT ''", "last_promote INTEGER DEFAULT 0",
                 "game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
-                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''"):
+                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "verified INTEGER DEFAULT 0"):
         try:
             q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -749,6 +752,8 @@ def apply_pending_grants(uid, username):
               (uid, r.get("added_by") or 0, int(time.time())))
         elif kind == "priv":
             q("UPDATE users SET privilege=? WHERE user_id=?", (val, uid))
+        elif kind == "verified":
+            q("UPDATE users SET verified=? WHERE user_id=?", (1 if val == "1" else 0, uid))
         q("DELETE FROM pending_grants WHERE id=?", (r["id"],))
 
 
@@ -1107,7 +1112,7 @@ def achievements(stats):
 
 
 def public_profile(uid):
-    u = q("SELECT user_id, display_name, bio, avatar_url, xp, level, first_seen, privilege, game_nick, game_id, tg_link FROM users WHERE user_id=?",
+    u = q("SELECT user_id, display_name, bio, avatar_url, xp, level, first_seen, privilege, game_nick, game_id, tg_link, verified FROM users WHERE user_id=?",
           (uid,), "one")
     if not u:
         return None
@@ -1137,6 +1142,7 @@ def public_profile(uid):
         "staff": is_mod(uid),
         "role": role_name(uid),
         "privilege": u.get("privilege") or "",
+        "verified": bool(u.get("verified")),
     }
 
 

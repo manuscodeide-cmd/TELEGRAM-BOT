@@ -863,9 +863,27 @@ async def start(B, bot, port):
             return err("Укажи @username или ID")
         priv = B.PRIV_ALIASES.get(str(d.get("priv", "")).strip().lower(), None)
         if priv is None:
-            return err("Привилегия: ютубер, стример или «нет»")
+            return err("Привилегия: ютубер, стример, галочка или «нет»")
         uid = B.resolve_uid(who)
         has_user = bool(uid and B.q("SELECT 1 FROM users WHERE user_id=?", (uid,), "one"))
+        # Галочка «за помощь проекту» — только создатель и владелец
+        if priv in ("verified", "verified0"):
+            if not (B.is_owner(uid) or B.is_creator(uid)):
+                return err("Галочку «за помощь проекту» выдаёт только создатель")
+            val = "1" if priv == "verified" else "0"
+            label = "выдана" if val == "1" else "снята"
+            if has_user:
+                B.q("UPDATE users SET verified=? WHERE user_id=?", (int(val), uid))
+            else:
+                name = who.lstrip("@").lower()
+                if not re.match(r"^[A-Za-z0-9_]{5,32}$", name):
+                    return err("Пользователь не найден — проверь @username")
+                B.queue_grant(B.uhash(name), "verified", val, request["user"]["id"])
+            await B.mod_log(bot, B.log_block("Галочка проекта",
+                                             ("игрок", who), ("статус", label),
+                                             ("кем", f"id {request['user']['id']}"),
+                                             ("когда", B.fmt_msk())))
+            return web.json_response({"ok": True, "pending": not has_user})
         if not has_user:
             name = who.lstrip("@").lower()
             if re.match(r"^[A-Za-z0-9_]{5,32}$", name):
@@ -1008,11 +1026,8 @@ async def start(B, bot, port):
         users = B.q("SELECT COUNT(*) AS total, SUM(banned=1) AS banned FROM users", fetch="one") or {}
         reports = B.q("SELECT COUNT(*) AS n FROM reports WHERE status='open'", fetch="one")["n"]
         review_reports = B.q("SELECT COUNT(*) AS n FROM review_reports WHERE status='open'", fetch="one")["n"]
-        log = []
-        for r in B.q("SELECT * FROM moderation_log ORDER BY id DESC LIMIT 20", fetch="all"):
-            ad = B.get_ad(r["ad_id"])
-            log.append({"ad_id": r["ad_id"], "title": ad["title"] if ad else "?", "actor": r["actor_id"],
-                        "action": r["action"], "reason": r["reason"], "ts": r["ts"]})
+        rows = B.q("SELECT * FROM moderation_log ORDER BY id DESC LIMIT 20", fetch="all")
+        log = [_modlog_row(r) for r in rows]
         modchat_ok, modchat_lines = await B.moderation_diagnostic(bot)
         return web.json_response({
             "ads": ads, "users": {"total": users.get("total") or 0, "banned": users.get("banned") or 0},
@@ -1068,6 +1083,48 @@ async def start(B, bot, port):
                           "active": last, "online": last >= online_cut})
         items.sort(key=lambda x: (not x["online"], -x["active"]))
         return web.json_response({"items": items, "now": now})
+
+    async def admin_team(request):
+        """Команда (staff) + обладатели привилегий и галочки — для раздела «Команда» в штабе."""
+        need(request, True)
+        now = int(time.time())
+        ids = set(B.staff_ids())
+        meta = {}   # uid -> {role, privilege, verified}
+        for tbl, label in (("creators", "creator"), ("admins", "admin"), ("devs", "dev"),
+                           ("mods", "mod"), ("supporters", "support")):
+            for r in B.q(f"SELECT user_id FROM {tbl}", fetch="all"):
+                meta[r["user_id"]] = {"role": label}
+        for uid in B.OWNER_IDS | B.ADMIN_IDS:
+            ids.add(uid)
+            meta.setdefault(uid, {"role": "owner" if uid in B.OWNER_IDS else "admin"})
+        for r in B.q("SELECT user_id, privilege, verified FROM users WHERE privilege<>'' OR verified=1", fetch="all"):
+            ids.add(r["user_id"])
+            m = meta.setdefault(r["user_id"], {"role": ""})
+            m["privilege"] = r["privilege"] or ""
+            m["verified"] = bool(r["verified"])
+        for m in meta.values():
+            m.setdefault("privilege", "")
+            m.setdefault("verified", False)
+        if not ids:
+            return web.json_response({"items": []})
+        marks = ",".join("?" * len(ids))
+        rows = B.q(f"""SELECT user_id, display_name, avatar_url, last_active
+                      FROM users WHERE user_id IN ({marks})""", tuple(ids), "all")
+        by_id = {r["user_id"]: r for r in rows}
+        online_cut = now - 300
+        items = []
+        for uid in ids:
+            r = by_id.get(uid) or {}
+            m = meta.get(uid) or {}
+            last = r.get("last_active") or 0
+            items.append({"id": uid, "name": r.get("display_name") or f"Игрок {uid}",
+                          "avatar": r.get("avatar_url") or "",
+                          "role": m.get("role") or (B.role_name(uid) if uid in by_id else ""),
+                          "privilege": m.get("privilege") or "", "verified": bool(m.get("verified")),
+                          "active": last, "online": last >= online_cut})
+        role_rank = {"owner": 0, "creator": 1, "admin": 2, "dev": 3, "mod": 4, "support": 5}
+        items.sort(key=lambda x: (role_rank.get(x["role"], 9), not x["online"], -x["active"], x["name"]))
+        return web.json_response({"items": items})
 
     async def admin_bans(request):
         need(request, True)
@@ -1209,9 +1266,23 @@ async def start(B, bot, port):
                                          ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
+    MOD_ACTIONS = {"approve": "одобрил", "reject": "отклонил", "remove": "удалил",
+                   "approve_recovered": "одобрил (восстановлено)", "ban_author": "забанил автора",
+                   "auto_pending_reports": "жалоб стало много — на проверку",
+                   "self_remove": "продавец снял сам", "edit": "отредактировал"}
+
+    def _modlog_row(r):
+        ad = B.get_ad(r["ad_id"])
+        actor = B.q("SELECT display_name FROM users WHERE user_id=?", (r["actor_id"],), "one") or {}
+        return {"ad_id": r["ad_id"], "title": ad["title"] if ad else "(объявление удалено)",
+                "actor": r["actor_id"], "actor_name": pubtxt(actor.get("display_name")) or f"id {r['actor_id']}",
+                "action": r["action"], "action_label": MOD_ACTIONS.get(r["action"], r["action"]),
+                "reason": r["reason"], "ts": r["ts"]}
+
     async def admin_modlog(request):
         need(request, True)
-        return web.json_response({"items": B.q("SELECT * FROM moderation_log ORDER BY id DESC LIMIT 100", fetch="all")})
+        rows = B.q("SELECT * FROM moderation_log ORDER BY id DESC LIMIT 100", fetch="all")
+        return web.json_response({"items": [_modlog_row(r) for r in rows]})
 
     async def admin_categories(request):
         need(request, True)
@@ -2001,7 +2072,7 @@ async def start(B, bot, port):
         web.get("/api/notify", notify_list), web.post("/api/notify/read", notify_read),
         web.post("/api/seller/fav", seller_fav), web.get("/api/leaderboard", leaderboard),
         web.post("/api/staff/act", staff_act), web.post("/api/admin/mod", admin_mod), web.post("/api/owner/admin", owner_admin),
-        web.post("/api/admin/vip", admin_vip), web.get("/api/admin/overview", admin_overview), web.get("/api/admin/users", admin_users), web.get("/api/admin/staff_online", admin_staff_online),
+        web.post("/api/admin/vip", admin_vip), web.get("/api/admin/overview", admin_overview), web.get("/api/admin/users", admin_users), web.get("/api/admin/staff_online", admin_staff_online), web.get("/api/admin/team", admin_team),
         web.post("/api/admin/privilege", admin_privilege), web.post("/api/admin/role", admin_role),
         web.post("/api/admin/user", admin_user_act), web.get("/api/admin/bans", admin_bans), web.get("/api/admin/reports", admin_reports), web.post("/api/admin/report", admin_report_close),
         web.post("/api/admin/review/delete", admin_review_delete), web.post("/api/admin/ad/remove", admin_ad_remove),
