@@ -202,6 +202,26 @@ async def start(B, bot, port):
         read INTEGER DEFAULT 0
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, read, ts)")
+    B.q("""CREATE TABLE IF NOT EXISTS sys_ping (
+        user_id INTEGER PRIMARY KEY,
+        kind TEXT NOT NULL,
+        day INTEGER NOT NULL,
+        ts INTEGER NOT NULL
+    )""")
+
+    async def sys_notice(uid, kind, text):
+        """Системное оповещение в Telegram — в стиле бренда, не чаще раза в сутки на вид."""
+        day = int(time.time()) // 86400
+        try:
+            row = B.q("SELECT kind, day FROM sys_ping WHERE user_id=?", (uid,), "one")
+            if row and row["kind"] == kind and row["day"] == day:
+                return
+            B.q("""INSERT INTO sys_ping (user_id, kind, day, ts) VALUES (?,?,?,?)
+                   ON CONFLICT(user_id) DO UPDATE SET kind=excluded.kind,
+                       day=excluded.day, ts=excluded.ts""", (uid, kind, day, int(time.time())))
+            await bot.send_message(uid, f"{B.BRAND}\n{B.DIV}\n\n// <b>система</b>\n\n{text}")
+        except Exception:
+            pass
 
     # --- Анти-DDoS: глобальный лимит запросов с одного IP ---
     # Сервер стоит за прокси (Railway), поэтому реальный IP берём из
@@ -1369,6 +1389,8 @@ async def start(B, bot, port):
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND status IN ('pending','publishing')", (uid,), "one")["n"] >= B.MAX_PENDING:
             return web.json_response({"error": "У тебя уже есть объявления на проверке"}, status=400)
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND created_at>?", (uid, int(time.time()) - 86400), "one")["n"] >= B.MAX_PER_DAY:
+            asyncio.create_task(sys_notice(uid, "limit",
+                "На сегодня лимит исчерпан — возвращайся завтра."))
             return web.json_response({"error": "На сегодня лимит исчерпан — возвращайся завтра"}, status=400)
         if B.AD_INTERVAL:
             last_ad = B.q("SELECT MAX(created_at) AS t FROM ads WHERE user_id=?", (uid,), "one")
