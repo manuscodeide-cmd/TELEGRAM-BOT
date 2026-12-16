@@ -453,7 +453,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .bar{flex-direction:column;align-items:stretch;gap:8px}
 .sort{justify-content:flex-start;flex:none;width:100%;padding-bottom:2px}
 /* страховка от вылезания длинных строк в карточках и деталях */
-.meta span,.veh-item,.row b,.seller .who b,.seller .who small,.prof .who b,.rev .rev-who b,.badge,.st,.sub span{overflow-wrap:anywhere;min-width:0}
+.meta span,.veh-item,.row b,.seller .who b,.seller .who small,.prof .who b,.rev .rev-who b,.badge,.st,.sub span,.ttl,.d-ttl,.d-price,.price,.desc,.mini-row b,.mini-row small,.gp-row b,.lb-row .who b,.lb-row .who small,.lb-row .m,.rz-desc{overflow-wrap:anywhere;min-width:0}
 .line .tb,.tb,.veh{min-width:0}
 .sheet .pad{overflow-wrap:anywhere}
 
@@ -513,7 +513,9 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .gp-row:first-of-type{border-top:0}
 .gp-row small{display:block;color:var(--muted);font-size:12px}
 .gp-row b{font-weight:600;overflow-wrap:anywhere}
-.gp-row .val{font-weight:600;text-align:right}
+.gp-row .val{font-weight:600;text-align:right;overflow-wrap:anywhere;min-width:0}
+.mini-row>div{min-width:0}
+.rev p{overflow-wrap:anywhere}
 /* карточка профиля */
 .pf{display:flex;flex-direction:column;gap:12px}
 .pf-top{display:flex;align-items:center;gap:12px}
@@ -859,8 +861,8 @@ function sheetShell(title,locked){
 }
 function priceSheet(){
   const s=sheetShell('Цена');s.body.classList.add('f');
-  const lo=h('input',{type:'text',inputmode:'text',placeholder:'от, например 500к',value:S.pmin!=null?String(S.pmin):''});
-  const hi=h('input',{type:'text',inputmode:'text',placeholder:'до, например 5кк',value:S.pmax!=null?String(S.pmax):''});
+  const lo=h('input',{type:'text',inputmode:'text',maxlength:12,placeholder:'от, например 500к',value:S.pmin!=null?String(S.pmin):''});
+  const hi=h('input',{type:'text',inputmode:'text',maxlength:12,placeholder:'до, например 5кк',value:S.pmax!=null?String(S.pmax):''});
   const hint=h('div',{class:'hint'},'Можно писать «300к» или «5кк». Объявления без числовой цены в фильтре не показываются.');
   const apply=h('button',{class:'btn',type:'button',onclick:()=>{
     const a=lo.value.trim()?parsePrice(lo.value):null,b=hi.value.trim()?parsePrice(hi.value):null;
@@ -951,9 +953,9 @@ function openProfile(uid){
 
 /* ---------- мастер отзыва: оценка → отзыв → советы другим ---------- */
 function reviewWizard(adId,onDone){
-  const RATE_TXT=['','Ужасно','Плохо','Нормально','Хорошо','Отлично'];
-  let ratingVal=5;
-  const rateTxt=h('div',{class:'rz-rate-txt'},RATE_TXT[5]);
+  const RATE_TXT=['Выбери оценку','Ужасно','Плохо','Нормально','Хорошо','Отлично'];
+  let ratingVal=0;
+  const rateTxt=h('div',{class:'rz-rate-txt'},RATE_TXT[0]);
   const stars=h('div',{class:'rz-stars'},[1,2,3,4,5].map(n=>h('button',{type:'button',class:'rz-star',onclick:()=>{ratingVal=n;paintStars()}},svg('star'))));
   function paintStars(){[...stars.children].forEach((b,i)=>b.classList.toggle('on',i<ratingVal));rateTxt.textContent=RATE_TXT[ratingVal]}
   paintStars();
@@ -971,7 +973,7 @@ function reviewWizard(adId,onDone){
   const next=h('button',{class:'btn',type:'button'},'Далее');
   const send=h('button',{class:'btn',type:'button'},'Отправить отзыв');
   back.onclick=()=>{if(step>0){step--;paint()}};
-  next.onclick=()=>{if(step<steps.length-1){step++;paint()}};
+  next.onclick=()=>{if(step===0&&!ratingVal)return toast('Поставь оценку — от 1 до 5 звёзд');if(step<steps.length-1){step++;paint()}};
   send.onclick=async()=>{
     const tx=txt.value.trim(),tp=tips.value.trim();
     if(!tx&&!tp)return toast('Напиши хотя бы пару слов — пустой отзыв не отправится');
@@ -1161,7 +1163,7 @@ function openForm(){
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5200000'});
   const phint=h('div',{class:'hint'},'Только цифры. Цена попадёт в сортировку автоматически.');
   const priceLab=h('label',{},KIND_TEXT.sell.price);
-  price.oninput=()=>{price.value=price.value.replace(/[^\d\s]/g,'').replace(/\s{2,}/g,' ');const n=parsePrice(price.value);phint.textContent=n?'Для сортировки: '+fmt(n)+' ₽':'Только цифры. Цена попадёт в сортировку автоматически.'};
+  price.oninput=()=>{price.value=price.value.replace(/[^\d.\s]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');const n=parsePrice(price.value);phint.textContent=n?'Для сортировки: '+fmt(n)+' ₽':'Только цифры. Цена попадёт в сортировку автоматически.'};
   const desc=h('textarea',{maxlength:400,placeholder:'Что продаёшь, где находится, основные детали (от 10 символов)'});
   const cnt=h('div',{class:'hint'},'0 из 400');desc.oninput=()=>cnt.textContent=desc.value.length+' из 400';
   const nick=h('input',{type:'text',maxlength:33,placeholder:'Name_Surname',autocapitalize:'words'});
@@ -1234,13 +1236,13 @@ function openForm(){
     if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');
     if(!price.value.trim())return toast('Укажи цену');
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
-    const c=readContact(contact.value);if(!c)return toast('Контакт: юзер (@username) или телефон в игре (22-22-88)');
-    if(!nickOk(nick.value))return toast('Ник в игре обязателен: латиница, формат Name_Username');
+    const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
+    if(!nickOk(nick.value))return toast('Ник в игре обязателен: латиница и подчёркивание, например Name_Surname');
     const needSubs=CAT_SUBS[cat]||[];
     if(needSubs.length&&!needSubs.includes(st.subcat))return toast('Выбери подкатегорию');
     const fd=new FormData();fd.append('kind',st.kind);fd.append('category',cat);fd.append('subcategory',st.subcat||'');
     const isCar=cat==='Транспорт';fd.append('vehicle',isCar?vehPick.input.value.trim():'');fd.append('tuning',isCar?tuning.value.trim():'');fd.append('stage',isCar?st.stage:'');fd.append('wear',isCar?wear.value.trim():'');
-    fd.append('title',title.value);fd.append('price',price.value);fd.append('description',desc.value);
+    fd.append('title',title.value);fd.append('price',price.value.replace(/[^\d]/g,''));fd.append('description',desc.value);
     fd.append('phone',c.phone);fd.append('nick',nick.value.trim());fd.append('game_phone',c.gp);fd.append('tg','0');fd.append('duration',st.ttl);
     st.files.forEach(b=>fd.append('f',b,'p.jpg'));
     send.disabled=true;prog.style.display='block';
@@ -1311,7 +1313,7 @@ function editProfile(){
   const name=h('input',{type:'text',maxlength:40,value:p.name&&p.name!=='Игрок'&&p.name!=='Игрок '+S.me.id?p.name:'',placeholder:'Как тебя показывать'});
   const bio=h('textarea',{maxlength:300,placeholder:'Пара слов о себе: что продаёшь, как торгуешь'},p.bio||'');
   const gNick=h('input',{type:'text',maxlength:33,value:p.game_nick||'',placeholder:'Name_Username'});
-  const gNickErr=h('div',{class:'field-err'},'Только латиница, формат Name_Username');
+  const gNickErr=h('div',{class:'field-err'},'Только латиница и подчёркивание, например Name_Surname');
   gNick.oninput=()=>{gNick.value=gNick.value.replace(/[^A-Za-z_ ]/g,'').replace(/\s{2,}/g,' ');gNickErr.classList.remove('show');gNick.classList.remove('invalid')};
   const gId=h('input',{type:'text',maxlength:8,value:p.game_id?p.game_id.replace(/\D/g,''): '',placeholder:'222-223 или 222-2223',inputmode:'numeric'});
   const gIdErr=h('div',{class:'field-err'},'6–7 цифр, например 222-223 или 222-2223');
@@ -1322,7 +1324,7 @@ function editProfile(){
   const save=h('button',{class:'btn',type:'button'},'Сохранить');
   save.onclick=async()=>{
     const gn=gNick.value.trim().replace(/ /g,'_');
-    if(gn&&!NICK_OK.test(gn)){gNickErr.classList.add('show');gNick.classList.add('invalid');gNick.focus();return toast('Игровой ник: латиница, формат Name_Username')}
+    if(gn&&!NICK_OK.test(gn)){gNickErr.classList.add('show');gNick.classList.add('invalid');gNick.focus();return toast('Игровой ник: латиница и подчёркивание, например Name_Surname')}
     const gid=gId.value.replace(/[\s\-]/g,'');
     if(gid&&!GAME_ID_OK.test(gid)){gIdErr.classList.add('show');gId.classList.add('invalid');gId.focus();return toast('Игровой номер: 6–7 цифр')}
     save.disabled=true;
@@ -1343,7 +1345,7 @@ function setupProfile(){
   const s=sheetShell('Игровой профиль',true);s.body.classList.add('f');
   const p=S.me.profile||{};
   const gn=h('input',{type:'text',maxlength:33,placeholder:'Name_Username',value:p.game_nick||'',autocapitalize:'words'});
-  const gnErr=h('div',{class:'field-err'},'Только латиница, формат Name_Username');
+  const gnErr=h('div',{class:'field-err'},'Только латиница и подчёркивание, например Name_Surname');
   gn.oninput=()=>{gn.value=gn.value.replace(/[^A-Za-z_ ]/g,'').replace(/\s{2,}/g,' ');gnErr.classList.remove('show');gn.classList.remove('invalid')};
   const gid=h('input',{type:'text',maxlength:8,placeholder:'222-223 или 222-2223',value:p.game_id?p.game_id.replace(/\D/g,''):'',inputmode:'numeric'});
   const gidErr=h('div',{class:'field-err'},'6–7 цифр, например 222-223 или 222-2223');
@@ -1351,7 +1353,7 @@ function setupProfile(){
   const save=h('button',{class:'btn',type:'button'},'Продолжить');
   save.onclick=async()=>{
     const nv=gn.value.trim().replace(/ /g,'_'),dv=gid.value.replace(/[\s\-]/g,'');
-    if(!nv||!NICK_OK.test(nv)){gnErr.classList.add('show');gn.classList.add('invalid');gn.focus();return toast('Укажи игровой ник: латиница, формат Name_Username')}
+    if(!nv||!NICK_OK.test(nv)){gnErr.classList.add('show');gn.classList.add('invalid');gn.focus();return toast('Укажи игровой ник: латиница и подчёркивание, например Name_Surname')}
     if(!dv||!GAME_ID_OK.test(dv)){gidErr.classList.add('show');gid.classList.add('invalid');gid.focus();return toast('Укажи игровой номер: 6–7 цифр')}
     save.disabled=true;
     try{const r=await post('/api/profile',{game_nick:nv,game_id:dv});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Игровой профиль сохранён');s.close()}catch(e){toast(e.message);save.disabled=false}};
@@ -1367,7 +1369,7 @@ function editAd(a){
   const kind=h('select',{style:'width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:12px;outline:0;margin-top:8px'},KIND.map(([k,l])=>h('option',{value:k,selected:(a.kind||'sell')===k},l)));
   const title=h('input',{type:'text',maxlength:80,value:a.title});
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,value:String((a.price||'').replace(/\D/g,''))});
-  price.oninput=()=>{price.value=price.value.replace(/[^\d\s]/g,'').replace(/\s{2,}/g,' ')};
+  price.oninput=()=>{price.value=price.value.replace(/[^\d.\s]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ')};
   const desc=h('textarea',{maxlength:400},a.description||'');
   const subcat=h('input',{type:'text',maxlength:40,value:a.subcategory||'',placeholder:'Например: Средний'});
   const subChips=h('div',{class:'chips',style:'gap:6px;flex-wrap:wrap;display:none;padding:0'});
@@ -1393,7 +1395,7 @@ function editAd(a){
     if(!/^\d{1,20}$/.test(price.value.replace(/\s/g,'')))return toast('Цена: только цифры');
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const subs=CAT_SUBS[cat.value]||[];if(subs.length&&!subs.includes(subcat.value))return toast('Выбери подкатегорию');
-    const c=readContact(contact.value);if(!c)return toast('Контакт: юзер или телефон в игре');if(!nickOk(nick.value))return toast('Ник в игре обязателен: латиница, формат Name_Username');const isCar=cat.value==='Транспорт';save.disabled=true;try{await post('/api/ad/update',{id:a.id,kind:kind.value,category:cat.value,subcategory:subcat.value,title:title.value,price:price.value,description:desc.value,contact:c.phone,nick:nick.value,game_phone:c.gp,tg:'0',vehicle:isCar?vehPick.input.value.trim():'',tuning:isCar?tuning.value.trim():'',stage:isCar?stage.value.trim():'',wear:isCar?wear.value.trim():''});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
+    const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');if(!nickOk(nick.value))return toast('Ник в игре обязателен: латиница и подчёркивание, например Name_Surname');const isCar=cat.value==='Транспорт';save.disabled=true;try{await post('/api/ad/update',{id:a.id,kind:kind.value,category:cat.value,subcategory:subcat.value,title:title.value,price:price.value.replace(/[^\d]/g,''),description:desc.value,contact:c.phone,nick:nick.value,game_phone:c.gp,tg:'0',vehicle:isCar?vehPick.input.value.trim():'',tuning:isCar?tuning.value.trim():'',stage:isCar?stage.value.trim():'',wear:isCar?wear.value.trim():''});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
   s.body.append(h('label',{},'Тип объявления'),kind,h('label',{},'Категория'),cat,h('label',{},'Подгруппа'),subChips,subcat,h('label',{},'Заголовок'),title,h('label',{},'Цена'),price,h('label',{},'Описание (кратко)'),desc,
     h('label',{},'Контакт для связи (юзер или телефон в игре)'),contact,h('label',{},'Ник в игре'),nick,
     carBox,
@@ -1482,7 +1484,7 @@ function adminPanel(){
     const rows=(r.items||[]).map(x=>{
       const av=x.avatar?h('img',{class:'avatar sm',src:x.avatar,alt:'',referrerpolicy:'no-referrer'}):h('img',{class:'avatar sm',src:DEF_AVATAR,alt:''});
       const priv=x.privilege&&PRIV_LABEL[x.privilege]?h('span',{class:'badge role r-'+x.privilege},PRIV_LABEL[x.privilege]):null;
-      return h('div',{class:'mini-row'},h('div',{class:'rev-who'},av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),priv),h('small',{},'ID '+x.id+' · в сети '+ago(x.active)))),h('span',{class:'badge online'},'online'));
+      return h('div',{class:'mini-row'},h('div',{class:'rev-who'},av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),priv),h('small',{},'ID '+x.id+' · в сети '+ago(x.active)))),h('span',{class:'badge online'},'в сети'));
     });
     onl.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Сейчас в сети никого из сотрудников')]));
   }).catch(e=>onl.replaceChildren(h('div',{class:'hint'},e.message)));

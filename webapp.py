@@ -337,7 +337,7 @@ async def start(B, bot, port):
             gn = B.clean(str(d.get("game_nick") or ""))[:33].strip()
             gn = gn.replace(" ", "_")
             if gn and (not B.NICK_RE.match(gn) or any(ch.isdigit() for ch in gn)):
-                return err("Игровой ник: латиница, формат Name_Username")
+                return err("Игровой ник: латиница и подчёркивание, например Name_Surname")
             if gn and B.has_junk(gn):
                 return err("Игровой ник: недопустимые символы")
             B.q("UPDATE users SET game_nick=? WHERE user_id=?", (B.enc(gn) if gn else "", uid))
@@ -1028,7 +1028,7 @@ async def start(B, bot, port):
                 data[part.name] = B.clean((await part.text())[:700])
         cat, title, price, desc, phone = (data.get(k, "") for k in ("category", "title", "price", "description", "phone"))
         kind = "buy" if data.get("kind") == "buy" else "sell"
-        price = re.sub(r"\s+", "", price)   # цена — только цифры, пробелы-разделители убираем
+        price = re.sub(r"\D", "", price)[:20]   # цена — только цифры; точки/пробелы-разделители убираем
         nick, gphone = data.get("nick", ""), B.game_phone_digits(data.get("game_phone", ""))
         subcat = data.get("subcategory", "")[:B.MAX_CATEGORY]
         subs = B.CAT_SUBS.get(cat, [])
@@ -1058,7 +1058,7 @@ async def start(B, bot, port):
         elif phone and not B.CONTACT_RE.match(phone):
             err = "Контакт указан неверно"
         elif not nick or not B.NICK_RE.match(nick) or any(ch.isdigit() for ch in nick):
-            err = "Ник в игре обязателен: латиница, формат Name_Username"
+            err = "Ник в игре обязателен: латиница и подчёркивание, например Name_Surname"
         elif gphone and not B.GAME_PHONE_RE.match(gphone):
             err = "Номер в игре в формате 22-22-88"
         elif not (phone or nick or gphone):
@@ -1140,7 +1140,7 @@ async def start(B, bot, port):
         subcat = B.clean(d.get("subcategory", ""))[:B.MAX_CATEGORY]
         kind = "buy" if d.get("kind") == "buy" else "sell"
         subs = B.CAT_SUBS.get(cat, [])
-        price = re.sub(r"\s+", "", B.clean(d.get("price", "")))[:20]
+        price = re.sub(r"\D", "", B.clean(d.get("price", "")))[:20]
         title = B.clean(d.get("title", ""))[:100]
         desc = B.clean(d.get("description", ""))[:400]
         phone = B.clean(d.get("contact") or d.get("phone") or "")[:100]
@@ -1174,7 +1174,7 @@ async def start(B, bot, port):
         elif phone and not B.CONTACT_RE.match(phone):
             problem = "Контакт указан неверно"
         elif not nick or not B.NICK_RE.match(nick) or any(ch.isdigit() for ch in nick):
-            problem = "Ник в игре обязателен: латиница, формат Name_Username"
+            problem = "Ник в игре обязателен: латиница и подчёркивание, например Name_Surname"
         elif gphone and not B.GAME_PHONE_RE.match(gphone):
             problem = "Номер в игре в формате 22-22-88"
         elif not (phone or nick or gphone):
