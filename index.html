@@ -688,6 +688,7 @@ input.invalid{border-color:var(--danger)!important}
 <div id="splash"><div class="sp-in"><div class="sp-badge"><img class="sp-logo" src="logo.png" alt=""></div><h1 class="sp-name">Купи. Продай.</h1><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Marketplace · Radmir RP · 14</div></div>
 <script src="/car_db.js"></script>
 <script src="/biz_db.js"></script>
+<script src="/car_img.js"></script>
 <script>
 /* совместимость со старыми WebView в Telegram: полифиллы базовых API */
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent='';for(var i=0;i<arguments.length;i++){var n=arguments[i];this.append(n&&n.nodeType?n:document.createTextNode(n))}};
@@ -1495,6 +1496,7 @@ const VEHICLES=[
 const VEH_NORM=s=>(s||'').toLowerCase().replace(/ё/g,'е');
 const carNorm=s=>VEH_NORM(s).replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ').trim();
 const CAR_INDEX=(typeof CAR_DB==='object'&&CAR_DB)?CAR_DB:{};
+const CAR_IMG_DB=(typeof CAR_IMG==='object'&&CAR_IMG)?CAR_IMG:{};
 const CAR_NAMES=[...VEHICLES];const _carSeen=new Set(VEHICLES.map(carNorm));
 for(const k in CAR_INDEX){const n=CAR_INDEX[k].n;if(!_carSeen.has(carNorm(n))){_carSeen.add(carNorm(n));CAR_NAMES.push(n)}}
 const VEHICLE_LIST=[...new Map(CAR_NAMES.map(v=>[v.toLowerCase(),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
@@ -1592,6 +1594,7 @@ function openForm(){
     carHint.style.display=isT&&!st.subcat?'block':'none';
     const n=vehiclesForSub(st.subcat).length;
     vehPick.input.placeholder=n?'Выбери '+st.subcat.toLowerCase()+' из списка ('+n+')':'Впиши модель вручную';
+    syncStock();
   }
   function applyCar(car){
     const info=carInfo(car);
@@ -1611,6 +1614,7 @@ function openForm(){
     const spec=lines.join('\n');
     if(!desc.value.trim()||desc.value.includes('Привод:')||desc.value.includes('Максимальная скорость:'))desc.value=spec;
     else if(spec&&!desc.value.includes(spec))desc.value=desc.value.replace(/\s+$/,'')+'\n'+spec;
+    syncStock();
   }
   const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес');
   const bizFields=h('div',{class:'sec',style:'display:none'},
@@ -1652,6 +1656,18 @@ function openForm(){
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
   file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{const b=await shrink(f);st.files.push(b||f);drawPh()}catch(e){st.files.push(f);drawPh()}}};drawPh();
+  /* стоковое фото модели с Wikimedia — если у пользователя нет своего снимка */
+  const imgToJpeg=b=>new Promise((res,rej)=>{const im=new Image(),u=objURL(b);im.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,1600/Math.max(im.width,im.height,1));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(x=>x?res(x):rej(),'image/jpeg',.9)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u});
+  const stockBtn=h('button',{type:'button',class:'btn sm sec',style:'margin-top:8px;display:none'});
+  const syncStock=()=>{const v=(st.cat==='Транспорт'&&st.subcat)?vehPick.input.value.trim():'';const url=v?CAR_IMG_DB[carNorm(v)]||'':'';stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent='Нет фото? Подставить фото модели'};
+  stockBtn.onclick=async()=>{const url=stockBtn._url;if(!url)return;
+    if(st.files.length>=5)return toast('Максимум 5 фото');
+    stockBtn.disabled=true;stockBtn.textContent='Загружаю фото модели…';
+    try{const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const blob=await imgToJpeg(await r.blob());
+      st.files.unshift(blob);drawPh();haptic();toast('Фото модели добавлено — можно заменить своим')}
+    catch(e){toast('Не удалось загрузить фото — добавь своё')}
+    stockBtn.disabled=false;syncStock()};
+  vehPick.input.addEventListener('input',syncStock);
   const durRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},DURS.map(([s,l])=>h('button',{type:'button',class:'chip'+(st.ttl===s?' on':''),onclick:e=>{st.ttl=s;[...durRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},l)));
   const prog=h('div',{class:'prog'},h('i'));
   const send=h('button',{class:'btn',type:'button'},'Отправить на проверку');
@@ -1694,7 +1710,7 @@ function openForm(){
   };
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Новое объявление')),
     h('div',{class:'pad f'},h('div',{class:'sec'},
-      h('label',{},'Фото ',h('em',{},'до 5, первое будет обложкой')),ph,file),h('div',{class:'sec'},
+      h('label',{},'Фото ',h('em',{},'до 5, первое будет обложкой')),ph,file,stockBtn),h('div',{class:'sec'},
       h('label',{},'Тип объявления'),kindRow(),
       h('label',{},'Категория'),catEl,subEl,subFreeBox,
       h('label',{},'Заголовок'),title,
