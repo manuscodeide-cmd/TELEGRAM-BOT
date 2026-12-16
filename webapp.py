@@ -2189,6 +2189,10 @@ async def start(B, bot, port):
                 await B.cleanup_digest_posts(bot)
             except Exception:
                 logging.exception("cleanup_digest_posts")
+            try:
+                B.q("DELETE FROM moderation_log WHERE ts<?", (int(time.time()) - 3 * 86400,))
+            except Exception:
+                logging.exception("moderation_log cleanup")
             await asyncio.sleep(3600)
 
     asyncio.create_task(cleanup_loop())
