@@ -22,7 +22,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --accent:#eceef1;--accent-ink:#0e0f12;--soft:#1e2126;--danger:#e0654f;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{padding-bottom:calc(98px + env(safe-area-inset-bottom));min-height:100vh}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer;border:0;background:none;padding:0}
@@ -393,17 +393,18 @@ body{overflow-x:hidden}
 @media(min-width:700px){.stat-grid{max-width:560px}}
 
 /* сплэш-загрузка */
-#splash{position:fixed;inset:0;z-index:60;display:flex;transition:opacity .4s ease,visibility .4s;background:var(--bg)}
+#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .45s ease,visibility .45s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
 .sp-in{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-.sp-logo{width:52px;height:52px;border-radius:15px;display:block;box-shadow:0 1px 2px rgba(20,25,40,.08),0 8px 24px rgba(20,25,40,.10);animation:spRise .6s cubic-bezier(.2,.8,.3,1) both}
-.sp-name{margin-top:30px;font-size:24px;font-weight:650;letter-spacing:-1.1px;color:var(--text);animation:spRise .6s .12s cubic-bezier(.2,.8,.3,1) both}
-.sp-sub{margin-top:8px;font-size:13px;color:var(--muted);font-weight:400;animation:spRise .6s .22s cubic-bezier(.2,.8,.3,1) both}
-.sp-line{margin-top:44px;width:120px;height:2px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spRise .6s .34s both}
-.sp-line i{position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:999px;background:var(--muted);animation:spSlide 1.4s ease-in-out infinite}
-.sp-foot{position:absolute;bottom:calc(32px + env(safe-area-inset-bottom));left:0;right:0;text-align:center;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);opacity:.5;animation:spRise .6s .45s both}
-@keyframes spRise{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-@keyframes spSlide{0%{transform:translateX(-110%)}100%{transform:translateX(360%)}}
+.sp-logo{width:56px;height:56px;border-radius:16px;display:block;box-shadow:0 1px 2px rgba(20,25,40,.08),0 10px 28px rgba(20,25,40,.12);animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both}
+.sp-name{margin-top:28px;font-size:25px;font-weight:650;letter-spacing:-1.2px;color:var(--text);animation:spUp .6s .15s cubic-bezier(.2,.8,.3,1) both}
+.sp-sub{margin-top:9px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .28s cubic-bezier(.2,.8,.3,1) both}
+.sp-line{margin-top:42px;width:110px;height:2px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .4s cubic-bezier(.2,.8,.3,1) both}
+.sp-line i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:999px;background:var(--accent);animation:spSlide 1.5s cubic-bezier(.45,.05,.35,1) infinite}
+.sp-foot{padding-bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.45;animation:spUp .6s .5s cubic-bezier(.2,.8,.3,1) both}
+@keyframes spLogo{from{opacity:0;transform:scale(.86) translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* ===== v3: спокойная доска объявлений ===== */
@@ -688,7 +689,7 @@ function progressive(thumb,full){
 }
 
 /* ---------- состояние ---------- */
-const S={tab:'feed',cat:localStorage.cat||'',sub:localStorage.sub||'',q:'',pmin:null,pmax:null,sort:localStorage.sort||'new',ads:[],hidden:new Set(),me:{role:'user',favs:[],fav_sellers:[],mine:[],profile:{}},shown:20,loaded:false,favTab:'ads',lbKind:'users'};
+const S={tab:'feed',cat:localStorage.cat||'',sub:localStorage.sub||'',q:'',pmin:(()=>{const v=+localStorage.pmin;return v>0&&v<=1e9?v:null})(),pmax:(()=>{const v=+localStorage.pmax;return v>0&&v<=1e9?v:null})(),sort:localStorage.sort||'new',ads:[],hidden:new Set(),me:{role:'user',favs:[],fav_sellers:[],mine:[],profile:{}},shown:20,loaded:false,favTab:'ads',lbKind:'users'};
 const saved=()=>{localStorage.cat=S.cat;localStorage.sub=S.sub;localStorage.sort=S.sort};
 const isFav=id=>S.me.favs.includes(id);
 const isSellerFav=id=>(S.me.fav_sellers||[]).some(x=>x.id===id);
@@ -863,15 +864,20 @@ function sheetShell(title,locked){
 }
 function priceSheet(){
   const s=sheetShell('Цена');s.body.classList.add('f');
-  const lo=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'от, например 500к',value:S.pmin!=null?String(S.pmin):''});
-  const hi=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'до, например 5кк',value:S.pmax!=null?String(S.pmax):''});
-  const hint=h('div',{class:'hint'},'Можно писать «300к» или «5кк». Объявления без числовой цены в фильтре не показываются.');
+  const pmaxN=1000000000;
+  const cleanPriceInput=inp=>{inp.oninput=()=>{inp.value=inp.value.replace(/[^\d\s.,кКмМ]/g,'').replace(/\.{2,}/g,'.').replace(/\s{2,}/g,' ');
+    const n=parsePrice(inp.value);if(n!=null&&n>pmaxN){inp.value=fmt(pmaxN)}}};
+  const lo=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'от, например 500000',value:S.pmin!=null?fmt(S.pmin):''});
+  const hi=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'до, например 5000000',value:S.pmax!=null?fmt(S.pmax):''});
+  cleanPriceInput(lo);cleanPriceInput(hi);
+  const hint=h('div',{class:'hint'},'Только цифры, до 1.000.000.000. Объявления без числовой цены в фильтре не показываются.');
   const apply=h('button',{class:'btn',type:'button',onclick:()=>{
     const a=lo.value.trim()?parsePrice(lo.value):null,b=hi.value.trim()?parsePrice(hi.value):null;
-    if((lo.value.trim()&&a==null)||(hi.value.trim()&&b==null))return toast('Не понял цену, напиши число: 300к или 5кк');
+    if((lo.value.trim()&&a==null)||(hi.value.trim()&&b==null))return toast('Не понял цену, напиши число');
+    if(a!=null&&a>pmaxN||b!=null&&b>pmaxN)return toast('Максимум 1.000.000.000');
     if(a!=null&&b!=null&&a>b)return toast('«От» больше, чем «до»');
-    S.pmin=a;S.pmax=b;S.shown=20;s.close();render()}},'Показать');
-  const reset=h('button',{class:'btn sec',type:'button',onclick:()=>{S.pmin=S.pmax=null;S.shown=20;s.close();render()}},'Сбросить');
+    S.pmin=a;S.pmax=b;localStorage.pmin=a==null?'':a;localStorage.pmax=b==null?'':b;S.shown=20;s.close();render()}},'Показать');
+  const reset=h('button',{class:'btn sec',type:'button',onclick:()=>{S.pmin=S.pmax=null;localStorage.pmin='';localStorage.pmax='';S.shown=20;s.close();render()}},'Сбросить');
   s.body.append(h('label',{},'Цена от'),lo,h('label',{},'Цена до'),hi,hint,h('div',{class:'acts'},reset,apply));
 }
 function themeSheet(){
