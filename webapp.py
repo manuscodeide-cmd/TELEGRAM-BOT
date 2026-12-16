@@ -571,6 +571,19 @@ async def start(B, bot, port):
                     (f["user_id"], "stream", f"{kind} в эфире",
                      f"{who} начал прямой эфир — заходи смотреть", url, now))
                 notified += 1
+            # То же самое в Telegram — с кнопкой, которая сразу открывает эфир
+            if url and fans:
+                kb = B.InlineKeyboardMarkup(inline_keyboard=[[
+                    B.InlineKeyboardButton(text="Смотреть эфир", url=url)]])
+                for f in fans:
+                    try:
+                        await bot.send_message(
+                            f["user_id"],
+                            f"{B.BRAND}\n{B.DIV}\n\n// <b>в эфире</b>\n\n{B.esc(who)} запустил прямой эфир — заходи смотреть.",
+                            reply_markup=kb)
+                        await asyncio.sleep(0.05)   # не упираемся в flood-лимиты
+                    except Exception:
+                        pass   # юзер не запускал бота/заблокировал — пропускаем
             # не раздуваем таблицу: старше 90 дней и сверх 300 на юзера чистим
             B.q("DELETE FROM notifications WHERE ts<?", (now - 90 * 86400,))
             for f in fans:

@@ -2337,7 +2337,10 @@ async def main():
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     asyncio.create_task(_log_worker(bot))
     asyncio.create_task(weekly_digest_loop(bot))
-    deploy_changelog()
+    try:
+        deploy_changelog()
+    except Exception:
+        logging.exception("Журнал обновлений не отправлен — продолжаем")
     log_notice(f"✅ <b>Купи-продай снова работает</b>\n{DIV}\nБот онлайн · {esc(SERVER_NAME)} · {fmt_msk()}")
     dp = Dispatcher(storage=MemoryStorage())
     guard = Guard()
@@ -2360,9 +2363,13 @@ async def main():
             asyncio.create_task(menu_button_loop(bot))
         except Exception:
             logging.warning("Не удалось поставить кнопку меню")
-    await check_channel(bot)
-    await check_moderation(bot)
-    await recover_moderation(bot)
+    # Стартовые проверки не должны ронять бота: сеть/Telegram могут лежать —
+    # тогда просто работаем без них, polling поднимется всё равно.
+    for startup_fn in (check_channel, check_moderation, recover_moderation):
+        try:
+            await startup_fn(bot)
+        except Exception:
+            logging.exception("Стартовая проверка %s не прошла — продолжаем без неё", startup_fn.__name__)
     try:
         await bot.set_my_commands([
             BotCommand(command="start", description="Открыть доску объявлений"),
@@ -2371,7 +2378,10 @@ async def main():
         ])
     except Exception:
         logging.warning("Не удалось обновить меню команд")
-    await bot.delete_webhook(drop_pending_updates=True)
+    try:
+        await bot.delete_webhook(drop_pending_updates=True)
+    except Exception:
+        logging.exception("delete_webhook не прошёл — пробуем polling как есть")
     loop = asyncio.get_running_loop()
     poll_task = asyncio.create_task(dp.start_polling(bot, allowed_updates=["message", "callback_query"]))
     if GITHUB_TOKEN and GITHUB_REPO:

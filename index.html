@@ -258,7 +258,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .badge.lvl{border:0;font-weight:700;padding:4px 10px}
 .badge.lvl-1{background:var(--soft);color:var(--muted)}
 .badge.online{background:#16a34a;border-color:#16a34a;color:#fff;box-shadow:0 0 8px rgba(22,163,74,.4)}
-.badge.offline{background:#dc2626;border-color:#dc2626;color:#fff}
+.badge.offline{background:var(--soft);border-color:var(--line);color:var(--muted)}
 .badge.lvl-10{background:#dbeafe;color:#1d4ed8}
 .badge.lvl-25{background:#ede9fe;color:#6d28d9}
 .badge.lvl-50{background:linear-gradient(135deg,#ef4444,#f97316);color:#fff;box-shadow:0 2px 8px rgba(239,68,68,.35)}
@@ -1136,10 +1136,10 @@ function streamCard(){
   api('/api/stream').then(r=>{
     body.classList.remove('hint');body.replaceChildren();
     const url=h('input',{type:'url',placeholder:'https://twitch.tv/ник',value:r.url||'',maxlength:300});
-    const liveBtn=h('button',{class:'btn'+(r.live?'':' sec'),type:'button'},r.live?'В эфире — нажми, чтобы выключить':'Выйти в эфир');
+    const liveBtn=h('button',{class:'btn'+(r.live?'':' sec'),type:'button',style:'white-space:normal;line-height:1.25;height:auto;min-height:46px;padding-top:8px;padding-bottom:8px'},r.live?'● В эфире — нажми, чтобы выключить':'▶ Выйти в эфир');
     const save=h('button',{class:'btn sec',type:'button'},'Сохранить ссылку');
     const status=h('div',{class:'hint',style:'margin-top:8px'});
-    const paint=live=>{liveBtn.textContent=live?'В эфире — нажми, чтобы выключить':'Выйти в эфир';liveBtn.classList.toggle('sec',!live);status.textContent=(live?'● Сейчас в эфире':'○ Не в эфире')+' · подписчиков: '+(r.subs||0)};
+    const paint=live=>{liveBtn.textContent=live?'● В эфире — нажми, чтобы выключить':'▶ Выйти в эфир';liveBtn.classList.toggle('sec',!live);status.textContent=(live?'● Сейчас в эфире':'○ Не в эфире')+' · подписчиков: '+(r.subs||0)};
     save.onclick=async()=>{save.disabled=true;try{const x=await post('/api/stream',{url:url.value});toast(x.url?'Ссылка сохранена':'Ссылка убрана');url.value=x.url||'';paint(x.live)}catch(e){toast(e.message)}finally{save.disabled=false}};
     liveBtn.onclick=async()=>{liveBtn.disabled=true;try{
       const want=!r.live;
@@ -1892,7 +1892,7 @@ function adminPanel(){
       const priv=x.privilege&&PRIV_LABEL[x.privilege]?h('span',{class:'badge role r-'+x.privilege},PRIV_LABEL[x.privilege]):null;
       const seen=x.online?'в сети '+ago(x.active):(x.active?'был в сети '+ago(x.active):'ещё не заходил');
       return h('div',{class:'mini-row'},h('div',{class:'rev-who'},av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),priv),h('small',{},'ID '+x.id+' · '+seen))),
-        h('span',{class:'badge '+(x.online?'online':'offline')},x.online?'в сети':'offline'));
+        h('span',{class:'badge '+(x.online?'online':'offline')},x.online?'в сети':'не в сети'));
     });
     onl.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Сотрудников нет')]),
       h('div',{class:'hint',style:'margin-top:8px'},'«В сети» — активность за последние 5 минут.'));
