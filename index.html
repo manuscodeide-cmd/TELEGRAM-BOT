@@ -656,6 +656,14 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .to-top{position:fixed;right:14px;bottom:calc(96px + env(safe-area-inset-bottom));z-index:5;width:44px;height:44px;border-radius:50%;background:var(--surface);border:1px solid var(--line);color:var(--accent);display:grid;place-items:center;box-shadow:0 6px 18px rgba(0,0,0,.14);opacity:0;pointer-events:none;transform:translateY(8px);transition:opacity .2s,transform .2s}
 .to-top.on{opacity:1;pointer-events:auto;transform:none}
 .to-top svg{width:20px;height:20px}
+.recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:8px 12px 0}
+.recent::-webkit-scrollbar{display:none}
+.rc{flex:0 0 86px;appearance:none;-webkit-appearance:none;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:0;text-align:left;color:var(--text);font:inherit;cursor:pointer;overflow:hidden}
+.rc:active{transform:scale(.97)}
+.rc-p{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden}
+.rc-p img{width:100%;height:100%;object-fit:cover;display:block}
+.rc .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.rc span{display:block;font-size:10.5px;color:var(--muted);padding:4px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* онбординг */
 .setup-note{font-size:13px;color:var(--muted);margin:0 0 4px}
 .field-err{color:var(--danger);font-size:12px;margin-top:5px;display:none}
@@ -776,6 +784,7 @@ Object.assign(ICON,{
   snow:'<path d="M12 3v18M4.4 7.6l15.2 8.8M19.6 7.6 4.4 16.4"/><path d="M12 3l-1.8 1.8M12 3l1.8 1.8M12 21l-1.8-1.8M12 21l1.8-1.8"/>',
   gift:'<rect x="4" y="10" width="16" height="10" rx="1.2"/><path d="M12 10v10M4 14h16"/><path d="M12 10c-2-.8-3.5-.3-3.5 1.2 0 1.5 2 1.8 3.5-1.2z"/><path d="M12 10c2-.8 3.5-.3 3.5 1.2 0 1.5-2 1.8-3.5-1.2z"/><circle cx="12" cy="9.6" r="1.1"/>',
   up:'<path d="M6 15l6-6 6 6"/>',
+  share:'<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/>',
   bell:'<path d="M12 3a6 6 0 0 0-6 6v4l-1.5 3h15L18 13V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/>',
   video:'<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3"/>'
 });
@@ -927,7 +936,7 @@ async function toggleFav(a,btn){
 }
 
 /* ---------- каркас ---------- */
-let headEl,listEl,chipsEl,chips2El,catsBarEl,sentinel,io;
+let headEl,listEl,chipsEl,chips2El,catsBarEl,recentEl,sentinel,io;
 function scramblePh(input){
   const words=['Тачка','Недвижка','Участок','Бизнес','Номерок','Скин'];
   const chars='!<>-_\\/[]{}=+*^?#';
@@ -946,7 +955,7 @@ function scramblePh(input){
 }
 function shell(){
   root.replaceChildren();
-  chipsEl=null;chips2El=null;catsBarEl=null;
+  chipsEl=null;chips2El=null;catsBarEl=null;recentEl=null;
   if(io)io.disconnect();
   if(S.tab==='feed'||S.tab==='favs'){
     let searchEl=null,chips=null,chips2=null,favChips=null;
@@ -976,8 +985,9 @@ function shell(){
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
        а разделы всегда остаются под рукой и не перекрываются лентой */
     catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
+    recentEl=S.tab==='feed'?h('div',{class:'recent'}):null;
     listEl=h('div');
-    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),h('div',{class:'bar'},count,sel),listEl);
+    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),h('div',{class:'bar'},count,sel),listEl);
     measureHead();
   }
   nav();
@@ -1025,8 +1035,19 @@ function layoutCats(){
   const t=(headEl&&headEl.classList.contains('hide'))?'0px':headH+'px';
   if(catsBarEl._top!==t){catsBarEl._top=t;catsBarEl.style.top=t}
 }
+/* недавно просмотренные — горизонтальная полоса под категориями */
+function drawRecent(){
+  if(!recentEl)return;
+  let ids=[];try{ids=JSON.parse(localStorage.recent_ads||'[]')}catch(e){}
+  const items=ids.map(id=>S.ads.find(x=>x.id===id)).filter(x=>x&&x.status!=='sold'&&x.status!=='removed');
+  recentEl.style.display=items.length?'flex':'none';
+  recentEl.replaceChildren(...items.map(a=>h('button',{class:'rc',type:'button',onclick:()=>openAd(a)},
+    h('div',{class:'rc-p'},a.thumbs&&a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos&&a.photos[0]):h('div',{class:'none'},svg(catIcon(a.category)))),
+    h('span',{},a.title||a.price||''))));
+}
 function drawList(){
   if(!listEl)return;
+  drawRecent();
   if(S.tab==='favs'&&S.favTab==='sellers'){favSellersView();return}
   const r=filtered();
   const cnt=document.getElementById('cnt');if(cnt)cnt.textContent=S.loaded?(r.length?r.length+' '+plural(r.length,['объявление','объявления','объявлений']):''):'';
@@ -1305,7 +1326,8 @@ function reviewWizard(adId,onDone){
 /* ---------- объявление ---------- */
 function openAd(a,fromMine){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  if(!fromMine)post('/api/view',{id:a.id}).then(()=>{if(!a._v){a._v=1;a.views++}}).catch(()=>{});
+  if(!fromMine){post('/api/view',{id:a.id}).then(()=>{if(!a._v){a._v=1;a.views++}}).catch(()=>{});
+    try{const r=JSON.parse(localStorage.recent_ads||'[]');const i=r.indexOf(a.id);if(i>-1)r.splice(i,1);r.unshift(a.id);localStorage.recent_ads=JSON.stringify(r.slice(0,8))}catch(e){}}
   const sh=h('div',{class:'sheet col'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
   const likeBtn=h('button',{class:'btn sec','data-fav':a.id},svg('heart'),'В избранное');
@@ -1384,8 +1406,9 @@ function openAd(a,fromMine){
             h('div',{class:'sim-p'},x.thumbs&&x.thumbs[0]?lazyImg(x.thumbs[0],'',x.photos&&x.photos[0]):h('div',{class:'none'},svg(catIcon(x.category)))),
             h('div',{class:'sim-b'},h('b',{},x.price),h('span',{},x.title||'')))))):null})(),
       fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться')));
-  if(!fromMine&&['active','sold'].includes(a.status))sh.append(h('div',{class:'dock'},likeBtn,reveal));
-  else if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn));
+  const shareBtn=h('button',{class:'btn sec','aria-label':'Поделиться',onclick:()=>{copy('«'+(a.title||'Объявление')+'» — '+a.price+' · '+catLabel(a.category)+' · доска «Купи-продай»')}},svg('share'));
+  if(!fromMine&&['active','sold'].includes(a.status))sh.append(h('div',{class:'dock'},likeBtn,shareBtn,reveal));
+  else if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn,shareBtn));
   document.body.append(sh);
   if(tg&&tg.BackButton){tg.BackButton.show()}
   loadReviews();if(!fromMine)loadSeller();
