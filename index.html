@@ -416,6 +416,8 @@ body{overflow-x:hidden}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* ===== v3: спокойная доска объявлений ===== */
+.catsbar{position:sticky;z-index:4;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:0 12px;transition:top .3s cubic-bezier(.32,.72,.35,1),border-color .2s}
+.catsbar:empty{display:none}
 :root{--bg:#f5f6f8;--surface:#ffffff;--line:#e6e8ef;--text:#14161f;--muted:#69707f;--soft:#eef0f5;--accent:#2457e6;--accent-ink:#fff;--vip:#ffc53d;--radius:12px;--radius-sm:10px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
 :root[data-theme=never-dark]{--bg:#101218;--surface:#171a22;--line:#262b38;--text:#eef0f6;--muted:#8d93a3;--soft:#1f232e;--accent:#6d9bff;--accent-ink:#0d1120}
 ::selection{background:color-mix(in srgb,var(--accent) 18%,transparent)}
@@ -673,6 +675,22 @@ function ago(ts){const s=Date.now()/1000-ts;if(s<3600){const m=Math.max(1,Math.f
 function parsePrice(t){t=(t||'').toLowerCase();const m=t.match(/(\d+(?:[ .,]\d+)*)\s*(млрд|ккк|kkk|млн|кк|kk|к|k|м|m)?(?![a-zа-я])/);if(!m)return null;const mul={'млрд':1e9,'ккк':1e9,'kkk':1e9,'млн':1e6,'кк':1e6,'kk':1e6,'м':1e6,'m':1e6,'к':1e3,'k':1e3}[m[2]]||1;const v=m[2]?parseFloat(m[1].replace(/ /g,'').replace(',','.')):parseFloat(m[1].replace(/[ .,]/g,''));return isNaN(v)?null:Math.round(v*mul)}
 const fmtGP=s=>{let d=(s||'').replace(/\D/g,'').slice(0,8),p=[];while(d.length>2){p.unshift(d.slice(-2));d=d.slice(0,-2)}if(d)p.unshift(d);return p.join('-')};
 const fmt=n=>n==null?'':String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
+/* живая расстановка точок: пользователь печатает цифры — поле само показывает 1.000.000.
+   Ввод с буквами/суффиксами (5кк, договорная) не трогаем — его разбирает parsePrice. */
+function livePriceFormat(inp){
+  inp.addEventListener('input',()=>{
+    const v=inp.value;
+    if(!/^[\d\s.,]*$/.test(v))return;
+    const d=v.replace(/\D/g,'').slice(0,10);
+    const before=(v.slice(0,inp.selectionStart).match(/\d/g)||[]).length;
+    const nv=d?fmt(+d):'';
+    if(inp.value===nv)return;
+    inp.value=nv;
+    let pos=0,c=0;
+    while(pos<nv.length&&c<before){if(/\d/.test(nv[pos]))c++;pos++}
+    try{inp.setSelectionRange(pos,pos)}catch(e){}
+  });
+}
 function agoS(ts){const s=Date.now()/1000-ts;if(s<3600)return Math.max(1,Math.floor(s/60))+' мин';if(s<86400)return Math.floor(s/3600)+' ч';const d=Math.floor(s/86400);return d<30?d+' дн':new Date(ts*1000).toLocaleDateString('ru')}
 const fmtR=v=>v==null||v===''?'—':(+v).toFixed(1).replace('.',',');
 const wearFmt=w=>{w=(w||'').trim();return /^\d{1,3}%?$/.test(w)?(w.endsWith('%')?w:w+'%'):w};
@@ -781,7 +799,7 @@ async function toggleFav(a,btn){
 }
 
 /* ---------- каркас ---------- */
-let headEl,listEl,chipsEl,chips2El,sentinel,io;
+let headEl,listEl,chipsEl,chips2El,catsBarEl,sentinel,io;
 function scramblePh(input){
   const words=['Тачка','Недвижка','Участок','Бизнес','Номерок','Скин'];
   const chars='!<>-_\\/[]{}=+*^?#';
@@ -800,7 +818,7 @@ function scramblePh(input){
 }
 function shell(){
   root.replaceChildren();
-  chipsEl=null;chips2El=null;
+  chipsEl=null;chips2El=null;catsBarEl=null;
   if(io)io.disconnect();
   if(S.tab==='feed'||S.tab==='favs'){
     let searchEl=null,chips=null,chips2=null,favChips=null;
@@ -826,9 +844,12 @@ function shell(){
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
       h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},h('img',{class:'logo-img',alt:'',src:document.querySelector('link[rel=icon]').href}),h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
       h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
-      searchEl,chips,chips2,favChips);
+      searchEl,favChips);
+    /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
+       а разделы всегда остаются под рукой и не перекрываются лентой */
+    catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
     listEl=h('div');
-    root.append(headEl,h('div',{class:'bar'},count,sel),listEl);
+    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),h('div',{class:'bar'},count,sel),listEl);
   }
   nav();
   drawChips();
@@ -836,7 +857,7 @@ function shell(){
 /* Категории берём и из объявлений: свои категории появляются в фильтре автоматически */
 function drawChips(){
   if(!chipsEl)return;
-  const syncHead=()=>{if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headEl.offsetHeight)+'px'};
+  const syncHead=()=>{if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headEl.offsetHeight)+'px';layoutCats()};
   const cats=[...new Set([...CATS.map(c=>c.v),...S.ads.map(a=>a.category).filter(c=>c&&!S.hidden.has(c)&&!/аккаунт|account/i.test(c))])];
   chipsEl.replaceChildren(...[{v:'',l:'Все'},...cats.map(v=>({v,l:catLabel(v)}))].map(c=>
     h('button',{class:'chip'+(S.cat===c.v?' on':''),onclick:()=>{
@@ -863,6 +884,11 @@ function nav(){
 }
 function go(t){S.tab=t;S.shown=20;load()}
 
+/* прилипание панели категорий: под видимой шапкой — на её высоту, под уехавшей — к верху */
+function layoutCats(){
+  if(!catsBarEl)return;
+  catsBarEl.style.top=(headEl&&headEl.classList.contains('hide'))?'0px':(headEl?headEl.offsetHeight:0)+'px';
+}
 function drawList(){
   if(!listEl)return;
   if(S.tab==='favs'&&S.favTab==='sellers'){favSellersView();return}
@@ -900,7 +926,7 @@ function priceSheet(){
     const n=parsePrice(inp.value);if(n!=null&&n>pmaxN){inp.value=fmt(pmaxN)}}};
   const lo=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'от, например 500000',value:S.pmin!=null?fmt(S.pmin):''});
   const hi=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'до, например 5000000',value:S.pmax!=null?fmt(S.pmax):''});
-  cleanPriceInput(lo);cleanPriceInput(hi);
+  cleanPriceInput(lo);cleanPriceInput(hi);livePriceFormat(lo);livePriceFormat(hi);
   const hint=h('div',{class:'hint'},'Только цифры, до 1.000.000.000. Объявления с ценой «договорная» под фильтр не попадают.');
   const apply=h('button',{class:'btn',type:'button',onclick:()=>{
     const a=lo.value.trim()?parsePrice(lo.value):null,b=hi.value.trim()?parsePrice(hi.value):null;
@@ -1252,6 +1278,7 @@ function openForm(){
   const phint=h('div',{class:'hint'},'Только цифры — можно 350.000.000 или 5кк.');
   const priceLab=h('label',{},KIND_TEXT.sell.price);
   price.oninput=()=>{price.value=price.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');const n=parsePrice(price.value);phint.textContent=n?'Получится '+fmt(n)+' ₽':'Можно писать 350.000.000 или 5кк.'};
+  livePriceFormat(price);
   const desc=h('textarea',{maxlength:400,placeholder:'Что продаёшь, где находится, основные детали (от 10 символов)'});
   const cnt=h('div',{class:'hint'},'0 из 400');desc.oninput=()=>cnt.textContent=desc.value.length+' из 400';
   const nick=h('input',{type:'text',maxlength:33,placeholder:'Name_Surname',autocapitalize:'words'});
@@ -1316,6 +1343,7 @@ function openForm(){
   qtyIn.oninput=()=>{qtyIn.value=qtyIn.value.replace(/\D/g,'').slice(0,3);syncCase()};
   const unitIn=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 150'});
   unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'');syncCase()};
+  livePriceFormat(unitIn);
   const caseTotal=h('div',{class:'hint',style:'margin-top:6px'});
   const caseFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Количество кейсов',h('em',{},'шт.')),qtyIn,
@@ -1486,6 +1514,7 @@ function editAd(a){
   const title=h('input',{type:'text',maxlength:80,value:a.title});
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,value:String((a.price||'').replace(/\D/g,''))});
   price.oninput=()=>{price.value=price.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ')};
+  livePriceFormat(price);
   const desc=h('textarea',{maxlength:400},a.description||'');
   const subcat=h('input',{type:'text',maxlength:40,value:a.subcategory||'',placeholder:'Например: Средний'});
   const subChips=h('div',{class:'chips',style:'gap:6px;flex-wrap:wrap;display:none;padding:0'});
@@ -1510,6 +1539,7 @@ function editAd(a){
   qtyIn.oninput=()=>{qtyIn.value=qtyIn.value.replace(/\D/g,'').slice(0,3);syncCaseE()};
   const unitIn=h('input',{type:'text',inputmode:'numeric',maxlength:20,value:a.unit_price?fmt(a.unit_price):'',placeholder:'Например: 150'});
   unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'');syncCaseE()};
+  livePriceFormat(unitIn);
   const caseHint=h('div',{class:'hint',style:'margin-top:6px'});
   const caseBox=h('div',{style:'margin-top:10px',display:isCase()?'block':'none'},
     h('label',{},'Количество кейсов'),qtyIn,h('label',{},'Цена за одну штуку, ₽'),unitIn,caseHint);
@@ -1842,9 +1872,10 @@ addEventListener('scroll',()=>{
     if(hide&&!headEl.classList.contains('hide')){headEl.style.marginTop=(-hh)+'px';headEl.classList.add('hide')}
     else if(show&&headEl.classList.contains('hide')){headEl.classList.remove('hide');headEl.style.marginTop='0px'}
   }
+  layoutCats();
   lastY=y;
 },{passive:true});
-addEventListener('resize',()=>{if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headEl.offsetHeight)+'px'});
+addEventListener('resize',()=>{if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headEl.offsetHeight)+'px';layoutCats()});
 S.loaded=false;shell();drawList();load();
 </script>
 <script>

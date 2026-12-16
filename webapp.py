@@ -142,11 +142,13 @@ async def start(B, bot, port):
             B.q(f"ALTER TABLE ads ADD COLUMN {col}")
         except Exception:
             pass
-    for col in ("game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1"):
+    for col in ("game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
+                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''"):
         try:
             B.q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
             pass
+    B.sync_game_hashes()
     try:
         B.q("ALTER TABLE reviews ADD COLUMN tips TEXT DEFAULT ''")
     except Exception:
@@ -335,6 +337,7 @@ async def start(B, bot, port):
         if bio is not None:
             B.q("UPDATE users SET bio=? WHERE user_id=?", (B.enc(bio) if bio else "", uid))
         # Игровой профиль: ник Name_Username и номер/SIM-код 6–7 цифр. Пустое значение очищает поле.
+        # Ник и номер уникальны — иначе можно создать копию чужого персонажа.
         if "game_nick" in d:
             gn = B.clean(str(d.get("game_nick") or ""))[:33].strip()
             gn = gn.replace(" ", "_")
@@ -342,12 +345,19 @@ async def start(B, bot, port):
                 return err("Игровой ник: латиница и подчёркивание, например Name_Surname")
             if gn and B.has_junk(gn):
                 return err("Игровой ник: недопустимые символы")
-            B.q("UPDATE users SET game_nick=? WHERE user_id=?", (B.enc(gn) if gn else "", uid))
+            if gn and B.game_nick_taken(B.uhash(gn.lower()), uid):
+                return err("Такой пользователь уже есть — ник занят другим игроком")
+            B.q("UPDATE users SET game_nick=?, game_nick_h=? WHERE user_id=?",
+                (B.enc(gn) if gn else "", B.uhash(gn.lower()) if gn else "", uid))
         if "game_id" in d:
             gid = re.sub(r"[\s\-]", "", B.clean(str(d.get("game_id") or "")))[:10]
             if gid and not B.GAME_ID_RE.match(gid):
                 return err("Игровой номер: 6–7 цифр, например 222-223 или 222-2223")
-            B.q("UPDATE users SET game_id=? WHERE user_id=?", (B.enc(gid) if gid else "", uid))
+            gid_h = B.uhash(gid) if gid else ""
+            if gid and B.game_id_taken(gid_h, uid):
+                return err("Такой пользователь уже есть — номер занят другим игроком")
+            B.q("UPDATE users SET game_id=?, game_id_h=? WHERE user_id=?",
+                (B.enc(gid) if gid else "", gid_h, uid))
         if "tg_link" in d:
             B.q("UPDATE users SET tg_link=? WHERE user_id=?", (1 if d.get("tg_link") else 0, uid))
         B.touch_user(user)
@@ -1128,6 +1138,10 @@ async def start(B, bot, port):
         except ValueError:
             dur = 0
         ttl = dur if dur in B.AD_TTL else B.DEFAULT_AD_TTL
+        # Антиспам: то же объявление уже висит на проверке — не плодим дубли в очереди модерации
+        for r in B.q("SELECT title, price FROM ads WHERE user_id=? AND status='pending'", (uid,), "all"):
+            if B.dec(r["title"]) == title and B.dec(r["price"]) == price:
+                return web.json_response({"error": "Такое объявление уже на проверке — подожди решения модератора"}, status=409)
         created = int(time.time())
         ad_id = B.q(
             """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle, kind, qty, unit_price)

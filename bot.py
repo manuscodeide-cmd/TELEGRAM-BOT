@@ -308,6 +308,29 @@ def uhash(username: str) -> str:
     return hmac.new(KEY, username.lower().lstrip("@").encode(), hashlib.sha256).hexdigest()
 
 
+def sync_game_hashes():
+    """Хэши игрового ника и номера для проверки уникальности.
+    Значения в users зашифрованы, поэтому сравнивать их в SQL нельзя —
+    храним отдельный детерминированный хэш и заполняем его для старых записей."""
+    try:
+        rows = q("SELECT user_id, game_nick, game_id FROM users WHERE game_nick_h='' OR game_id_h=''", fetch="all")
+    except Exception:
+        return
+    for r in rows:
+        gn = (dec(r.get("game_nick")) or "").strip().lower()
+        gid = re.sub(r"\D", "", dec(r.get("game_id")) or "")
+        q("UPDATE users SET game_nick_h=?, game_id_h=? WHERE user_id=?",
+          (uhash(gn) if gn else "", uhash(gid) if gid else "", r["user_id"]))
+
+
+def game_id_taken(gid_h: str, uid: int) -> bool:
+    return bool(gid_h) and q("SELECT 1 FROM users WHERE game_id_h=? AND user_id<>?", (gid_h, uid), "one") is not None
+
+
+def game_nick_taken(nick_h: str, uid: int) -> bool:
+    return bool(nick_h) and q("SELECT 1 FROM users WHERE game_nick_h=? AND user_id<>?", (nick_h, uid), "one") is not None
+
+
 # ======================= БАЗА ДАННЫХ =======================
 def q(sql, args=(), fetch=None):
     """Только параметризованные запросы. fetch: one / all / rows / None(lastrowid)."""
@@ -476,11 +499,13 @@ def init_db():
     for col in ("display_name TEXT DEFAULT ''", "bio TEXT DEFAULT ''", "avatar_url TEXT DEFAULT ''",
                 "xp INTEGER DEFAULT 0", "level INTEGER DEFAULT 1", "name_custom INTEGER DEFAULT 0",
                 "last_active INTEGER DEFAULT 0", "privilege TEXT DEFAULT ''", "last_promote INTEGER DEFAULT 0",
-                "game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1"):
+                "game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
+                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''"):
         try:
             q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
             pass
+    sync_game_hashes()
     # Старые категории переливаем в новую структуру из 7 разделов
     CAT_MIGRATE = {
         "Машины": ("Транспорт", CAR_CLASS_MAP),

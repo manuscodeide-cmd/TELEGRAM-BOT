@@ -64,6 +64,35 @@ class TestValidation(unittest.TestCase):
         self.assertIsNone(webapp.parse_price("нет цены"))
         self.assertIsNone(webapp.parse_price(""))
 
+    def test_cases_category(self):
+        self.assertIn("Кейсы", bot.CATEGORIES)
+        self.assertEqual(len(bot.CASES), 16)
+        for name in ("Форсаж", "Тёмные дела", "Велесова ночь 1", "Велесова ночь 2",
+                     "Оперской", "Новогодний", "Чёрное золото", "Охотничий",
+                     "Египетская сила", "Рождественский экспресс", "Путь воина",
+                     "Пиратский", "Проклятие Велеса", "Бандитский",
+                     "Тихая роскошь", "Мандариновый кейс"):
+            self.assertIn(name, bot.CAT_SUBS["Кейсы"])
+
+    def test_price_label_format(self):
+        for raw, want in (("1000", "1.000"), ("1000000", "1.000.000"),
+                          ("10000000", "10.000.000"), ("100000000", "100.000.000")):
+            self.assertIn(want, bot.price_label(raw), raw)
+
+    def test_game_identity_unique(self):
+        bot.init_db()
+        uid1, uid2 = 9001, 9002
+        bot.q("INSERT OR REPLACE INTO users (user_id, game_nick, game_id, first_seen, last_seen) VALUES (?,?,?,?,?)",
+              (uid1, bot.enc("Player_One"), bot.enc("123456"), 0, 0))
+        bot.sync_game_hashes()
+        nick_h = bot.uhash("player_one")
+        id_h = bot.uhash("123456")
+        self.assertTrue(bot.game_nick_taken(nick_h, uid2))
+        self.assertTrue(bot.game_id_taken(id_h, uid2))
+        self.assertFalse(bot.game_nick_taken(nick_h, uid1))   # себе можно оставить свой ник
+        self.assertFalse(bot.game_id_taken(id_h, uid1))
+        bot.q("DELETE FROM users WHERE user_id IN (?,?)", (uid1, uid2))
+
 
 class TestRoles(unittest.TestCase):
     @classmethod
