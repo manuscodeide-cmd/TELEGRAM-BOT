@@ -1514,6 +1514,33 @@ def ad_author(ad):
     return f"@{ad['username']}" if ad.get("username") else "без @username"
 
 
+def _norm_title(t):
+    return re.sub(r"\s+", " ", re.sub(r"[^\wа-яё ]", "", (t or "").lower())).strip()
+
+
+def similar_ads(ad):
+    """Похожие объявления на доске: тот же автор с похожим заголовком
+    или любой автор с точно таким же заголовком и ценой."""
+    norm = _norm_title(ad.get("title"))
+    if len(norm) < 6:
+        return []
+    price = ad.get("price") or ""   # ad уже распакован — price в открытом виде
+    out = []
+    for r in q("""SELECT id, user_id, title, price, status FROM ads
+                  WHERE status IN ('active','pending','publishing') AND id<>?""",
+               (ad["id"],), fetch="all"):
+        t = _norm_title(dec(r["title"] or ""))
+        if not t:
+            continue
+        same_author = r["user_id"] == ad["user_id"]
+        dup = t == norm or (same_author and min(len(t), len(norm)) >= 8
+                            and (t in norm or norm in t)) or (t == norm and dec(r["price"] or "") == price)
+        if dup:
+            out.append({"id": r["id"], "user_id": r["user_id"],
+                        "title": dec(r["title"]), "price": dec(r["price"]), "status": r["status"]})
+    return out[:5]
+
+
 def moderation_text(ad, author=""):
     created = fmt_msk(ad.get("created_at") or time.time())
     cat = esc(ad["category"]) + (f" · {esc(ad['subcategory'])}" if ad.get("subcategory") else "")
@@ -1540,6 +1567,13 @@ def moderation_text(ad, author=""):
     ci = car_info(ad)
     if ci:
         lines += ["", ci.rstrip()]
+    dupes = similar_ads(ad)
+    if dupes:
+        lines += ["", "⚠️ <b>похожие объявления уже есть на доске:</b>"]
+        for d in dupes:
+            lines.append(f"• #{d['id']} «{esc(d['title'])}» — {esc(price_label(d['price']))} "
+                         f"({'тот же автор' if d['user_id'] == ad['user_id'] else 'другой автор'}, {d['status']})")
+        lines.append("Если это дубль — отклоните, иначе одобряйте.")
     return "\n".join(lines)
 
 
