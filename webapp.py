@@ -1660,7 +1660,19 @@ async def start(B, bot, port):
         except Exception as e:
             logging.warning("Аватар не сохранён (id %s, %d байт): %s: %s", uid, len(data), type(e).__name__, e)
             return err("Не удалось прочитать фото — нужен JPG/PNG/WebP")
+        # старый файл аватара больше не нужен — убираем с диска
+        old = B.q("SELECT avatar_url FROM users WHERE user_id=?", (uid,), "one")
+        old_name = (old or {}).get("avatar_url", "")[3:] if (old or {}).get("avatar_url", "").startswith("/u/") else ""
         B.q("UPDATE users SET avatar_url=? WHERE user_id=?", ("/u/" + name, uid))
+        if old_name and old_name != name and NAME_RE.match(old_name):
+            stem = old_name[:-4]
+            for f in (old_name, stem + "_t.jpg", stem + "_t.jpg.px"):
+                try:
+                    p = os.path.join(UPLOADS, f)
+                    if os.path.exists(p):
+                        os.remove(p)
+                except OSError:
+                    pass
         return web.json_response({"ok": True, "avatar": "/u/" + name})
 
     async def reviews_for(request):

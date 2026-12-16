@@ -2228,7 +2228,7 @@ async def deploy_changelog(bot):
     seen = set(list(seen)[-2000:]) if len(seen) > 2000 else seen
     q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
-    if not target:
+    if not targets:
         log_notice(text)
 
 
