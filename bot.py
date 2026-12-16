@@ -2131,11 +2131,11 @@ def _git(*args) -> str:
         return ""
 
 
-def deploy_changelog():
+async def deploy_changelog(bot):
     """После деплоя пишет в журнал новые строки из changelog.txt.
     Формат строки: «+/-/*// текст» — категория патчноута. Работает без git.
-    changelog.txt пополняется СВЕРХУ — поэтому сравниваем по содержимому строк,
-    а не по номеру: иначе новые записи в начале файла никогда не доходили."""
+    Отправленные строки помечаются в meta.changelog_seen ТОЛЬКО после успешной
+    доставки — иначе при падении/перезапуске до отправки записи терялись навсегда."""
     try:
         with open(os.path.join(HERE, "changelog.txt"), encoding="utf-8") as f:
             lines = [l.strip() for l in f
@@ -2157,10 +2157,6 @@ def deploy_changelog():
     new = [l for l in lines if hashlib.sha1(l.encode()).hexdigest() not in seen]
     if not new:
         return
-    seen.update(hashlib.sha1(l.encode()).hexdigest() for l in lines)
-    seen = set(list(seen)[-2000:]) if len(seen) > 2000 else seen
-    q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
-      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
     groups = {"+": [], "*": [], "-": [], "/": []}
     for l in new[:30]:
         cat = l[0] if l[:1] in "+*/-" else "*"
@@ -2177,7 +2173,28 @@ def deploy_changelog():
         out += [f"    • {esc(m)}" for m in groups[mark][:10]]
         out.append("")
     out += ["Приятной игры на Radmir RP!"]
-    log_notice(f"{BRAND}\n{DIV}\n\n" + "\n".join(out))
+    text = f"{BRAND}\n{DIV}\n\n" + "\n".join(out)
+    target = LOG_CHANNEL_ID or MODERATION_CHAT_ID
+    if target:
+        # Шлём напрямую с ретраями: только после доставки помечаем строки
+        # прочитанными — терять changelog из-за гонки «записал в БД → упал» больше нельзя.
+        sent = False
+        for attempt in range(3):
+            try:
+                await bot.send_message(target, text)
+                sent = True
+                break
+            except Exception as e:
+                logging.warning("Журнал обновлений не доставлен (попытка %s): %s", attempt + 1, e)
+                await asyncio.sleep(2 * (attempt + 1))
+        if not sent:
+            return
+    seen.update(hashlib.sha1(l.encode()).hexdigest() for l in lines)
+    seen = set(list(seen)[-2000:]) if len(seen) > 2000 else seen
+    q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
+      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
+    if not target:
+        log_notice(text)
 
 
 # ======================= БЭКАП НА GITHUB =======================
@@ -2331,7 +2348,7 @@ async def main():
     asyncio.create_task(_log_worker(bot))
     asyncio.create_task(weekly_digest_loop(bot))
     try:
-        deploy_changelog()
+        await deploy_changelog(bot)
     except Exception:
         logging.exception("Журнал обновлений не отправлен — продолжаем")
     log_notice(f"✅ <b>Купи-продай снова работает</b>\n{DIV}\nБот онлайн · {esc(SERVER_NAME)} · {fmt_msk()}")
