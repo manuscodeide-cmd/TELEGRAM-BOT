@@ -1500,6 +1500,7 @@ const CAR_IMG_DB=(typeof CAR_IMG==='object'&&CAR_IMG)?CAR_IMG:{};
 const CASE_IMG_DB=(typeof CASE_IMG==='object'&&CASE_IMG)?CASE_IMG:{};
 const SKIN_IMG_DB=(typeof SKIN_IMG==='object'&&SKIN_IMG)?SKIN_IMG:{};
 const BIZ_IMG_DB=(typeof BIZ_IMG==='object'&&BIZ_IMG)?BIZ_IMG:{};
+const SUB_IMG_DB=(typeof SUB_IMG==='object'&&SUB_IMG)?SUB_IMG:{};
 const skinIdFrom=text=>{const m=(text||'').match(/\b(\d{3,5})\b/g);if(!m)return'';for(let i=m.length-1;i>=0;i--){if(SKIN_IMG_DB[m[i]])return m[i]}return''};
 const CAR_NAMES=[...VEHICLES];const _carSeen=new Set(VEHICLES.map(carNorm));
 for(const k in CAR_INDEX){const n=CAR_INDEX[k].n;if(!_carSeen.has(carNorm(n))){_carSeen.add(carNorm(n));CAR_NAMES.push(n)}}
@@ -1668,7 +1669,8 @@ function openForm(){
     else if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
     else if(st.cat==='Скины'){const sid=skinIdFrom(title.value+' '+subFree.value+' '+desc.value);if(sid)url=SKIN_IMG_DB[sid]||''}
     else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'';
-    stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':(st.cat==='Скины'?'Нет фото? Подставить фото скина':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':'Нет фото? Подставить фото модели'))};
+    else if(st.subcat)url=SUB_IMG_DB[st.cat+'|'+st.subcat]||'';
+    stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':(st.cat==='Скины'?'Нет фото? Подставить фото скина':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото')))};
   stockBtn.onclick=async()=>{const url=stockBtn._url;if(!url)return;
     if(st.files.length>=5)return toast('Максимум 5 фото');
     stockBtn.disabled=true;stockBtn.textContent='Загружаю фото модели…';
