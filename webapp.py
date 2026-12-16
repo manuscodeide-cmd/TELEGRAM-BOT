@@ -277,9 +277,14 @@ async def start(B, bot, port):
         resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
         return resp
 
+    # Лента одинакова для всех и меняется редко — кэшируем собранный ответ,
+    # чтобы не расшифровывать сотни объявлений на каждый запрос (это блокирует event loop)
+    ads_cache = {"ts": 0.0, "payload": None}
+
     async def ads_list(request):
         now = int(time.time())
-        uid = request["user"]["id"]
+        if ads_cache["payload"] is not None and now - ads_cache["ts"] < 15:
+            return web.json_response(ads_cache["payload"])
         rows = [B.unpack(r) for r in B.q(
             AD_SQL + "WHERE status='active' AND (expires_at=0 OR expires_at>?) "
                      "ORDER BY id DESC LIMIT 500", (now,), "all")]
@@ -287,7 +292,9 @@ async def start(B, bot, port):
         # ТОП: выше тот, кто поднял позже (vip_until позже); админский ТОП на дни тоже учитывается
         items.sort(key=lambda a: (not a["vip"], -(a["vip_until"] if a["vip"] else 0), -a["id"]))
         hidden = [r["name"] for r in B.q("SELECT name FROM categories WHERE active=0", fetch="all")]
-        return web.json_response({"items": items, "hidden": hidden})
+        ads_cache["ts"] = now
+        ads_cache["payload"] = {"items": items, "hidden": hidden}
+        return web.json_response(ads_cache["payload"])
 
     async def me(request):
         user = request["user"]

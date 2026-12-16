@@ -569,6 +569,9 @@ def get_ad(ad_id):
 
 
 # ======================= РОЛИ И БАНЫ =======================
+_grant_cleanup_ts = 0
+
+
 def grant_by_username(user):
     """Привязка прав по @username.
     Владелец (ADMIN_USERNAMES): при первом заходе его @username привязывается к числовому ID навсегда.
@@ -587,9 +590,14 @@ def grant_by_username(user):
             ADMIN_IDS.add(uid)
         else:
             logging.warning("Чужой аккаунт использует ник владельца: доступ не выдан")
-    # Очередь живёт 30 дней: старый грант по чужому нику не должен срабатывать внезапно
-    q("DELETE FROM admin_pending WHERE ts>0 AND ts<?", (int(time.time()) - 30 * 86400,))
-    q("DELETE FROM admin_pending WHERE ts=0")   # записи до миграции — без даты, считаем просроченными
+    # Очередь живёт 30 дней: старый грант по чужому нику не должен срабатывать внезапно.
+    # Чистка просроченных записей — не на каждый запрос, а раз в 10 минут (экономит подключение к БД).
+    global _grant_cleanup_ts
+    now_ts = int(time.time())
+    if now_ts - _grant_cleanup_ts > 600:
+        _grant_cleanup_ts = now_ts
+        q("DELETE FROM admin_pending WHERE ts>0 AND ts<?", (now_ts - 30 * 86400,))
+        q("DELETE FROM admin_pending WHERE ts=0")   # записи до миграции — без даты, считаем просроченными
     if q("DELETE FROM admin_pending WHERE username_h=?", (uhash(name),), "rows"):
         q("INSERT OR IGNORE INTO admins (user_id, added_by, ts) VALUES (?,?,?)", (uid, 0, int(time.time())))
 
@@ -618,18 +626,29 @@ def is_dev(uid) -> bool:
 
 
 def role_name(uid) -> str:
-    """Единая строка роли для API и интерфейса."""
+    """Единая строка роли для API и интерфейса.
+    Один запрос с CASE вместо цепочки is_* (каждый is_* — отдельные подключения к БД,
+    а это вызывалось на каждый API-запрос и блокировало event loop)."""
     if is_owner(uid):
         return "owner"
-    if is_creator(uid):
+    r = q("""SELECT CASE
+        WHEN EXISTS(SELECT 1 FROM creators WHERE user_id=?) THEN 'creator'
+        WHEN EXISTS(SELECT 1 FROM admins WHERE user_id=?) THEN 'admin'
+        WHEN EXISTS(SELECT 1 FROM devs WHERE user_id=?) THEN 'dev'
+        WHEN EXISTS(SELECT 1 FROM mods WHERE user_id=?) THEN 'mod'
+        WHEN EXISTS(SELECT 1 FROM supporters WHERE user_id=?) THEN 'support'
+        ELSE '' END AS role""", (uid, uid, uid, uid, uid), "one")
+    db_role = (r or {}).get("role") or ""
+    # приоритет как раньше: creator → admin(вкл. ADMIN_IDS) → dev → mod(вкл. ENV_MOD_IDS) → support
+    if db_role == "creator":
         return "creator"
-    if is_admin(uid):
+    if db_role == "admin" or uid in ADMIN_IDS:
         return "admin"
-    if is_dev(uid):
+    if db_role == "dev":
         return "dev"
-    if is_mod(uid):
+    if db_role == "mod" or uid in ENV_MOD_IDS:
         return "mod"
-    if is_support(uid):
+    if db_role == "support":
         return "support"
     return "user"
 
@@ -725,8 +744,8 @@ def db_mods():
 
 
 def is_mod(uid) -> bool:
-    return (is_admin(uid) or uid in ENV_MOD_IDS or is_dev(uid)
-            or q("SELECT 1 FROM mods WHERE user_id=?", (uid,), "one") is not None)
+    # роль из одного запроса вместо is_admin+is_dev+mods (5+ подключений к БД на вызов)
+    return role_name(uid) in ("owner", "creator", "admin", "dev", "mod")
 
 
 def db_supporters():

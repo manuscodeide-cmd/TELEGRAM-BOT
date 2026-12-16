@@ -430,10 +430,10 @@ body{overflow-x:hidden}
 /* ===== v3: спокойная доска объявлений ===== */
 .catsbar{position:sticky;z-index:4;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:0 12px;transition:top .3s cubic-bezier(.32,.72,.35,1),border-color .2s}
 .catsbar:empty{display:none}
-:root{--bg:#f4f4f6;--surface:#ffffff;--line:#e4e4e9;--text:#101014;--muted:#82828a;--soft:#ebebef;--accent:#3390ec;--accent-ink:#ffffff;--vip:#ffc53d;--danger:#d64545;--radius:12px;--radius-sm:10px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
-:root[data-theme=dark]{--bg:#0e1621;--surface:#17212b;--line:#1e2c3a;--text:#eef2f6;--muted:#7f91a4;--soft:#1c2836;--accent:#5288c1;--accent-ink:#ffffff;--danger:#e0654f}
+:root{--bg:#f4f4f6;--surface:#ffffff;--line:#e4e4e9;--text:#101014;--muted:#82828a;--soft:#ebebef;--accent:#3390ec;--accent-ink:#ffffff;--vip:#ffc53d;--danger:#d64545;--radius:12px;--radius-sm:10px;--font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;--lg1:#4f8bff;--lg2:#1b3fb8;--lgdot:#ffc53d;--lgink:#1b3fb8}
+:root[data-theme=dark]{--bg:#0e1621;--surface:#17212b;--line:#1e2c3a;--text:#eef2f6;--muted:#7f91a4;--soft:#1c2836;--accent:#5288c1;--accent-ink:#ffffff;--danger:#e0654f;--lg1:#7aa8ff;--lg2:#3b62d6;--lgdot:#ffd166;--lgink:#2f4fae}
 /* бета-тема: тёплая «бумага» + глубокий зелёный — превью следующего дизайна */
-:root[data-theme=beta]{--bg:#f4f0e6;--surface:#fffdf6;--line:#e4dcc8;--text:#211d14;--muted:#8a7f66;--soft:#ece5d2;--accent:#2f6f5e;--accent-ink:#ffffff;--vip:#d98e32;--danger:#c2452d}
+:root[data-theme=beta]{--bg:#f4f0e6;--surface:#fffdf6;--line:#e4dcc8;--text:#211d14;--muted:#8a7f66;--soft:#ece5d2;--accent:#2f6f5e;--accent-ink:#ffffff;--vip:#d98e32;--danger:#c2452d;--lg1:#45a185;--lg2:#1e4d3f;--lgdot:#dfa054;--lgink:#1d4a3c}
 ::selection{background:color-mix(in srgb,var(--accent) 18%,transparent)}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .head{background:var(--surface);color:var(--text);border-radius:0;border-bottom:1px solid var(--line);padding:12px 12px 0;transition:transform .3s cubic-bezier(.32,.72,.35,1),margin-top .3s cubic-bezier(.32,.72,.35,1);will-change:transform}
@@ -590,10 +590,18 @@ input.invalid{border-color:var(--danger)!important}
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent='';for(var i=0;i<arguments.length;i++){var n=arguments[i];this.append(n&&n.nodeType?n:document.createTextNode(n))}};
 if(!Array.prototype.flat)Array.prototype.flat=function(){var r=[];for(var i=0;i<this.length;i++){var v=this[i];if(Array.isArray(v))for(var j=0;j<v.length;j++)r.push(v[j]);else r.push(v)}return r};
 if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.length;i++)o[a[i][0]]=a[i][1];return o};
+/* логотип-эмблема: цвета берутся из переменных темы (--lg1/--lg2/--lgdot/--lgink) */
+let _logoN=0;
+function logoEl(cls){
+  const uid='lgg'+(++_logoN);
+  const t=document.createElement('template');
+  t.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#fff"/><circle cx="36" cy="64" r="6" style="fill:var(--lgdot)"/><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--lgink)"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg>';
+  return t.content.firstChild;
+}
 let tg=null;
 tgReady.then(()=>{tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}});
 const splashEl=document.getElementById('splash');
-try{document.querySelector('.sp-logo').src='logo.png'}catch(e){}
+try{document.querySelector('.sp-logo').replaceWith(logoEl('sp-logo'))}catch(e){}
 const splashStart=Date.now();
 let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
@@ -861,7 +869,7 @@ function shell(){
     const sel=h('div',{class:'sort'},S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},h('img',{class:'logo-img',alt:'',src:document.querySelector('link[rel=icon]').href}),h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
+      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
       h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
       searchEl,favChips);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
@@ -1614,8 +1622,7 @@ function editAd(a){
     h('div',{class:'hint',style:'margin-top:10px'},'Фото в этой форме не меняются. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));
 }
-const ICON_SRC=document.querySelector('link[rel=icon]').href;
-const brandBtn=(label)=>h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},h('img',{class:'logo-img',alt:'',src:ICON_SRC}),h('b',{},label||'Купи-продай')));
+const brandBtn=(label)=>h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),h('b',{},label||'Купи-продай')));
 function mineView(){
   const p=S.me.profile||{};
   headEl=h('div',{class:'head'},h('div',{class:'brand'},
