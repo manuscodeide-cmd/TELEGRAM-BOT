@@ -220,6 +220,12 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .view .strip img{width:100%;height:100%;object-fit:contain;display:block}
 .view .cl{position:absolute;top:12px;right:12px;width:38px;height:38px;border-radius:10px;background:rgba(0,0,0,.5);color:#fff;display:grid;place-items:center;backdrop-filter:blur(8px);z-index:1}
 .view .ct{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);color:#fff;font-size:14px;background:rgba(0,0,0,.55);padding:4px 10px;border-radius:20px;z-index:1}
+/* индикатор листания: стеклянная пилюля — точки-«шторки» + счётчик */
+.view .vbar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:9px;background:rgba(0,0,0,.55);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:7px 13px;border-radius:999px;color:#fff;font-size:13px;font-variant-numeric:tabular-nums;z-index:1}
+.view .vdots{display:flex;align-items:center;gap:5px}
+.view .vdot{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.35);transition:width .25s cubic-bezier(.3,.8,.3,1),background .2s}
+.view .vdot.on{width:16px;background:#fff}
+.view .vbar .vsep{width:1px;height:12px;background:rgba(255,255,255,.3)}
 
 /* профиль и доверие */
 .avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--soft);border:1px solid var(--line);flex:none}
@@ -1150,7 +1156,6 @@ function contactCard(r){
 }
 function viewer(photos,i){
   const v=h('div',{class:'view'},h('div',{onclick:()=>v.remove(),style:'position:absolute;inset:0'}));
-  const ct=h('div',{class:'ct'},(i+1)+' / '+photos.length);
   const strip=h('div',{class:'strip'}),track=h('div',{class:'strip-t'});
   const dims=[];let dg=null,lastD=null,cur=i,zoom=1,zt=[0,0],ptrs=new Map(),pinch=null,lp=null;
   const actImg=()=>{const d=track.children[cur];return d?d.querySelector('img'):null};
@@ -1167,11 +1172,13 @@ function viewer(photos,i){
   strip.append(track);
   const cl=h('button',{class:'cl',onclick:()=>v.remove(),'aria-label':'Закрыть'},svg('x'));
   const navBtn=(dir,txt)=>h('button',{class:'cl',style:'top:auto;bottom:12px;'+(dir<0?'left:12px;right:auto':'right:12px'),onclick:()=>dg&&dg.go(cur+dir),'aria-label':dir<0?'Назад':'Вперёд'},txt);
-  v.append(strip,ct,cl);document.body.append(v);
+  /* нижняя пилюля: точки-«шторки» + разделитель + счётчик — в стиле интерфейса */
+  const dotEls=photos.map((_,j)=>h('i',{class:'vdot'+(j===i?' on':'')}));
+  const cntTxt=h('span',{},(i+1)+' / '+photos.length);
+  const vbar=h('div',{class:'vbar'},photos.length>1?h('span',{class:'vdots'},...dotEls):null,photos.length>1?h('i',{class:'vsep'}):null,cntTxt);
+  v.append(strip,vbar,cl);document.body.append(v);
   if(photos.length>1){v.append(navBtn(-1,'‹'),navBtn(1,'›'))}
-  const dots=photos.length>1?h('div',{style:'position:absolute;top:12px;left:50%;transform:translateX(-50%);display:flex;gap:5px;z-index:1'},...photos.map((_,j)=>h('i',{style:'width:6px;height:6px;border-radius:50%;background:'+(j===i?'#fff':'rgba(255,255,255,.4)')+';display:block'}))):null;
-  if(dots)v.append(dots);
-  dg=dragStrip(strip,track,photos.length,j=>{cur=j;ct.textContent=(j+1)+' / '+photos.length;fit();resetZoom();if(dots)[...dots.children].forEach((d,k)=>{d.style.background=k===j?'#fff':'rgba(255,255,255,.4)'})},null,i,()=>zoom>1.05);
+  dg=dragStrip(strip,track,photos.length,j=>{cur=j;cntTxt.textContent=(j+1)+' / '+photos.length;dotEls.forEach((d,k)=>d.classList.toggle('on',k===j));fit();resetZoom()},null,i,()=>zoom>1.05);
   /* pinch-зум и панорамирование пальцами — как в обычном просмотрщике */
   const dist=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
   const mid=()=>{const a=[...ptrs.values()];return{x:(a[0].x+a[1].x)/2,y:(a[0].y+a[1].y)/2}};
