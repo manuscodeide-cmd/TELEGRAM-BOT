@@ -106,7 +106,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .like.on svg{fill:currentColor}
 .like:active{transform:scale(.9)}
 .tb{padding:0;flex:1;min-width:0}
-.price{font-weight:750;font-size:18px;letter-spacing:-.01em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--accent)}
+.price{font-weight:750;font-size:18px;letter-spacing:-.01em;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;color:var(--text)}
 .d-price{color:var(--text)}
 .ttl{margin-top:3px;font-size:14px;line-height:1.35;font-weight:550;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere;min-height:2.7em}
 .sub{margin-top:8px;font-size:12px;color:var(--muted);display:flex;gap:12px;align-items:center;justify-content:flex-start}
@@ -174,6 +174,12 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .meta svg{width:15px;height:15px}
 
 .card{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:18px;margin-top:16px;box-shadow:var(--sh-card)}
+.gp-row{display:flex;align-items:center;gap:10px;padding:11px 0;border-top:1px solid var(--line)}
+.gp-row>div{flex:1;min-width:0}
+.gp-row small{display:block;color:var(--muted);font-size:12px}
+.gp-row b{font-size:14px}
+.gp-ic{width:30px;height:30px;border-radius:10px;background:var(--soft);color:var(--muted);display:grid;place-items:center;flex:none}
+.gp-ic svg{width:15px;height:15px}
 .card h3{margin:0 0 8px;font-size:13px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .desc{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}
 .row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:11px 0;border-top:1px solid var(--line2)}
@@ -382,7 +388,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .lb-place.p2{background:var(--soft);color:var(--text)}
 .lb-place.p3{background:var(--soft);color:var(--muted)}
 .lb-row .who{flex:1;min-width:0}
-.lb-row .who b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb-row .who b{display:block;font-size:14px;overflow-wrap:anywhere}
 .lb-row .who small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:12px}
 .lb-row .m{flex:none;text-align:right;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 .lb-row .m b{display:block;color:var(--text);font-size:15px}
@@ -625,7 +631,8 @@ Object.assign(ICON,{
   up:'<path d="M6 15l6-6 6 6"/>',
   share:'<path d="M12 15V4"/><path d="M7.5 8.5 12 4l4.5 4.5"/><path d="M5 13v6a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6"/>',
   bell:'<path d="M12 3a6 6 0 0 0-6 6v4l-1.5 3h15L18 13V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/>',
-  video:'<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3"/>'
+  video:'<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3"/>',
+  phone:'<path d="M5 4h4l1.5 4.5-2 1.5a12.5 12.5 0 0 0 5.5 5.5l1.5-2L20 15v4a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 6a2 2 0 0 1 2-2z"/>'
 });
 const catIcon=v=>({'':'all','Транспорт':'car','Недвижимость':'building','Бизнесы':'biz','Номера':'hash','Аксессуары':'bag','Скины':'gem','Кейсы':'box','Прочее':'box'})[v]||'tag';
 /* иконки категорий — линейные SVG в общем стиле интерфейса */
@@ -724,7 +731,7 @@ const fmtGameId=v=>{v=(v||'').replace(/\D/g,'');return v.length===6?v.slice(0,3)
 const GAME_ID_OK=/^\d{6,7}$/;
 const gameIdOk=v=>{const d=(v||'').replace(/[\s\-]/g,'');return !d||GAME_ID_OK.test(d)};
 const goHome=()=>{S.tab='feed';S.cat='';S.sub='';S.kind='';S.q='';saved();S.shown=20;render()};
-const gpRow=(l,v,extra='')=>v==null||v===''?null:h('div',{class:'gp-row'},h('div',{},h('small',{},l),h('b',{},v)),extra?h('span',{class:'val'},extra):null);
+const gpRow=(l,v,extra='',ic=null)=>v==null||v===''?null:h('div',{class:'gp-row'},ic?h('span',{class:'gp-ic'},svg(ic)):null,h('div',{class:'gp-l'},h('small',{},l),h('b',{},v)),extra?h('span',{class:'val'},extra):null);
 const gpCard=rows=>rows.filter(Boolean).length?h('div',{class:'card',style:'margin-top:12px;padding:2px 14px'},...rows.filter(Boolean)):null;
 
 function sorted(list){
@@ -822,7 +829,7 @@ function shell(){
     const sel=h('div',{class:'sort'},...kindBtns,S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn:not(.kbtn)').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14'))),
+      h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14')),
       h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
       searchEl,favChips);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
@@ -1077,9 +1084,9 @@ function openProfile(uid){
     const st=p.stats||{};
     const ach=(p.achievements||[]).filter(a=>a.got).map(a=>h('span',{class:'badge'},a.title));
     const gpRows=gpCard([
-      gpRow('Игровой ник',p.game_nick),
-      gpRow('Игровой номер',p.game_id?fmtGameId(p.game_id):''),
-      gpRow('Telegram',p.tg_link===false?'отключён':'привязан')]);
+      gpRow('Игровой ник',p.game_nick,'','user'),
+      gpRow('Игровой номер',p.game_id?fmtGameId(p.game_id):'','','phone'),
+      gpRow('Telegram',p.tg_link===false?'отключён':'привязан','','tg')]);
     const starBtn=p.id===S.me.id?null:(()=>{const b=h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',style:'width:42px;height:42px',onclick:()=>toggleSellerFav(p,b)},svg('star'));return b})();
     sh.querySelector('.pad').replaceChildren(
       h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',roleBadge(p.role),privBadge(p),verifiedBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
@@ -1784,7 +1791,7 @@ function editAd(a){
     h('div',{class:'hint',style:'margin-top:10px'},'Фото в этой форме не меняются. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));
 }
-const brandBtn=(label)=>h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),h('b',{},label||'Купи-продай'),h('span',{class:'srv'},'RP·14')));
+const brandBtn=(label)=>h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),h('b',{},label||'Купи-продай'),h('span',{class:'srv'},'RP·14'));
 function mineView(){
   const p=S.me.profile||{};
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Ваш профиль'),
@@ -2072,11 +2079,18 @@ if(tg&&tg.BackButton){
 
 /* ---------- запуск ---------- */
 async function load(){
+  if(S.loading)return;S.loading=true;
   await tgReady;
   try{
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
     const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
-  }catch(e){root.replaceChildren(h('div',{class:'empty'},h('b',{},'Не открывается'),e.message,h('button',{class:'btn',style:'margin-top:14px',onclick:()=>{root.replaceChildren();S.loaded=false;shell();drawList();load()}},'Попробовать ещё раз')));splashReady();return}
+  }catch(e){
+    S.loading=false;
+    root.replaceChildren(h('div',{class:'empty'},h('b',{},'Не открывается'),e.message,h('button',{class:'btn',style:'margin-top:14px',onclick:()=>{root.replaceChildren();S.loaded=false;shell();drawList();load()}},'Попробовать ещё раз')));
+    splashReady();
+    if((S._retries||0)<2){S._retries=(S._retries||0)+1;setTimeout(()=>{if(!S.loaded){root.replaceChildren();shell();drawList();load()}},2500)}
+    return}
+  S.loading=false;S._retries=0;
   render();splashReady();
   loadNotifs();
   const prof=S.me.profile||{};
@@ -2087,7 +2101,7 @@ function render(){
   if(S.tab==='mine'){shell();mineView()}
   else if(S.tab==='staff'){shell();staffView()}
   else if(S.tab==='top'){shell();topView()}
-  else{shell();drawList()}
+  else{shell();drawList();if(!S.loaded&&!S.loading)load()}
   mountBell();
 }
 let lastY=0,scrollRaf=0;
