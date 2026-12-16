@@ -2241,6 +2241,11 @@ async def deploy_changelog(bot):
     for t in (LOG_CHANNEL_ID, MODERATION_CHAT_ID):
         if t and t not in targets:
             targets.append(t)
+    # Страховка: журнал дублируется владельцам/админам в личку —
+    # если оба чата недоступны боту, обновление всё равно дойдёт.
+    for t in sorted(OWNER_IDS | ADMIN_IDS):
+        if t not in targets:
+            targets.append(t)
     if targets:
         sent = False
         for target in targets:
