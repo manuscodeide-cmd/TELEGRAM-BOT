@@ -551,9 +551,9 @@ async def start(B, bot, port):
             bits = [who]
             if fgid:
                 bits.append("№ " + fgid)
-            head = (f"{B.BRAND}\n{B.DIV}\n\n// <b>объявление в избранном</b>\n\n"
-                    f"Твоё объявление сохранил <b>{B.esc(' · '.join(bits))}</b>:\n"
-                    f"«{B.esc(ad['title'])}» — {B.esc(B.price_label(ad['price']) or 'без цены')}")
+            head = (f"{B.BRAND}\n{B.DIV}\n\n// <b>твоё объявление в избранном</b>\n\n"
+                    f"«{B.esc(ad['title'])}» — {B.esc(B.price_label(ad['price']) or 'без цены')}\n"
+                    f"Сохранил: <b>{B.esc(' · '.join(bits))}</b>")
             try:
                 photos, _missing = B.ad_photo_files(ad)
                 if photos:
@@ -1055,7 +1055,7 @@ async def start(B, bot, port):
                                          ("причина", B.esc(B.clean(d.get('reason', ''))[:200]) or "—"),
                                          ("выполнил", f"{B.esc(who)} · id {uid}"), ("когда", B.fmt_msk())))
         try:
-            await bot.send_message(ad["user_id"], f"Объявление «{B.esc(ad['title'])}» удалил администратор.")
+            await bot.send_message(ad["user_id"], f"Администратор снял твоё объявление «{B.esc(ad['title'])}» с доски.")
         except Exception:
             pass
         return web.json_response({"ok": True})
@@ -1491,11 +1491,11 @@ async def start(B, bot, port):
             B.award_xp(ad["user_id"], f"review_seller:{rev['id']}", 5, ad["title"])
             B.award_xp(uid, f"review_given:{rev['id']}", 2, ad["title"])
         note = (f"{B.BRAND}\n{B.DIV}\n\n// <b>новый отзыв</b>\n\n"
-                f"Объявление #{ad_id}: оценка {rating} / 5")
+                f"По объявлению #{ad_id} — оценка {rating} из 5")
         if text:
             note += "\n«" + B.esc(text) + "»"
         if tips:
-            note += "\n\nВажно знать покупателям: " + B.esc(tips)
+            note += "\n\nСовет покупателям: " + B.esc(tips)
         try:
             await bot.send_message(ad["user_id"], note)
         except Exception:

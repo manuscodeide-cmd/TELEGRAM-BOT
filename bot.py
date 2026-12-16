@@ -269,7 +269,7 @@ REASONS = {
     "nofoto": "Нет фото",
     "noprice": "Не указана цена",
     "wrongsub": "Не та подкатегория",
-    "admin": "Админ всегда прав",
+    "admin": "Нарушение правил доски",
     "other": "Другое",
 }
 
@@ -1262,7 +1262,7 @@ def ad_text(ad, private=False):
     su = q("SELECT display_name, privilege, game_nick FROM users WHERE user_id=?", (ad.get("user_id"),), "one") or {}
     seller = pubtxt(dec(su.get("game_nick"))) or pubtxt(su.get("display_name")) or ad.get("username") or f"Игрок {ad.get('user_id')}"
     priv = PRIVILEGES.get(su.get("privilege") or "", "")
-    seller_line = (f"{'Покупает' if ad.get('kind') == 'buy' else 'Продаёт'}: {esc(seller)}"
+    seller_line = (f"{'Покупатель' if ad.get('kind') == 'buy' else 'Продавец'}: {esc(seller)}"
                    + (f" · {priv}" if priv else "") + "\n")
     contacts = ""
     if private:
@@ -1276,7 +1276,7 @@ def ad_text(ad, private=False):
         f"Цена: {esc(price_label(ad['price']))}\n\n"
         f"{esc(ad['description'])}\n\n"
         + seller_line
-        + (f"Отзывы продавца: {rating} / 5 ({reviews_n})\n" if reviews_n else "")
+        + (f"Рейтинг: ★ {rating} · отзывов: {reviews_n}\n" if reviews_n else "")
         + contacts
         + car_info(ad)
         + case_info(ad)
@@ -1592,9 +1592,9 @@ async def approve_ad(bot: Bot, ad, actor_id):
                                  ("когда", fmt_msk(ts))))
     try:
         await bot.send_message(ad["user_id"],
-                               f"{BRAND}\n{DIV}\n\n// <b>объявление опубликовано</b>\n\n"
-                               f"«{esc(ad['title'])}» уже в ленте доски.\n"
-                               "Удачных продаж!")
+                               f"{BRAND}\n{DIV}\n\n// <b>объявление на доске</b>\n\n"
+                               f"«{esc(ad['title'])}» опубликовано — уже видно в ленте.\n"
+                               "Продал — отметь «Продано» в «Моих объявлениях», чтобы снять лот.")
     except Exception:
         pass
     try:
@@ -1615,9 +1615,9 @@ async def notify_seller_followers(bot, ad):
              (ad["user_id"], ad["user_id"]), "all")
     if not rows:
         return
-    text = (f"{BRAND}\n{DIV}\n\n// <b>избранный продавец</b>\n\n"
-            f"{esc(who)} опубликовал «{esc(ad['title'])}» — {esc(price_label(ad['price']) or 'цена не указана')}.\n"
-            "Открой доску, чтобы посмотреть.")
+    text = (f"{BRAND}\n{DIV}\n\n// <b>новый лот у продавца</b>\n\n"
+            f"{esc(who)} выставил «{esc(ad['title'])}» — {esc(price_label(ad['price']) or 'цена не указана')}.\n"
+            "Загляни на доску — вдруг это твоё.")
     for r in rows:
         try:
             await bot.send_message(r["user_id"], text)
@@ -1645,11 +1645,11 @@ async def reject_ad(bot: Bot, ad, actor_id, reason):
                                  ("когда", fmt_msk(ts))))
     try:
         await bot.send_message(ad["user_id"],
-            f"{BRAND}\n{DIV}\n\n// <b>объявление отклонено</b>\n\n"
+            f"{BRAND}\n{DIV}\n\n// <b>объявление не прошло проверку</b>\n\n"
             f"«{esc(ad['title'])}»\n"
             f"Причина: {esc(reason)}\n\n"
-            "Исправь и подай заново — кнопка «+» в приложении.\n"
-            "Если модератор ошибся — напиши в поддержку.")
+            "Поправь и отправь заново — кнопка «+» внизу приложения.\n"
+            "Если модератор ошибся — напиши в поддержку, разберёмся.")
     except Exception:
         pass
     return True, f"#{ad_id} отклонено ({reason})"
@@ -1784,7 +1784,7 @@ class Guard(BaseMiddleware):
         # (после перезапуска бота или удаления). Редактировать такое нельзя.
         if is_cb and msg is None:
             try:
-                await event.answer("Сообщение устарело — начни подачу заново.", show_alert=True)
+                await event.answer("Кнопка устарела — открой приложение заново.", show_alert=True)
             except Exception:
                 pass
             return
@@ -1810,9 +1810,9 @@ class Guard(BaseMiddleware):
 
         if not is_mod(uid) and is_banned(uid):
             if isinstance(event, Message):
-                await event.answer("Ты заблокирован.")
+                await event.answer("Доступ к доске закрыт.")
             elif is_cb:
-                await event.answer("Ты заблокирован.", show_alert=True)
+                await event.answer("Доступ к доске закрыт.", show_alert=True)
             return
         return await handler(event, data)
 
@@ -1824,7 +1824,30 @@ router = Router()
 # ======================= КЛАВИАТУРЫ / FSM =======================
 
 # Интерфейс подачи объявлений — в Mini App (index.html / webapp.py).
-# Бот только точка входа: /start открывает приложение.
+# Бот — точка входа: /start открывает приложение, /my и /help работают и без него.
+
+@router.message(CommandStart())
+async def cmd_start(m: Message):
+    uid = m.from_user.id
+    now = time.monotonic()
+    if now - _start_last.get(uid, 0) < START_COOLDOWN:
+        return
+    _start_last[uid] = now
+    if len(_start_last) > 5000:
+        _start_last.clear()
+    kb = None
+    if WEBAPP_URL:
+        kb = InlineKeyboardMarkup(inline_keyboard=[
+            [InlineKeyboardButton(text="Открыть доску", web_app=WebAppInfo(url=WEBAPP_URL))]])
+    await m.answer(
+        f"{BRAND}\n{DIV}\n\n"
+        "// <b>доска объявлений</b>\n\n"
+        "Продавай и покупай на Radmir RP: вещи, транспорт, услуги. "
+        "Каждое объявление проходит проверку — на доске только честные лоты.\n\n"
+        + ("Жми кнопку ниже — откроется приложение." if kb else
+           "Приложение пока не настроено — загляни позже или напиши /help."),
+        reply_markup=kb)
+
 
 # ======================= МОДЕРАЦИЯ =======================
 # ======================= МОДЕРАЦИЯ =======================
@@ -1865,16 +1888,15 @@ async def do_ban(bot: Bot, uid: int, hours: int = 0, reason: str = "", actor_id:
     u = q("SELECT display_name FROM users WHERE user_id=?", (uid,), "one") or {}
     name = u.get("display_name") or f"Игрок {uid}"
     term = "навсегда" if not hours else f"на {hours} ч."
-    text = ("// <b>Купи-продай</b> · Radmir RP, сервер 14\n"
-            "━━━━━━━━━━━━━━━\n\n"
-            "// <b>доступ ограничен</b>\n\n"
-            f"Ваш аккаунт заблокирован: <b>{term}</b>\n")
+    text = (f"{BRAND}\n{DIV}\n\n"
+            "// <b>доступ закрыт</b>\n\n"
+            f"Твой аккаунт заблокирован: <b>{term}</b>\n")
     if reason:
         text += f"Причина: {esc(reason)}\n"
     admins = await admin_contacts(bot)
-    text += ("\nВсе ваши объявления сняты с доски.\n\n"
-             f"<b>Не согласны с наказанием?</b> Подайте апелляцию: напишите {admins} "
-             "и опишите ситуацию — решение пересмотрят.")
+    text += ("\nВсе объявления сняты с доски.\n\n"
+             f"Если считаешь, что забанили по ошибке — напиши {admins} "
+             "и расскажи, что случилось. Апелляции пересматриваем.")
     try:
         await bot.send_message(uid, text)
     except Exception:
@@ -1896,17 +1918,17 @@ async def moderate(c: CallbackQuery, bot: Bot):
         await c.answer("Это решается в группе модерации", show_alert=True)
         return
     if not await can_moderate_chat(bot, c.from_user.id, c.message.chat.id):
-        await c.answer("Нет доступа — добавь бота в группу проверки", show_alert=True)
+        await c.answer("Нет доступа. Добавь бота в группу модерации.", show_alert=True)
         return
     parts = c.data.split(":")
     try:
         action, ad_id = parts[1], int(parts[2])
     except (IndexError, ValueError):
-        await c.answer("Ошибка данных", show_alert=True)
+        await c.answer("Не понял команду", show_alert=True)
         return
     ad = get_ad(ad_id)
     if not ad:
-        await c.answer("Не найдено", show_alert=True)
+        await c.answer("Объявление не найдено", show_alert=True)
         return
 
     if action == "back":
@@ -1947,7 +1969,7 @@ async def moderate(c: CallbackQuery, bot: Bot):
             await c.answer(msg, show_alert=True)
         return
 
-    await c.answer("Неизвестное действие", show_alert=True)
+    await c.answer("Неизвестная команда", show_alert=True)
 
 
 @router.errors()
@@ -2230,14 +2252,14 @@ async def main():
 async def cmd_help(m: Message):
     await m.answer(
         f"{BRAND}\n{DIV}\n\n"
-        "<b>Доска объявлений Radmir RP</b>\n\n"
-        "Нажми «Открыть доску» — внутри выбирай категорию, цену, фото и подавай объявление.\n"
-        "Всё проверяется модератором, потом попадает в ленту и канал.\n\n"
+        "// <b>доска объявлений</b>\n\n"
+        "Здесь торгуют на Radmir RP: вещи, транспорт, услуги. "
+        "Подаёшь объявление — модератор проверяет — оно попадает в ленту и канал.\n\n"
         "<b>Команды:</b>\n"
         "/start — открыть доску\n"
         "/my — твои объявления и их статусы\n"
         "/help — эта справка\n\n"
-        "Вопросы и проблемы — через кнопку «!» в профиле."
+        "Что-то не работает или есть вопрос — кнопка «!» в профиле внутри приложения."
     )
 
 
@@ -2248,11 +2270,11 @@ async def cmd_my(m: Message):
     rows = q("""SELECT id, category, subcategory, title, price, status, created_at, expires_at
                 FROM ads WHERE user_id=? ORDER BY id DESC LIMIT 10""", (uid,), "all")
     if not rows:
-        await m.answer("У тебя пока нет объявлений. Подай первое через «Открыть доску».")
+        await m.answer("Объявлений пока нет. Открой доску (кнопка меню или /start) и подай первое — это минута.")
         return
-    lines = [f"Твои объявления (последние {len(rows)}):\n"]
-    st_txt = {"pending": "на проверке", "active": "в ленте", "rejected": "отклонено",
-              "sold": "продано", "removed": "удалено", "expired": "срок истёк"}
+    lines = [f"Твои объявления — последние {len(rows)}:\n"]
+    st_txt = {"pending": "на проверке", "active": "на доске", "rejected": "отклонено",
+              "sold": "продано", "removed": "снято", "expired": "срок истёк"}
     for r in rows:
         status = r["status"]
         if status == "active" and r["expires_at"] and r["expires_at"] <= now:
