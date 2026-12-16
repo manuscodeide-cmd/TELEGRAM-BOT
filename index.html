@@ -1414,7 +1414,7 @@ function editAd(a){
   const save=h('button',{class:'btn',type:'button'},'Сохранить и отправить на проверку');
   save.onclick=async()=>{
     if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');
-    if(!/^\d{1,20}$/.test(price.value.replace(/\s/g,'')))return toast('Цена: только цифры');
+    if(!/^\d{1,20}$/.test(price.value.replace(/[^\d]/g,'')))return toast('Цена: только цифры');
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const subs=CAT_SUBS[cat.value]||[];if(subs.length&&!subs.includes(subcat.value))return toast('Выбери подкатегорию');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');if(!nickOk(nick.value))return toast('Ник в игре обязателен: латиница и подчёркивание, например Name_Surname');const isCar=cat.value==='Транспорт';save.disabled=true;try{await post('/api/ad/update',{id:a.id,kind:kind.value,category:cat.value,subcategory:subcat.value,title:title.value,price:price.value.replace(/[^\d]/g,''),description:desc.value,contact:c.phone,nick:nick.value,game_phone:c.gp,tg:'0',vehicle:isCar?vehPick.input.value.trim():'',tuning:isCar?tuning.value.trim():'',stage:isCar?stage.value.trim():'',wear:isCar?wear.value.trim():''});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
@@ -1425,7 +1425,8 @@ function editAd(a){
     h('div',{style:'margin-top:16px'},save));
 }
 function mineView(){
-  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Профиль')),h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help'))))));
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Профиль')),h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Нашли баг?',onclick:bugSheet},svg('help')))));
+  root.replaceChildren(headEl);
   root.append(h('div',{class:'profile-box'},profileCard()));
   if(!S.me.mine.length){root.append(h('div',{class:'empty'},h('b',{},'Пока пусто'),'Подай объявление кнопкой «Подать».'));return}
   const mineItem=a=>{
@@ -1447,7 +1448,8 @@ function mineView(){
 /* ---------- штаб ---------- */
 async function staffView(){
   const roleName=ROLE_LABEL[S.me.role]||'Штаб';
-  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Штаб')),h('span',{},roleName))));
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Штаб')),h('span',{},roleName)));
+  root.replaceChildren(headEl);
   root.append(h('div',{class:'hint',style:'padding:2px 16px 10px'},'Объявления проверяются кнопками в группе модерации — здесь только просмотр очереди. Инструменты управления — ниже.'));
   try{
     const r=await api('/api/staff/queue');
@@ -1620,8 +1622,9 @@ async function topView(){
   const kinds=h('div',{class:'lb-kinds'},...([['users','Игроки'],['sellers','Продавцы']].map(([k,l])=>
     h('button',{class:'chip'+(S.lbKind===k?' on':''),onclick:()=>{S.lbKind=k;topView()}},l))));
   const box=h('div');
-  root.replaceChildren(h('div',{class:'head'},h('div',{class:'brand'},
-      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Рейтинг')))),kinds,box);
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},
+      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('b',{},'Рейтинг'))));
+  root.replaceChildren(headEl,kinds,box);
   box.replaceChildren(h('div',{class:'lb-empty'},'Загрузка...'));
   try{
     const r=await api('/api/leaderboard?kind='+S.lbKind);
