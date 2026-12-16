@@ -11,6 +11,7 @@ _TMP = tempfile.mkdtemp(prefix="doska-test-")
 os.environ.setdefault("DATA_DIR", _TMP)
 os.environ.setdefault("DB_PATH", os.path.join(_TMP, "data.db"))
 os.environ["OWNER_ID"] = "111"
+os.environ["DOSKA_SKIP_DATA_MIGRATION"] = "1"
 os.environ.pop("BOT_TOKEN", None)  # токен не нужен для unit-тестов
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

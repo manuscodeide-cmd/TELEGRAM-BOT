@@ -1391,7 +1391,7 @@ async def start(B, bot, port):
         if rev:
             B.award_xp(ad["user_id"], f"review_seller:{rev['id']}", 5, ad["title"])
             B.award_xp(uid, f"review_given:{rev['id']}", 2, ad["title"])
-        note = (f"{BRAND}\n{DIV}\n\n// <b>новый отзыв</b>\n\n"
+        note = (f"{B.BRAND}\n{B.DIV}\n\n// <b>новый отзыв</b>\n\n"
                 f"Объявление #{ad_id}: оценка {rating} / 5")
         if text:
             note += "\n«" + B.esc(text) + "»"
@@ -1686,7 +1686,7 @@ async def start(B, bot, port):
         sent = 0
         for r in users:
             try:
-                await bot.send_message(r["user_id"], f"{BRAND}\n{DIV}\n\n// <b>сообщение от администрации</b>\n\n{text}")
+                await bot.send_message(r["user_id"], f"{B.BRAND}\n{B.DIV}\n\n// <b>сообщение от администрации</b>\n\n{text}")
                 sent += 1
             except Exception:
                 pass

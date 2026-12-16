@@ -18,6 +18,7 @@ os.environ["OWNER_ID"] = "111"
 os.environ["CHANNEL_ID"] = "@test_channel"
 os.environ["MODERATION_CHAT_ID"] = "-100999999"
 os.environ["LOG_CHANNEL_ID"] = "@test_log"
+os.environ["DOSKA_SKIP_DATA_MIGRATION"] = "1"
 os.environ.pop("BOT_TOKEN", None)
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))

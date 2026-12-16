@@ -1,0 +1,262 @@
+"""E2E-тест: полный путь объявления через WebApp + модерация + отзывы.
+Запуск: python tests/test_e2e.py
+"""
+import asyncio
+import hashlib
+import hmac
+import json
+import os
+import sys
+import tempfile
+import time
+import unittest
+from types import SimpleNamespace
+from urllib.parse import urlencode
+
+_TMP = tempfile.mkdtemp(prefix="doska-e2e-")
+os.environ["DATA_DIR"] = _TMP
+os.environ["DB_PATH"] = os.path.join(_TMP, "data.db")
+os.environ["BOT_TOKEN"] = "999999:TEST_TOKEN_E2E"
+os.environ["OWNER_ID"] = "111"
+os.environ["CHANNEL_ID"] = ""
+os.environ["MODERATION_CHAT_ID"] = "-100111"
+os.environ["LOG_CHANNEL_ID"] = ""
+os.environ["DOSKA_SKIP_DATA_MIGRATION"] = "1"
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+import bot  # noqa: E402
+import webapp  # noqa: E402
+from aiohttp import ClientSession, FormData  # noqa: E402
+
+TOKEN = os.environ["BOT_TOKEN"]
+PORT = 18777
+BASE = f"http://127.0.0.1:{PORT}"
+
+
+class StubBot:
+    async def send_message(self, *a, **k):
+        return SimpleNamespace(message_id=1, chat=SimpleNamespace(id=-100111))
+
+    async def send_photo(self, *a, **k):
+        return SimpleNamespace(message_id=1)
+
+    async def send_media_group(self, *a, **k):
+        return []
+
+    async def delete_message(self, *a, **k):
+        return True
+
+    async def edit_message_text(self, *a, **k):
+        return SimpleNamespace(message_id=1)
+
+
+def init_data(uid, username="tester", name="Tester"):
+    user = json.dumps({"id": uid, "username": username, "first_name": name},
+                      separators=(",", ":"))
+    pairs = {"auth_date": str(int(time.time())), "query_id": "e2e", "user": user}
+    check = "\n".join(f"{k}={v}" for k, v in sorted(pairs.items()))
+    secret = hmac.new(b"WebAppData", TOKEN.encode(), hashlib.sha256).digest()
+    pairs["hash"] = hmac.new(secret, check.encode(), hashlib.sha256).hexdigest()
+    return urlencode(pairs)
+
+
+def _jpeg():
+    import io
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (200, 30, 30)).save(buf, "JPEG")
+    return buf.getvalue()
+
+
+PHOTO = _jpeg()
+
+
+def ad_form(photos=1, **kw):
+    f = FormData()
+    base = dict(kind="sell", category="Скины", subcategory="Обычные",
+                title="Тестовое объявление", price="1000000",
+                description="Очень хорошее состояние, всё работает",
+                nick="Test_Player", tg="1")
+    for k, v in {**base, **kw}.items():
+        f.add_field(k, str(v))
+    # без файлового поля aiohttp шлёт form как urlencoded — сервер ждёт multipart
+    for i in range(photos):
+        f.add_field("f", PHOTO, filename=f"p{i}.jpg", content_type="image/jpeg")
+    return f
+
+
+class TestE2E(unittest.IsolatedAsyncioTestCase):
+    @classmethod
+    def setUpClass(cls):
+        bot.init_db()
+        cls.stub = StubBot()
+
+    async def asyncSetUp(self):
+        if not hasattr(self, "sess"):
+            self.runner = await webapp.start(bot, self.stub, PORT)
+            self.sess = ClientSession()
+
+    async def asyncTearDown(self):
+        await self.sess.close()
+        await self.runner.cleanup()
+
+    def hdr(self, uid, username="tester"):
+        return {"X-Init-Data": init_data(uid, username=username)}
+
+    async def api(self, method, path, uid=5000, **kw):
+        kw.setdefault("headers", self.hdr(uid))
+        async with getattr(self.sess, method)(BASE + path, **kw) as r:
+            try:
+                data = await r.json()
+            except Exception:
+                data = None
+            return r.status, data
+
+    async def post_ad(self, uid=5000, expect=200, **kw):
+        status, data = await self.api("post", "/api/ads", uid=uid, data=ad_form(**kw))
+        self.assertEqual(status, expect, f"{kw}: {data}")
+        return data
+
+    async def approve(self, ad_id, actor=111):
+        ok, msg = await bot.approve_ad(self.stub, bot.get_ad(ad_id), actor)
+        self.assertTrue(ok, msg)
+
+    async def test_full_flow_and_reviews(self):
+        async with self.sess.get(BASE + "/health") as r:
+            self.assertEqual(r.status, 200)
+
+        # продавец подаёт объявление -> модерация -> активно
+        d = await self.post_ad(uid=5000, title="Скин для теста отзывов")
+        ad_id = d["id"]
+        self.assertEqual(bot.get_ad(ad_id)["status"], "pending")
+        await self.approve(ad_id)
+        self.assertEqual(bot.get_ad(ad_id)["status"], "active")
+
+        # лента
+        status, feed = await self.api("get", "/api/ads", uid=5000)
+        self.assertEqual(status, 200)
+        self.assertIn(ad_id, {a["id"] for a in feed["items"]})
+
+        # покупатель открывает контакты -> может оставить отзыв
+        status, _ = await self.api("post", "/api/tear", uid=6000, json={"id": ad_id})
+        self.assertEqual(status, 200)
+        status, rv = await self.api("get", f"/api/reviews?ad_id={ad_id}", uid=6000)
+        self.assertEqual(status, 200, rv)
+        self.assertTrue(rv["can"], rv.get("reason"))
+
+        # оставляет отзыв
+        status, data = await self.api("post", "/api/review", uid=6000,
+                                      json={"id": ad_id, "rating": 5,
+                                            "text": "Всё отлично, быстро", "tips": "Отвечает сразу"})
+        self.assertEqual(status, 200, data)
+        status, rv = await self.api("get", f"/api/reviews?ad_id={ad_id}", uid=6000)
+        self.assertEqual(rv["count"], 1)
+        self.assertEqual(rv["items"][0]["rating"], 5)
+        self.assertEqual(rv["items"][0]["text"], "Всё отлично, быстро")
+
+        # второй отзыв тому же — 409
+        status, data = await self.api("post", "/api/review", uid=6000,
+                                      json={"id": ad_id, "rating": 1, "text": "дубль"})
+        self.assertEqual(status, 409)
+
+        # продавец не может оценить своё
+        status, data = await self.api("post", "/api/review", uid=5000,
+                                      json={"id": ad_id, "rating": 5, "text": "сам себе"})
+        self.assertEqual(status, 400)
+
+        # без открытия контактов — нельзя
+        status, data = await self.api("post", "/api/review", uid=7000,
+                                      json={"id": ad_id, "rating": 5, "text": "не покупал"})
+        self.assertEqual(status, 400)
+
+        # жалоба на отзыв
+        rid = rv["items"][0]["id"]
+        status, data = await self.api("post", "/api/review/report", uid=7000,
+                                      json={"id": rid, "reason": "фейк"})
+        self.assertEqual(status, 200, data)
+
+    async def test_edit_renew_sold_fav_view(self):
+        d = await self.post_ad(uid=5000, title="Объявление на редактирование")
+        ad_id = d["id"]
+        await self.approve(ad_id)
+
+        status, data = await self.api("post", "/api/ad/update", uid=5000,
+                                      json={"id": ad_id, "kind": "sell", "category": "Скины",
+                                            "subcategory": "Обычные", "title": "Скин обновлённый",
+                                            "price": "1500000", "description": "Описание после правки объявления",
+                                            "contact": "@tester", "nick": "Test_Player"})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(bot.get_ad(ad_id)["status"], "pending")
+        await self.approve(ad_id)
+        self.assertEqual(bot.get_ad(ad_id)["title"], "Скин обновлённый")
+
+        # «продлить»: имитируем истёкшее
+        bot.q("UPDATE ads SET status='expired', expires_at=? WHERE id=?",
+              (int(time.time()) - 10, ad_id))
+        status, me = await self.api("get", "/api/me", uid=5000)
+        item = next(a for a in me["mine"] if a["id"] == ad_id)
+        self.assertEqual(item["status"], "expired")
+        status, data = await self.api("post", "/api/ad/update", uid=5000,
+                                      json={"id": ad_id, "kind": "sell", "category": "Скины",
+                                            "subcategory": "Обычные", "title": "Скин обновлённый",
+                                            "price": "1500000", "description": "Описание после правки объявления",
+                                            "contact": "@tester", "nick": "Test_Player"})
+        self.assertEqual(status, 200, data)
+        await self.approve(ad_id)
+        ad = bot.get_ad(ad_id)
+        self.assertEqual(ad["status"], "active")
+        self.assertGreater(ad["expires_at"], int(time.time()))
+
+        status, _ = await self.api("post", "/api/view", uid=6000, json={"id": ad_id})
+        self.assertEqual(status, 200)
+        status, _ = await self.api("post", "/api/fav", uid=6000, json={"id": ad_id})
+        self.assertEqual(status, 200)
+        status, feed = await self.api("get", "/api/ads", uid=6000)
+        it = next(a for a in feed["items"] if a["id"] == ad_id)
+        self.assertGreaterEqual(it["views"], 1)
+        self.assertGreaterEqual(it["likes"], 1)
+
+        status, data = await self.api("post", "/api/sold", uid=5000, json={"id": ad_id})
+        self.assertEqual(status, 200, data)
+        self.assertEqual(bot.get_ad(ad_id)["status"], "sold")
+
+    async def test_validation_and_limits(self):
+        for kw in (dict(nick="Nick_123"), dict(description="коротко"), dict(title="x" * 90)):
+            status, data = await self.api("post", "/api/ads", uid=6100, data=ad_form(**kw))
+            self.assertEqual(status, 400, f"{kw}: {data}")
+
+        ids = []
+        for i in range(3):
+            d = await self.post_ad(uid=6100, title=f"Лимит тест {i}", price=str(100000 + i))
+            ids.append(d["id"])
+        status, data = await self.api("post", "/api/ads", uid=6100,
+                                      data=ad_form(title="Лимит тест 4", price="999999"))
+        self.assertEqual(status, 400)
+        for i in ids:
+            await self.approve(i)
+        # дубликат активного объявления -> 409
+        status, data = await self.api("post", "/api/ads", uid=6100,
+                                      data=ad_form(title="Лимит тест 0", price="100000"))
+        self.assertEqual(status, 409)
+
+    async def test_profile_uniqueness(self):
+        status, data = await self.api("post", "/api/profile", uid=5000,
+                                      json={"name": "Tester One", "bio": "Привет",
+                                            "game_nick": "Unique_Nick", "game_id": "22-22-88",
+                                            "tg_link": True})
+        self.assertEqual(status, 200, data)
+        status, data = await self.api("post", "/api/profile", uid=7999,
+                                      json={"name": "Other", "bio": "", "game_nick": "unique_nick",
+                                            "game_id": "", "tg_link": True})
+        self.assertEqual(status, 400)
+        self.assertIn("ник", data["error"].lower())
+        status, data = await self.api("post", "/api/profile", uid=5000,
+                                      json={"name": "Tester One", "bio": "Привет2",
+                                            "game_nick": "Unique_Nick", "game_id": "22-22-88",
+                                            "tg_link": True})
+        self.assertEqual(status, 200, data)
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

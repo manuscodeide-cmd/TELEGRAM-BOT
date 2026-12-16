@@ -135,7 +135,7 @@ except OSError:
 DB_PATH = os.getenv("DB_PATH") or os.path.join(DATA_DIR, "data.db")
 
 # Одноразовый перенос данных из папки кода на постоянный диск (после подключения volume)
-if DATA_DIR != HERE:
+if DATA_DIR != HERE and not os.getenv("DOSKA_SKIP_DATA_MIGRATION"):
     for item in ("data.db", "secret.key"):
         src, dst = os.path.join(HERE, item), os.path.join(DATA_DIR, item)
         if os.path.exists(src) and not os.path.exists(dst):
