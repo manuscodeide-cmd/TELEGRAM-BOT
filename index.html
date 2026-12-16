@@ -360,7 +360,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .badge.lvl-10,.badge.lvl-25{background:var(--accent-soft);color:var(--accent)}
 .badge.lvl-50{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .badge.role{font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:10.5px;padding:3px 9px;background:var(--soft);border-color:var(--line);color:var(--muted)}
-.badge.r-owner{background:linear-gradient(135deg,#52525b,#18181b);border-color:#18181b;color:#fff}
+.badge.r-owner{background:linear-gradient(135deg,var(--lg1),var(--lg2));border-color:var(--lg2);color:#fff;box-shadow:0 2px 6px color-mix(in srgb,var(--lg2) 35%,transparent)}
 .badge.r-creator{background:#c026d3;border-color:#c026d3;color:#fff}
 .badge.r-admin{background:#dc2626;border-color:#dc2626;color:#fff}
 .badge.r-dev{background:#0891b2;border-color:#0891b2;color:#fff}
@@ -1079,7 +1079,7 @@ function profileMini(p){
   const isSelf=p.id===S.me.id;
   const star=isSelf?null:h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',onclick:e=>{e.stopPropagation();toggleSellerFav(p,star)}},svg('star'));
   return h('div',{class:'seller',style:'cursor:pointer',onclick:()=>openProfile(p.id)},avatarEl(p),
-    h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',roleBadge(p.role),privBadge(p),verifiedBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
+    h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
     star,
     p.rating!=null?h('span',{class:'rate'},h('b',{},fmtR(p.rating)),' / 5'):null,
     svg('next'));
@@ -1100,7 +1100,7 @@ function openProfile(uid){
       gpRow('Telegram',p.tg_link===false?'отключён':'привязан','','tg')]);
     const starBtn=p.id===S.me.id?null:(()=>{const b=h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',style:'width:42px;height:42px',onclick:()=>toggleSellerFav(p,b)},svg('star'));return b})();
     sh.querySelector('.pad').replaceChildren(
-      h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',roleBadge(p.role),privBadge(p),verifiedBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
+      h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
       gpRows,
       p.bio?h('p',{class:'desc',style:'margin-top:12px'},p.bio):null,
       h('div',{class:'stat-grid'},
@@ -1590,7 +1590,8 @@ function profileCard(){
   return h('div',{class:'pf'},
     h('div',{class:'pf-top'},avatarEl(p,'avatar pf-av'),
       h('div',{class:'pf-id'},
-        h('b',{},p.name||'Игрок',' ',roleBadge(S.me.role),privBadge(p),verifiedBadge(p)),
+        h('b',{},p.name||'Игрок',' ',verifiedBadge(p)),
+        h('small',{class:'pf-role'},roleBadge(S.me.role),privBadge(p)),
         h('small',{},'ID '+S.me.id+(uname?' · '+uname:' · без @username')),
         p.bio?h('span',{class:'pf-bio'},p.bio):null),
       h('button',{class:'btn sm sec pf-edit',onclick:editProfile},'Изменить')),
@@ -1982,7 +1983,7 @@ function staffPeople(body){
       return h('div',{class:'mini-row',style:'cursor:pointer',onclick:()=>openProfile(x.id)},
         av,h('div',{style:'flex:1;min-width:0'},
           h('b',{},x.name),
-          h('div',{class:'tools',style:'margin:5px 0 0;gap:4px'},roleBadge(x.role),privBadge({privilege:x.privilege}),x.verified?verifiedBadge({verified:1}):null),
+          h('div',{class:'tools',style:'margin:5px 0 0;gap:4px'},x.verified?verifiedBadge({verified:1}):null,roleBadge(x.role),privBadge({privilege:x.privilege})),
           h('small',{},'ID '+x.id+' · '+seen)));
     });
     tl.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Пока никого — выдай роли или привилегии выше')]));
