@@ -303,6 +303,14 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .mini-list{display:flex;flex-direction:column;gap:8px}
 .mini-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:11px 13px;font-size:13px}
 .mini-row small{display:block;color:var(--muted)}
+.staff-sum{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;padding:0 16px 12px}
+.ss{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:10px 12px;min-width:0;box-shadow:var(--sh-card)}
+.ss-ic{margin-bottom:6px;color:var(--muted)}
+.ss-ic svg{width:15px;height:15px}
+.ss-v{font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.ss-l{font-size:11px;color:var(--muted);font-weight:600;margin-top:3px}
+.ss-s{font-size:10.5px;color:var(--muted);margin-top:1px}
+@media(max-width:360px){.staff-sum{grid-template-columns:repeat(2,1fr)}}
 .mini-row .btn{width:auto}
 .mini-row>div{min-width:0}
 .admin-sec{margin-top:14px}
@@ -1803,49 +1811,71 @@ function mineView(){
 }
 
 /* ---------- штаб ---------- */
-async function staffView(){
+const STAFF_TABS=[['tasks','Задачи'],['people','Люди'],['board','Доска'],['log','Журнал']];
+function staffSec(box,title,desc){const d=h('div',{class:'admin-sec'},h('h3',{},title),desc?h('div',{class:'hint',style:'margin-bottom:8px'},desc):null);box.append(d);return d}
+const staffMini=()=>h('div',{class:'mini-list',style:'margin-top:4px'});
+const STAFF_IN='width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;outline:0;margin-top:8px';
+function staffView(){
   const roleName=ROLE_LABEL[S.me.role]||'Штаб';
-  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Штаб'),h('span',{},roleName)));
-  root.replaceChildren(headEl);
-  root.append(h('div',{class:'hint',style:'padding:2px 16px 10px'},'Решения по объявлениям — в группе модерации. Здесь только просмотр и инструменты.'));
-  const qWrap=h('div');
-  root.append(qWrap,adminPanel());
-  api('/api/staff/queue').then(r=>{
-    if(S.tab!=='staff')return;
-    S.me.pending=r.items.length;nav();
-    const qsec=h('div',{class:'f box'},h('h3',{},'На проверке'),
-      h('div',{class:'hint',style:'margin-bottom:8px'},r.items.length?r.items.length+' '+plural(r.items.length,['объявление','объявления','объявлений'])+' ждут решения модератора в группе':'Очередь пуста — всё проверено.'));
-    const canDel=S.me.role==='owner'||S.me.role==='admin';
-    if(!r.items.length)qsec.append(h('div',{class:'hint'},'Новых объявлений нет.'));
-    r.items.forEach(a=>{
-      const kids=[h('h3',{},'#'+a.id+' '+(a.title||'')),
-        a.photos.length?h('div',{class:'ph',style:'margin-top:10px'},a.thumbs.map((t,i)=>h('div',{onclick:()=>viewer(a.photos,i)},lazyImg(t,'',a.photos[i])))):null,
-        h('div',{class:'price',style:'margin-top:10px'},a.price+' · '+catLabel(a.category)),h('p',{class:'desc'},a.description),
-        h('div',{class:'hint'},'Автор: '+(a.author||'—')+(a.nick?' · ник '+a.nick:'')+(a.game_phone?' · номер '+a.game_phone:'')+(a.phone?' · '+a.phone:'')),
-        h('div',{class:'hint'},'Решение принимается в группе модерации.')];
-      if(canDel)kids.push(h('div',{class:'tools'},h('button',{class:'btn sm sec',onclick:()=>ask('Удалить объявление #'+a.id+'?',async()=>{try{await post('/api/admin/ad/remove',{id:a.id,reason:'удалено из штаба'});toast('Объявление удалено');staffView()}catch(e){toast(e.message)}})},'Удалить')));
-      qsec.append(h('div',{style:'margin-top:14px;padding-top:14px;border-top:1px solid var(--line)'},...kids));
-    });
-    qWrap.replaceChildren(qsec);
-  }).catch(()=>{qWrap.remove()});   // нет доступа к очереди (поддержка) — остаётся админ-панель
-}
-function adminPanel(){
-  const box=h('div',{class:'f box'});
-  box.append(h('h3',{},'Управление'));
   const isSup=S.me.role==='support';
-  const canRoles=S.me.role==='owner'||S.me.role==='creator'||S.me.role==='admin';
-  const canVerify=S.me.role==='owner';   // галочки — только владелец проекта
-  if(!canRoles&&!isSup&&S.me.role!=='dev'){
-    box.append(h('div',{class:'admin-sec'},h('div',{class:'hint'},'Жалобы, баны и пользователи доступны только администраторам. Модерация объявлений — в группе.')));
-    return box;
+  const tabs=isSup?[['tasks','Задачи']]:STAFF_TABS;
+  if(!tabs.some(t=>t[0]===S.staffTab))S.staffTab=tabs[0][0];
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Штаб'),h('span',{},roleName)));
+  root.replaceChildren(headEl,
+    h('div',{class:'hint',style:'padding:2px 16px 10px'},'Управление по разделам. Решения по объявлениям принимаются в группе модерации — здесь просмотр и инструменты.'));
+  const sum=h('div',{class:'staff-sum'});root.append(sum);
+  if(tabs.length>1)root.append(h('div',{class:'chips',style:'padding:0 16px 12px'},...tabs.map(([k,l])=>
+    h('button',{class:'chip'+(S.staffTab===k?' on':''),onclick:()=>{S.staffTab=k;staffView()}},l))));
+  const body=h('div');root.append(body);
+  staffSummary(sum,isSup);
+  ({tasks:staffTasks,people:staffPeople,board:staffBoard,log:staffLog})[S.staffTab](body);
+}
+function staffSummary(sum,isSup){
+  const card=(ic,label,val,sub)=>h('div',{class:'ss'},h('div',{class:'ss-ic'},svg(ic)),h('div',{class:'ss-v'},val),h('div',{class:'ss-l'},label),sub?h('div',{class:'ss-s'},sub):null);
+  sum.replaceChildren(card('bell','Загрузка','…'));
+  const jobs=[api('/api/staff/queue').then(r=>({k:'q',n:(r.items||[]).length})).catch(()=>null)];
+  if(isSup)jobs.push(api('/api/admin/reports').then(r=>({k:'rep',n:((r.ads||[]).length)+((r.reviews||[]).length)})).catch(()=>null));
+  else{
+    jobs.push(api('/api/admin/overview').then(r=>({k:'rep',n:(r.reports||0)+(r.review_reports||0),chat:r.moderation_chat})).catch(()=>null));
+    jobs.push(api('/api/admin/bans').then(r=>({k:'ban',n:(r.items||[]).length})).catch(()=>null));
+    jobs.push(api('/api/admin/staff_online').then(r=>({k:'on',n:(r.items||[]).filter(x=>x.online).length})).catch(()=>null));
   }
-  const sec=(title,desc)=>{const d=h('div',{class:'admin-sec'},h('h3',{},title),desc?h('div',{class:'hint',style:'margin-bottom:8px'},desc):null);box.append(d);return d};
-  const mini=()=>h('div',{class:'mini-list',style:'margin-top:4px'});
-  const IN='width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;outline:0;margin-top:8px';
-
-  /* --- Жалобы (единственный раздел поддержки) --- */
-  const dRep=sec('Жалобы','Сюда попадают жалобы игроков. «Закрыть» — вопрос решён, «Удалить» — убрать контент.');
-  const lRep=mini();dRep.append(lRep);
+  Promise.all(jobs).then(rs=>{
+    const m={};rs.filter(Boolean).forEach(x=>m[x.k]=x);
+    const cards=[];
+    if(m.q)cards.push(card('bell','На проверке',m.q.n,m.q.n?'ждут модератора':'пусто'));
+    if(m.rep)cards.push(card('flag','Жалобы',m.rep.n,m.rep.n?'нужно внимание':'чисто'));
+    if(m.ban)cards.push(card('shield','Баны',m.ban.n));
+    if(m.on)cards.push(card('users','В сети',m.on.n,'сотрудников'));
+    if(m.chat===false)cards.push(card('video','Модерация','!', 'группа не настроена'));
+    sum.replaceChildren(...(cards.length?cards:[h('div',{class:'hint',style:'padding:8px 4px'},'Статистика недоступна')]));
+  });
+}
+function staffTasks(body){
+  const isSup=S.me.role==='support';
+  const qWrap=h('div');body.append(qWrap);
+  if(!isSup){
+    api('/api/staff/queue').then(r=>{
+      S.me.pending=r.items.length;nav();
+      const qsec=h('div',{class:'f box'},h('h3',{},'На проверке'),
+        h('div',{class:'hint',style:'margin-bottom:8px'},r.items.length?r.items.length+' '+plural(r.items.length,['объявление','объявления','объявлений'])+' ждут решения модератора в группе':'Очередь пуста — всё проверено.'));
+      const canDel=S.me.role==='owner'||S.me.role==='admin';
+      if(!r.items.length)qsec.append(h('div',{class:'hint'},'Новых объявлений нет.'));
+      r.items.forEach(a=>{
+        const kids=[h('h3',{},'#'+a.id+' '+(a.title||'')),
+          a.photos.length?h('div',{class:'ph',style:'margin-top:10px'},a.thumbs.map((t,i)=>h('div',{onclick:()=>viewer(a.photos,i)},lazyImg(t,'',a.photos[i])))):null,
+          h('div',{class:'price',style:'margin-top:10px'},a.price+' · '+catLabel(a.category)),h('p',{class:'desc'},a.description),
+          h('div',{class:'hint'},'Автор: '+(a.author||'—')+(a.nick?' · ник '+a.nick:'')+(a.game_phone?' · номер '+a.game_phone:'')+(a.phone?' · '+a.phone:'')),
+          h('div',{class:'hint'},'Решение принимается в группе модерации.')];
+        if(canDel)kids.push(h('div',{class:'tools'},h('button',{class:'btn sm sec',onclick:()=>ask('Удалить объявление #'+a.id+'?',async()=>{try{await post('/api/admin/ad/remove',{id:a.id,reason:'удалено из штаба'});toast('Объявление удалено');staffView()}catch(e){toast(e.message)}})},'Удалить')));
+        qsec.append(h('div',{style:'margin-top:14px;padding-top:14px;border-top:1px solid var(--line)'},...kids));
+      });
+      qWrap.replaceChildren(qsec);
+    }).catch(()=>{qWrap.remove()});
+  }else qWrap.remove();
+  const box=h('div',{class:'f box'});body.append(box);
+  const dRep=staffSec(box,'Жалобы','Сюда попадают жалобы игроков. «Закрыть» — вопрос решён, «Удалить» — убрать контент.');
+  const lRep=staffMini();dRep.append(lRep);
   api('/api/admin/reports').then(r=>{
     const rows=[];
     (r.ads||[]).forEach(x=>rows.push(h('div',{class:'mini-row'},h('div',{},h('b',{},'Объявление #'+x.ad_id+' · '+(x.title||'?')),h('small',{},'от '+x.user_id+(x.reason?' · '+x.reason:'')+' · '+ago(x.ts))),
@@ -1857,39 +1887,13 @@ function adminPanel(){
     });
     lRep.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Открытых жалоб нет')]));
   }).catch(e=>lRep.replaceChildren(h('div',{class:'hint'},e.message)));
-  if(isSup)return box;
-
-  /* --- Онлайн --- */
-  const dOn=sec('Онлайн','Кто из сотрудников сейчас в сети.');
-  const onl=mini();dOn.append(onl);
-  api('/api/admin/staff_online').then(r=>{
-    const items=r.items||[];
-    const rows=items.map(x=>{
-      const av=avatarEl({avatar:x.avatar,name:x.name},'avatar sm');
-      const priv=x.privilege&&PRIV_LABEL[x.privilege]?h('span',{class:'badge role r-'+x.privilege},PRIV_LABEL[x.privilege]):null;
-      const seen=x.online?'в сети '+ago(x.active):(x.active?'был в сети '+ago(x.active):'ещё не заходил');
-      return h('div',{class:'mini-row'},h('div',{class:'rev-who'},av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),priv),h('small',{},'ID '+x.id+' · '+seen))),
-        h('span',{class:'badge '+(x.online?'online':'offline')},x.online?'в сети':'не в сети'));
-    });
-    onl.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Сотрудников нет')]),
-      h('div',{class:'hint',style:'margin-top:8px'},'«В сети» — активность за последние 5 минут.'));
-  }).catch(e=>onl.replaceChildren(h('div',{class:'hint'},e.message)));
-
-  /* --- Баны --- */
-  const dBan=sec('Баны','Забаненные игроки не могут подавать объявления и писать боту.');
-  const lBan=mini();dBan.append(lBan);
-  api('/api/admin/bans').then(r=>{
-    const rows=(r.items||[]).map(x=>{
-      const term=x.ban_until?('до '+new Date(x.ban_until*1000).toLocaleDateString('ru-RU')):'навсегда';
-      return h('div',{class:'mini-row'},h('div',{},h('b',{},x.display_name||('Игрок '+x.user_id)),h('small',{},'ID '+x.user_id+' · '+term+(x.reason?' · '+x.reason:''))),
-        h('button',{class:'btn sm',onclick:async()=>{try{await post('/api/admin/user',{who:x.user_id,action:'unban'});toast('Разбанен');staffView()}catch(e){toast(e.message)}}},'Разбанить'));
-    });
-    lBan.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Забаненных нет')]));
-  }).catch(e=>lBan.replaceChildren(h('div',{class:'hint'},e.message)));
-
-  /* --- Люди --- */
-  const dPpl=sec('Люди','Привилегии, роли и баны. Найди игрока по @username или ID.');
-  const pq=h('input',{type:'text',placeholder:'@username или ID',style:IN});
+}
+function staffPeople(body){
+  const canRoles=S.me.role==='owner'||S.me.role==='creator'||S.me.role==='admin';
+  const canVerify=S.me.role==='owner';
+  const box=h('div',{class:'f box'});body.append(box);
+  const dPpl=staffSec(box,'Найти игрока','Выдай роль или привилегию по @username или ID — сработает при первом входе игрока.');
+  const pq=h('input',{type:'text',placeholder:'@username или ID',style:STAFF_IN});
   const pl=h('div',{class:'mini-list',style:'margin-top:8px'},h('div',{class:'hint'},'Введи ник или ID — поиск по Enter'));
   const doGrant=async(kind)=>{
     const who=pq.value.trim();if(!who)return toast('Введи @username или ID');
@@ -1911,7 +1915,7 @@ function adminPanel(){
     canVerify&&h('button',{class:'btn sm sec',onclick:()=>doGrant('verified0')},'Снять галочку'),
     h('button',{class:'btn sm sec',onclick:()=>doGrant('')},'Снять привилегию'));
   dPpl.append(pq,pl,grantRow,h('div',{class:'hint',style:'margin-top:8px'},
-    canRoles?'Можно выдать прямо по @username — сработает при первом входе игрока. «Админ» и «Создатель» видны только владельцу.':'Ролями управляют администраторы — кодеру доступны баны, категории и контент.'));
+    canRoles?'«Админ» и «Создатель» видны только владельцу.':'Ролями управляют администраторы — кодеру доступны баны, категории и контент.'));
   const privFind=async()=>{
     pl.replaceChildren(h('div',{class:'hint'},'Загрузка...'));
     try{
@@ -1934,62 +1938,58 @@ function adminPanel(){
     }catch(e){pl.replaceChildren(h('div',{class:'hint'},e.message))}
   };
   pq.onkeydown=e=>{if(e.key==='Enter')privFind()};
-
-  /* --- Команда --- */
-  const dTeam=sec('Команда','Сотрудники, ютуберы, стримеры и обладатели галочки. Тап по строке — открыть профиль.');
-  const tl=mini();dTeam.append(tl);
-  api('/api/admin/team').then(r=>{
+  const dTeam=staffSec(box,'Команда','Сотрудники, ютуберы, стримеры и обладатели галочки. Тап по строке — открыть профиль.');
+  const tl=staffMini();dTeam.append(tl);
+  Promise.all([api('/api/admin/team'),api('/api/admin/staff_online').catch(()=>({items:[]}))]).then(([r,on])=>{
+    const online=new Set((on.items||[]).filter(x=>x.online).map(x=>x.id));
     const rows=(r.items||[]).map(x=>{
       const av=avatarEl({avatar:x.avatar,name:x.name},'avatar sm');
-      const seen=x.online?'в сети':(x.active?'был(а) '+ago(x.active):'ещё не заходил(а)');
+      const seen=online.has(x.id)?'в сети':(x.active?'был(а) '+ago(x.active):'ещё не заходил(а)');
       return h('div',{class:'mini-row',style:'cursor:pointer',onclick:()=>openProfile(x.id)},
         av,h('div',{},h('b',{},x.name,' ',roleBadge(x.role),privBadge({privilege:x.privilege}),x.verified?verifiedBadge({verified:1}):null),h('small',{},'ID '+x.id+' · '+seen)));
     });
     tl.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Пока никого — выдай роли или привилегии выше')]));
   }).catch(e=>tl.replaceChildren(h('div',{class:'hint'},e.message)));
-
-  /* --- Продвижение --- */
-  const dVip=sec('Продвижение','Бейдж «ТОП» и верх ленты на выбранный срок.');
-  const vipAd=h('input',{type:'text',inputmode:'numeric',placeholder:'ID объявления',style:IN});
+  const dBan=staffSec(box,'Баны','Забаненные игроки не могут подавать объявления и писать боту.');
+  const lBan=staffMini();dBan.append(lBan);
+  api('/api/admin/bans').then(r=>{
+    const rows=(r.items||[]).map(x=>{
+      const term=x.ban_until?('до '+new Date(x.ban_until*1000).toLocaleDateString('ru-RU')):'навсегда';
+      return h('div',{class:'mini-row'},h('div',{},h('b',{},x.display_name||('Игрок '+x.user_id)),h('small',{},'ID '+x.user_id+' · '+term+(x.reason?' · '+x.reason:''))),
+        h('button',{class:'btn sm',onclick:async()=>{try{await post('/api/admin/user',{who:x.user_id,action:'unban'});toast('Разбанен');staffView()}catch(e){toast(e.message)}}},'Разбанить'));
+    });
+    lBan.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Забаненных нет')]));
+  }).catch(e=>lBan.replaceChildren(h('div',{class:'hint'},e.message)));
+}
+function staffBoard(body){
+  const box=h('div',{class:'f box'});body.append(box);
+  const dSt=staffSec(box,'Группа модерации','Бот проверяет объявления в отдельной группе. Если статус «сбой» — модерация встала, проверь права бота.');
+  const stl=staffMini();dSt.append(stl);
+  api('/api/admin/overview').then(r=>{
+    stl.replaceChildren(h('div',{class:'mini-row'},
+      h('div',{},h('b',{},r.moderation_chat?'Бот на связи':'Группа не настроена'),h('small',{},r.moderation_chat?'Объявления падают в группу и проверяются там':(r.moderation_info||'Бот не видит группу модерации'))),
+      h('span',{class:'badge '+(r.moderation_chat?'online':'offline')},r.moderation_chat?'ок':'сбой')));
+  }).catch(e=>stl.replaceChildren(h('div',{class:'hint'},e.message)));
+  const dVip=staffSec(box,'Продвижение','Бейдж «ТОП» и верх ленты на выбранный срок.');
+  const vipAd=h('input',{type:'text',inputmode:'numeric',placeholder:'ID объявления',style:STAFF_IN});
   vipAd.oninput=()=>{vipAd.value=vipAd.value.replace(/\D/g,'')};
-  const vipDays=h('input',{type:'text',inputmode:'numeric',placeholder:'Дней ТОП',style:IN});
+  const vipDays=h('input',{type:'text',inputmode:'numeric',placeholder:'Дней ТОП',style:STAFF_IN});
   vipDays.oninput=()=>{vipDays.value=vipDays.value.replace(/\D/g,'')};
   dVip.append(vipAd,vipDays,h('div',{class:'tools',style:'margin-top:8px'},
-    h('button',{class:'btn sm',onclick:async()=>{try{await post('/api/admin/vip',{id:+vipAd.value,days:+vipDays.value||7});toast('ТОП применён')}catch(e){toast(e.message)}}},'Закрепить ТОП')),
-    h('div',{class:'hint',style:'margin-top:8px'},'Роли и привилегии — в разделе «Люди» выше.'));
-
-  /* --- Категории --- */
-  const dCat=sec('Категории','Свои категории добавляют игроки при подаче. Здесь их можно скрыть из фильтра и подачи.');
-  const catName=h('input',{type:'text',maxlength:40,placeholder:'Название категории',style:IN});
-  const cl=mini();dCat.append(catName,h('div',{class:'tools',style:'margin-top:8px'},
+    h('button',{class:'btn sm',onclick:async()=>{try{await post('/api/admin/vip',{id:+vipAd.value,days:+vipDays.value||7});toast('ТОП применён')}catch(e){toast(e.message)}}},'Закрепить ТОП')));
+  const dCat=staffSec(box,'Категории','Свои категории добавляют игроки при подаче. Здесь их можно скрыть из фильтра и подачи.');
+  const catName=h('input',{type:'text',maxlength:40,placeholder:'Название категории',style:STAFF_IN});
+  const cl=staffMini();dCat.append(catName,h('div',{class:'tools',style:'margin-top:8px'},
     h('button',{class:'btn sm',onclick:async()=>{try{await post('/api/admin/category',{name:catName.value,on:true});toast('Категория добавлена');staffView()}catch(e){toast(e.message)}}},'Добавить')),cl);
   api('/api/admin/categories').then(r=>{cl.replaceChildren(...((r.items||[]).map(c=>h('div',{class:'mini-row'},h('div',{},h('b',{},c.name),h('small',{},'объявлений '+c.ads+(c.custom?' · своя':' · базовая'))),c.custom?h('button',{class:'btn sm sec',onclick:async()=>{try{await post('/api/admin/category',{name:c.name,on:!c.active});toast(c.active?'Категория скрыта':'Категория показана');staffView()}catch(e){toast(e.message)}}},c.active?'Скрыть':'Показать'):h('span',{class:'badge'},'on')))))}).catch(()=>{});
-
-  /* --- Обзор --- */
-  const dOv=sec('Обзор','Цифры доски и последние решения модераторов.');
-  const ol=mini();dOv.append(ol);
-  api('/api/admin/overview').then(r=>{
-    const a=r.ads||{};const u=r.users||{};
-    const modRows=(r.modlog||[]).slice(0,5).map(x=>h('div',{class:'mini-row'},
-      h('div',{},h('b',{},(x.action_label||x.action)+' №'+x.ad_id),h('small',{},(x.title?x.title+' · ':'')+(x.reason?'причина: '+x.reason+' · ':'')+ago(x.ts))),
-      h('span',{class:'badge'},x.actor_name||('#'+(x.actor_id||x.actor)))));
-    ol.replaceChildren(
-      h('div',{class:'mini-row'},h('div',{},h('b',{},'Игроки на доске'),h('small',{},'всего '+(u.total||0)+' · забанено '+(u.banned||0))),h('span',{class:'badge lvl lvl-25'},'всего')),
-      h('div',{class:'mini-row'},h('div',{},h('b',{},'Объявления'),h('small',{},'в ленте '+(a.active||0)+' · на проверке '+(a.pending||0)+' · продано '+(a.sold||0))),h('span',{class:'badge'},'доска')),
-      h('div',{class:'mini-row'},h('div',{},h('b',{},'Жалобы'),h('small',{},(r.reports||0)+' на объявления · '+(r.review_reports||0)+' на отзывы')),
-        h('span',{class:'badge '+((r.reports||0)+(r.review_reports||0)?'':'offline')},(r.reports||0)+(r.review_reports||0)?'есть':'чисто')),
-      h('div',{class:'mini-row'},h('div',{},h('b',{},'Группа модерации'),h('small',{},r.moderation_chat?'бот на связи — объявления проверяются там':'ВНИМАНИЕ: не настроена — '+(r.moderation_info||'бот не видит группу'))),
-        h('span',{class:'badge '+(r.moderation_chat?'online':'offline')},r.moderation_chat?'ок':'сбой')),
-      ...modRows);
-  }).catch(e=>ol.replaceChildren(h('div',{class:'hint'},e.message)));
-
-  /* --- Журнал --- */
-  const dLog=sec('Журнал модерации','Каждое решение по объявлению: кто, что и почему. Новые записи сверху.');
-  const ll=mini();dLog.append(ll);
+}
+function staffLog(body){
+  const box=h('div',{class:'f box'});body.append(box);
+  const dLog=staffSec(box,'Журнал модерации','Каждое решение по объявлению: кто, что и почему. Новые записи сверху.');
+  const ll=staffMini();dLog.append(ll);
   api('/api/admin/modlog').then(r=>{const list=(r.items||[]).slice(0,20);ll.replaceChildren(...(list.length?list.map(x=>h('div',{class:'mini-row'},
     h('div',{},h('b',{},(x.action_label||x.action)+' · «'+(x.title||'без названия')+'»'),h('small',{},'№'+x.ad_id+(x.reason?' · причина: '+x.reason:'')+' · '+ago(x.ts))),
     h('span',{class:'badge'},x.actor_name||('#'+(x.actor_id||x.actor))))):[h('div',{class:'hint'},'Записей пока нет — сюда падают одобрения, отклонения и удаления объявлений.')]))}).catch(e=>ll.replaceChildren(h('div',{class:'hint'},e.message)));
-  return box;
 }
 
 /* ---------- рейтинг ---------- */
