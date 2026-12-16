@@ -1136,6 +1136,7 @@ function openAd(a,fromMine){
           h('div',{class:'rev-who'},h('b',{},v.author||'Покупатель'),v.level?lvlBadge(v.level,'ур. '+v.level):null),
           h('span',{},(v.rating==null?'—':v.rating)+' / 5 · ',ago(v.ts)),
           h('button',{class:'ib','aria-label':'Пожаловаться на отзыв',style:'width:30px;height:30px',onclick:()=>ask('Пожаловаться на этот отзыв?',async()=>{try{await post('/api/review/report',{id:v.id,reason:'Похоже на фейковый отзыв'});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},svg('flag'))),
+        v.ad?h('div',{class:'hint',style:'margin:-4px 0 4px'},'к объявлению «'+v.ad+'»'):null,
         v.text?h('p',{},v.text):null,
         v.tips?h('div',{class:'rev-tips'},h('b',{},'Важно знать другим'),v.tips):null));
       const note=r.can||!r.reason?null:h('div',{class:'hint',style:'margin-top:8px'},r.reason);

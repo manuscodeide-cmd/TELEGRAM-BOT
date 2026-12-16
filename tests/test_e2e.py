@@ -176,6 +176,16 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
                                       json={"id": rid, "reason": "фейк"})
         self.assertEqual(status, 200, data)
 
+        # отзывы уровня продавца: новое объявление того же продавца показывает старые отзывы
+        d2 = await self.post_ad(uid=5000, title="Второй лот продавца")
+        await self.approve(d2["id"])
+        status, rv2 = await self.api("get", f"/api/reviews?ad_id={d2['id']}", uid=8000)
+        self.assertEqual(status, 200, rv2)
+        self.assertEqual(rv2["count"], 1)
+        self.assertEqual(rv2["items"][0]["ad"], "Скин для теста отзывов")
+        # на новом объявлении отзыв оставить нельзя без открытия контактов
+        self.assertFalse(rv2["can"])
+
     async def test_edit_renew_sold_fav_view(self):
         d = await self.post_ad(uid=5000, title="Объявление на редактирование")
         ad_id = d["id"]

@@ -1340,22 +1340,27 @@ async def start(B, bot, port):
         if not ad or ad["status"] not in ("active", "sold"):
             return err("Объявление недоступно", 404)
         uid = request["user"]["id"]
-        stat = B.q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE ad_id=?",
-                   (ad_id,), "one")
-        rows = B.q("""SELECT rv.id, rv.rating, rv.text, rv.tips, rv.ts, rv.user_id,
-                            u.display_name, u.level
-                      FROM reviews rv LEFT JOIN users u ON u.user_id=rv.user_id
-                      WHERE rv.ad_id=? ORDER BY rv.ts DESC LIMIT 50""", (ad_id,), "all")
+        seller_id = ad["user_id"]
+        # Отзывы уровня продавца — как рейтинг в ленте (seller_id), а не только по этому объявлению.
+        stat = B.q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=?",
+                   (seller_id,), "one")
+        rows = B.q("""SELECT rv.id, rv.ad_id, rv.rating, rv.text, rv.tips, rv.ts, rv.user_id,
+                            u.display_name, u.level, a.title AS ad_title
+                      FROM reviews rv
+                      LEFT JOIN users u ON u.user_id=rv.user_id
+                      LEFT JOIN ads a ON a.id=rv.ad_id
+                      WHERE rv.seller_id=? ORDER BY rv.ts DESC LIMIT 50""", (seller_id,), "all")
         unlocked = B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one") is not None
-        own = ad["user_id"] == uid
+        own = seller_id == uid
         already = B.q("SELECT 1 FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, uid), "one") is not None
         return web.json_response({
-            "rating": stat["av"], "count": stat["n"], "seller": B.public_profile(ad["user_id"]),
+            "rating": stat["av"], "count": stat["n"],
             "can": unlocked and not own and not already,
             "reason": ("Это твоё объявление" if own else
                        "Ты уже оставил отзыв" if already else
                        "" if unlocked else "Отзыв могут оставить покупатели, открывшие контакты"),
-            "items": [{"id": r["id"], "rating": r["rating"], "text": B.dec(r["text"]),
+            "items": [{"id": r["id"], "ad_id": r["ad_id"], "ad": B.dec(r["ad_title"] or ""),
+                       "rating": r["rating"], "text": B.dec(r["text"]),
                        "tips": B.dec(r["tips"] or ""), "ts": r["ts"],
                        "author": r["display_name"] or "Покупатель", "level": r["level"] or 1} for r in rows],
         })
