@@ -356,9 +356,8 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .badge.lvl-1{background:var(--soft);color:var(--muted)}
 .badge.online{background:#1a7f4e;border-color:#1a7f4e;color:#fff}
 .badge.offline{background:var(--soft);border-color:var(--line);color:var(--muted)}
-.badge.lvl-10{background:#dbeafe;color:#1d4ed8}
-.badge.lvl-25{background:#ede9fe;color:#6d28d9}
-.badge.lvl-50{background:linear-gradient(135deg,#e0533d,#d97b2b);color:#fff}
+.badge.lvl-10,.badge.lvl-25{background:var(--accent-soft);color:var(--accent)}
+.badge.lvl-50{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .badge.role{font-weight:700;letter-spacing:.03em;text-transform:uppercase;font-size:10.5px;padding:3px 9px;background:var(--soft);border-color:var(--line);color:var(--muted)}
 .badge.r-owner{background:linear-gradient(135deg,#52525b,#18181b);border-color:#18181b;color:#fff}
 .badge.r-creator{background:#c026d3;border-color:#c026d3;color:#fff}
@@ -1051,7 +1050,7 @@ function avFallback(p,cls){
   const ch=m?m[0].toUpperCase():'?';
   let hsh=0;for(const c of src)hsh=(hsh*31+c.charCodeAt(0))>>>0;
   const hue=hsh%360;
-  return h('div',{class:cls+' av-letter',style:'background:linear-gradient(135deg,hsl('+hue+',62%,40%),hsl('+((hue+55)%360)+',62%,55%))'},ch);
+  return h('div',{class:cls+' av-letter',style:'background:linear-gradient(135deg,hsl('+hue+',42%,38%),hsl('+((hue+45)%360)+',42%,50%))'},ch);
 }
 function avatarEl(p,cls='avatar sm'){
   if(!(p&&p.avatar))return avFallback(p,cls);
