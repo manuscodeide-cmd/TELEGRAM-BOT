@@ -353,7 +353,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .profile-box .who b{display:block;font-size:19px;overflow-wrap:anywhere}.profile-box .who small{color:var(--muted)}
 .stat-grid{grid-template-columns:repeat(3,1fr)}
 .head+.f,.head+.profile-box{margin-top:12px}
-.line{border:0;margin:0 12px 10px}
+.line{border:0;margin:0 12px 10px;content-visibility:auto;contain-intrinsic-size:auto 96px}
 .line .pic{width:100px;align-self:flex-start}
 .f.box{border:0;margin:0 12px 12px}
 .cats button{font-size:12px;letter-spacing:-.02em;padding:11px 2px}
@@ -513,7 +513,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .bar{padding:10px 12px 8px}
 .sort .sbtn.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .grid{gap:10px;padding:0 12px}
-.tile{border:1px solid var(--line);border-radius:12px;box-shadow:none}
+.tile{border:1px solid var(--line);border-radius:12px;box-shadow:none;content-visibility:auto;contain-intrinsic-size:auto 340px}
 .tile:hover{box-shadow:none}
 .tile .pic{aspect-ratio:4/3}
 .tile .tb{padding:10px}
@@ -721,7 +721,7 @@ const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
 const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
 const STATUS={pending:'На проверке',active:'В ленте',rejected:'Отклонено',sold:'Снято',removed:'Удалено модератором',publishing:'Публикуется',expired:'Срок истёк'};
-const DURS=[[3600,'1 час'],[21600,'6 часов'],[86400,'1 день'],[259200,'3 дня'],[604800,'7 дней'],[1209600,'14 дней'],[2592000,'30 дней']];
+const DURS=[[3600,'1 час'],[21600,'6 часов'],[86400,'1 день'],[259200,'3 дня'],[604800,'7 дней']];
 const ICON={
   heart:'<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
   eye:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>',
@@ -1004,7 +1004,6 @@ function go(t){S.tab=t;S.shown=20;load()}
 let headH=0;
 function measureHead(){
   headH=headEl?headEl.offsetHeight:0;
-  if(headEl&&headEl.classList.contains('hide'))headEl.style.marginTop=(-headH)+'px';
   layoutCats();
 }
 function layoutCats(){
@@ -2209,8 +2208,8 @@ addEventListener('scroll',()=>{
       /* гистерезис пошире: на коротких лентах overscroll-«резинка» дёргает scrollY
          вверх-вниз и без запаса шапка бы дёргалась туда-сюда */
       const hide=y>headH+40&&y>lastY+10, show=y<lastY-10||y<=headH+40;
-      if(hide&&!headEl.classList.contains('hide')){headEl.style.marginTop=(-headH)+'px';headEl.classList.add('hide');layoutCats()}
-      else if(show&&headEl.classList.contains('hide')){headEl.classList.remove('hide');headEl.style.marginTop='0px';layoutCats()}
+      if(hide&&!headEl.classList.contains('hide')){headEl.classList.add('hide');layoutCats()}
+      else if(show&&headEl.classList.contains('hide')){headEl.classList.remove('hide');layoutCats()}
     }
     lastY=y;
   });

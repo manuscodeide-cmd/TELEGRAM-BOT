@@ -14,7 +14,7 @@ from aiohttp import web
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_RE = re.compile(r"^[0-9a-f]{32}(_t)?\.jpg$")
-THUMB_PX = 1800
+THUMB_PX = 800
 MAX_SIDE = 2560
 # Dev-вход без Telegram удалён: авторизация только через initData бота.
 CAR_DB_PATH = os.path.join(HERE, "car_db.js")
