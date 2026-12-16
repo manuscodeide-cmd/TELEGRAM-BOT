@@ -1,2 +1,8 @@
 nul
 __pycache__/
+data.db
+secret.key
+uploads/
+*.db-journal
+*.db-wal
+*.db-shm
