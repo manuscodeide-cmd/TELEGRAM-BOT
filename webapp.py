@@ -181,6 +181,25 @@ async def start(B, bot, port):
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_warns_user ON user_warns(user_id)")
     B.q("CREATE INDEX IF NOT EXISTS idx_warns_ts ON user_warns(ts)")
+    # Стримы ютуберов/стримеров и внутриигровые уведомления (колокольчик)
+    B.q("""CREATE TABLE IF NOT EXISTS stream_links (
+        user_id INTEGER PRIMARY KEY,
+        url TEXT DEFAULT '',
+        live INTEGER DEFAULT 0,
+        live_ts INTEGER DEFAULT 0,
+        updated_at INTEGER DEFAULT 0
+    )""")
+    B.q("""CREATE TABLE IF NOT EXISTS notifications (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id INTEGER NOT NULL,
+        kind TEXT DEFAULT 'stream',
+        title TEXT DEFAULT '',
+        text TEXT DEFAULT '',
+        link TEXT DEFAULT '',
+        ts INTEGER NOT NULL,
+        read INTEGER DEFAULT 0
+    )""")
+    B.q("CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, read, ts)")
 
     # --- Анти-DDoS: глобальный лимит запросов с одного IP ---
     # Сервер стоит за прокси (Railway), поэтому реальный IP берём из
@@ -499,6 +518,97 @@ async def start(B, bot, port):
         cur = B.q("SELECT notify FROM fav_sellers WHERE user_id=? AND seller_id=?", (uid, sid), "one")
         return web.json_response({"ok": True, "fav_sellers": fav_sellers_of(uid),
                                   "notify": bool(cur["notify"]) if cur else False})
+
+    STREAM_HOSTS = ("twitch.tv", "youtube.com", "youtu.be")
+
+    def stream_row(uid):
+        return B.q("SELECT url, live, live_ts FROM stream_links WHERE user_id=?", (uid,), "one")
+
+    async def stream_get(request):
+        """Состояние своей трансляции + сколько подписчиков получат пуш."""
+        uid = request["user"]["id"]
+        row = stream_row(uid) or {}
+        subs = B.q("SELECT COUNT(*) AS n FROM fav_sellers WHERE seller_id=? AND notify=1", (uid,), "one")["n"]
+        return web.json_response({"url": row.get("url") or "", "live": bool(row.get("live")),
+                                  "live_ts": row.get("live_ts") or 0, "subs": subs or 0})
+
+    async def stream_save(request):
+        """Ютубер/стример сохраняет ссылку и переключает «в эфире».
+        Включение live рассылает уведомление подписчикам (колокольчик в приложении)."""
+        uid = request["user"]["id"]
+        u = B.q("SELECT privilege FROM users WHERE user_id=?", (uid,), "one") or {}
+        if (u.get("privilege") or "") not in ("youtuber", "streamer"):
+            return err("Трансляции доступны ютуберам и стримерам — попроси привилегию у администрации")
+        try:
+            d = await request.json()
+        except Exception:
+            return err("Ошибка")
+        now = int(time.time())
+        row = stream_row(uid) or {}
+        url = (row.get("url") or "")
+        if "url" in d:
+            url = B.clean(str(d.get("url") or ""))[:300].strip()
+            if url and not url.startswith("https://"):
+                return err("Ссылка должна начинаться с https://")
+            if url and not any(h in url.lower() for h in STREAM_HOSTS):
+                return err("Пока поддерживаем Twitch и YouTube — вставь ссылку на канал")
+        live = bool(d.get("live")) if "live" in d else bool(row.get("live"))
+        was_live = bool(row.get("live"))
+        B.q("""INSERT INTO stream_links (user_id, url, live, live_ts, updated_at) VALUES (?,?,?,?,?)
+               ON CONFLICT(user_id) DO UPDATE SET url=excluded.url, live=excluded.live,
+                 live_ts=excluded.live_ts, updated_at=excluded.updated_at""",
+            (uid, url, 1 if live else 0, now if live else 0, now))
+        notified = 0
+        if live and not was_live:
+            me = B.q("SELECT display_name, game_nick FROM users WHERE user_id=?", (uid,), "one") or {}
+            who = pubtxt(B.dec(me.get("game_nick"))) or pubtxt(me.get("display_name")) or f"Игрок {uid}"
+            kind = "Стример" if u.get("privilege") == "streamer" else "Ютубер"
+            fans = B.q("SELECT user_id FROM fav_sellers WHERE seller_id=? AND notify=1 AND user_id<>?",
+                       (uid, uid), "all")
+            for f in fans:
+                B.q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
+                       VALUES (?,?,?,?,?,?,0)""",
+                    (f["user_id"], "stream", f"{kind} в эфире",
+                     f"{who} начал прямой эфир — заходи смотреть", url, now))
+                notified += 1
+            # не раздуваем таблицу: старше 90 дней и сверх 300 на юзера чистим
+            B.q("DELETE FROM notifications WHERE ts<?", (now - 90 * 86400,))
+            for f in fans:
+                B.q("""DELETE FROM notifications WHERE user_id=? AND id NOT IN
+                       (SELECT id FROM notifications WHERE user_id=? ORDER BY ts DESC LIMIT 300)""",
+                    (f["user_id"], f["user_id"]))
+        subs = B.q("SELECT COUNT(*) AS n FROM fav_sellers WHERE seller_id=? AND notify=1", (uid,), "one")["n"]
+        return web.json_response({"ok": True, "url": url, "live": live, "subs": subs or 0,
+                                  "notified": notified})
+
+    async def notify_list(request):
+        uid = request["user"]["id"]
+        rows = B.q("""SELECT id, kind, title, text, link, ts, read FROM notifications
+                      WHERE user_id=? ORDER BY ts DESC LIMIT 50""", (uid,), "all")
+        unread = B.q("SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read=0",
+                     (uid,), "one")["n"] or 0
+        return web.json_response({"items": [{"id": r["id"], "kind": r["kind"], "title": r["title"],
+                                             "text": r["text"], "link": r["link"], "ts": r["ts"],
+                                             "read": bool(r["read"])} for r in rows],
+                                  "unread": unread})
+
+    async def notify_read(request):
+        uid = request["user"]["id"]
+        try:
+            d = await request.json()
+        except Exception:
+            d = {}
+        if d.get("all"):
+            B.q("UPDATE notifications SET read=1 WHERE user_id=? AND read=0", (uid,))
+        else:
+            try:
+                B.q("UPDATE notifications SET read=1 WHERE id=? AND user_id=?",
+                    (int(d.get("id", 0)), uid))
+            except (ValueError, TypeError):
+                pass
+        unread = B.q("SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read=0",
+                     (uid,), "one")["n"] or 0
+        return web.json_response({"ok": True, "unread": unread})
 
     async def leaderboard(request):
         """kind=users — по XP и активности; kind=sellers — по продажам и отзывам."""
@@ -1887,6 +1997,8 @@ async def start(B, bot, port):
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),
         web.post("/api/fav", fav), web.post("/api/view", view), web.post("/api/report", report), web.post("/api/bug", bug_report), web.get("/api/staff/queue", queue),
+        web.get("/api/stream", stream_get), web.post("/api/stream", stream_save),
+        web.get("/api/notify", notify_list), web.post("/api/notify/read", notify_read),
         web.post("/api/seller/fav", seller_fav), web.get("/api/leaderboard", leaderboard),
         web.post("/api/staff/act", staff_act), web.post("/api/admin/mod", admin_mod), web.post("/api/owner/admin", owner_admin),
         web.post("/api/admin/vip", admin_vip), web.get("/api/admin/overview", admin_overview), web.get("/api/admin/users", admin_users), web.get("/api/admin/staff_online", admin_staff_online),
