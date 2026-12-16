@@ -2030,6 +2030,10 @@ async def start(B, bot, port):
                 await asyncio.get_running_loop().run_in_executor(None, B.cleanup_old_sold)
             except Exception:
                 logging.exception("cleanup_old_sold")
+            try:
+                await B.cleanup_digest_posts(bot)
+            except Exception:
+                logging.exception("cleanup_digest_posts")
             await asyncio.sleep(3600)
 
     asyncio.create_task(cleanup_loop())

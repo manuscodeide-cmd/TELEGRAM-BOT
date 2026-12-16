@@ -1785,6 +1785,17 @@ def pick_digest_ads(n=DIGEST_COUNT):
     return [unpack(r) for r in rows]
 
 
+DIGEST_TTL = 7 * 86400   # посты подборки живут в канале до следующей — потом смывает cleanup
+
+
+def _digest_table():
+    try:
+        q("""CREATE TABLE IF NOT EXISTS digest_posts (
+               msg_id INTEGER PRIMARY KEY, delete_at INTEGER NOT NULL)""")
+    except Exception:
+        pass
+
+
 async def post_weekly_digest(bot) -> int:
     """Шапка + топ-5 объявлений недели в канал. Возвращает число опубликованных."""
     if not CHANNEL_ID:
@@ -1792,26 +1803,59 @@ async def post_weekly_digest(bot) -> int:
     ads = pick_digest_ads()
     if len(ads) < DIGEST_MIN_ADS:
         logging.info("Подборка недели: активных объявлений %d — пропуск", len(ads))
+        log_event(f"Подборка недели пропущена — активных объявлений всего {len(ads)}, нужно минимум {DIGEST_MIN_ADS}.")
         return 0
     head = (f"{BRAND}\n{DIV}\n\n"
             "// <b>подборка недели</b>\n\n"
             "Самые популярные объявления за 7 дней — по просмотрам и сохранениям в избранном.\n"
             "Листай ниже ⬇️")
     try:
-        await bot.send_message(CHANNEL_ID, head)
+        head_msg = await bot.send_message(CHANNEL_ID, head)
     except Exception as e:
         logging.warning("Подборка недели: не отправить шапку: %s", e)
+        log_event(f"Подборка недели не опубликована — не удалось отправить шапку в канал: {e}")
         return 0
     sent = 0
+    msg_ids = [head_msg.message_id]
     for ad in ads:
         try:
-            await send_ad(bot, CHANNEL_ID, ad)
+            msg_ids.extend(await send_ad(bot, CHANNEL_ID, ad))
             sent += 1
             await asyncio.sleep(1)   # щадим лимиты при альбоме из 5 постов
         except Exception as e:
             logging.warning("Подборка недели: объявление #%s не ушло: %s", ad.get("id"), e)
+    if sent:
+        _digest_table()
+        delete_at = int(time.time()) + DIGEST_TTL
+        for mid in msg_ids:
+            try:
+                q("INSERT OR REPLACE INTO digest_posts (msg_id, delete_at) VALUES (?,?)", (mid, delete_at))
+            except Exception:
+                pass
     logging.info("Подборка недели: опубликовано %d из %d", sent, len(ads))
+    names = ", ".join(f"#{a.get('id')}" for a in ads[:sent]) or "—"
+    log_event(f"Подборка недели в канале: {sent} объявлений ({names}). Посты провисят {DIGEST_TTL // 86400} дн. и снимутся сами.", keep=True)
     return sent
+
+
+async def cleanup_digest_posts(bot) -> int:
+    """Удаляет посты прошлых подборок из канала — они отслужили свой срок."""
+    _digest_table()
+    rows = q("SELECT msg_id FROM digest_posts WHERE delete_at<=?", (int(time.time()),), "all")
+    n = 0
+    for r in rows:
+        try:
+            await bot.delete_message(CHANNEL_ID, r["msg_id"])
+            n += 1
+        except Exception:
+            pass  # пост уже удалён руками или канал недоступен — запись всё равно чистим
+        try:
+            q("DELETE FROM digest_posts WHERE msg_id=?", (r["msg_id"],))
+        except Exception:
+            pass
+    if n:
+        logging.info("Подборка: удалено старых постов из канала: %d", n)
+    return n
 
 
 async def weekly_digest_loop(bot):
