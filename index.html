@@ -411,7 +411,8 @@ body{overflow-x:hidden}
 :root[data-theme=never-dark]{--bg:#101218;--surface:#171a22;--line:#262b38;--text:#eef0f6;--muted:#8d93a3;--soft:#1f232e;--accent:#6d9bff;--accent-ink:#0d1120}
 ::selection{background:color-mix(in srgb,var(--accent) 18%,transparent)}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-.head{background:var(--surface);color:var(--text);border-radius:0;border-bottom:1px solid var(--line);padding:12px 12px 0}
+.head{background:var(--surface);color:var(--text);border-radius:0;border-bottom:1px solid var(--line);padding:12px 12px 0;transition:transform .3s cubic-bezier(.32,.72,.35,1),margin-top .3s cubic-bezier(.32,.72,.35,1);will-change:transform}
+.head.hide{transform:translateY(-112%)}
 .head.stuck{box-shadow:none}
 .head .brand>span,.head .brand .srv{background:none;color:var(--muted);padding:0}
 .head .gear{background:var(--soft);color:var(--text)}
@@ -709,12 +710,12 @@ const gpCard=rows=>rows.filter(Boolean).length?h('div',{class:'card',style:'marg
 function sorted(list){
   const a=list.slice();
   const price=x=>x.price_num==null?null:x.price_num;
-  const cmp={
+  const cmp=({
     new:(x,y)=>y.id-x.id,
     cheap:(x,y)=>((price(x)==null?Infinity:price(x))-(price(y)==null?Infinity:price(y)))||y.id-x.id,
     exp:(x,y)=>((price(y)==null?-1:price(y))-(price(x)==null?-1:price(x)))||y.id-x.id,
     pop:(x,y)=>(y.likes*3+y.views)-(x.likes*3+x.views)||y.id-x.id,
-  }[S.sort];
+  }[S.sort])||((x,y)=>y.id-x.id);
   a.sort((x,y)=>(y.vip-x.vip)||cmp(x,y));
   return a;
 }
@@ -736,8 +737,9 @@ function tile(a){
   if(photos.length){
     const strip=h('div',{class:'ps'});
     photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p));strip.append(w)});
-    strip.addEventListener('pointerdown',()=>{swiped=false});
-    strip.onscroll=()=>{swiped=true;if(picCount)picCount.textContent=(Math.min(photos.length,Math.round(strip.scrollLeft/strip.clientWidth)+1))+'/'+photos.length};
+    let acc=0,lastL=strip.scrollLeft;
+    strip.addEventListener('pointerdown',()=>{swiped=false;acc=0;lastL=strip.scrollLeft});
+    strip.onscroll=()=>{const d=Math.abs(strip.scrollLeft-lastL);lastL=strip.scrollLeft;acc+=d;if(acc>12)swiped=true;if(picCount)picCount.textContent=(Math.min(photos.length,Math.round(strip.scrollLeft/strip.clientWidth)+1))+'/'+photos.length};
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
   }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
@@ -861,8 +863,8 @@ function sheetShell(title,locked){
 }
 function priceSheet(){
   const s=sheetShell('Цена');s.body.classList.add('f');
-  const lo=h('input',{type:'text',inputmode:'text',maxlength:12,placeholder:'от, например 500к',value:S.pmin!=null?String(S.pmin):''});
-  const hi=h('input',{type:'text',inputmode:'text',maxlength:12,placeholder:'до, например 5кк',value:S.pmax!=null?String(S.pmax):''});
+  const lo=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'от, например 500к',value:S.pmin!=null?String(S.pmin):''});
+  const hi=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'до, например 5кк',value:S.pmax!=null?String(S.pmax):''});
   const hint=h('div',{class:'hint'},'Можно писать «300к» или «5кк». Объявления без числовой цены в фильтре не показываются.');
   const apply=h('button',{class:'btn',type:'button',onclick:()=>{
     const a=lo.value.trim()?parsePrice(lo.value):null,b=hi.value.trim()?parsePrice(hi.value):null;
@@ -1001,9 +1003,11 @@ function openAd(a,fromMine){
   likeBtn.classList.toggle('on',isFav(a.id));
   likeBtn.onclick=async()=>{await toggleFav(a,likeBtn);likeCount.textContent=a.likes};
   const likeCount=h('span',{},a.likes);
-  const car=h('div',{class:'car'},a.photos.map((p,i)=>h('div',{class:'s',onclick:()=>viewer(a.photos,i)},progressive(a.thumbs[i]||a.photos[i],p))));
+  let carMoved=false,carAcc=0,carLast=0;
+  const car=h('div',{class:'car'},a.photos.map((p,i)=>h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}},progressive(a.thumbs[i]||a.photos[i],p))));
   const dots=h('div',{class:'dots'},a.photos.map((_,i)=>h('i',{class:i?'':'on'})));
-  car.onscroll=()=>{const i=Math.round(car.scrollLeft/car.clientWidth);[...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j))};
+  car.addEventListener('pointerdown',()=>{carMoved=false;carAcc=0;carLast=car.scrollLeft});
+  car.onscroll=()=>{const d=Math.abs(car.scrollLeft-carLast);carLast=car.scrollLeft;carAcc+=d;if(carAcc>12)carMoved=true;const i=Math.round(car.scrollLeft/car.clientWidth);[...dots.children].forEach((d,j)=>d.classList.toggle('on',i===j))};
   const box=h('div');
   const sellerBox=h('div',{class:'card',style:'padding:12px'},h('div',{class:'hint'},'Загрузка продавца...'));
   const revBox=h('div',{class:'card'},h('h3',{},'Отзывы'),h('div',{class:'hint'},'Загрузка...'));
@@ -1673,9 +1677,17 @@ function render(){
   else if(S.tab==='top'){shell();topView()}
   else{shell();drawList()}
 }
+let lastY=0;
 addEventListener('scroll',()=>{
   const y=scrollY;
   if(headEl)headEl.classList.toggle('stuck',y>4);
+  if(headEl){
+    const hh=headEl.offsetHeight;
+    const hide=y>hh+24&&y>lastY+4, show=y<lastY-4||y<=hh+24;
+    if(hide&&!headEl.classList.contains('hide')){headEl.style.marginTop=(-hh)+'px';headEl.classList.add('hide')}
+    else if(show&&headEl.classList.contains('hide')){headEl.classList.remove('hide');headEl.style.marginTop='0px'}
+  }
+  lastY=y;
 },{passive:true});
 S.loaded=false;shell();drawList();load();
 </script>
