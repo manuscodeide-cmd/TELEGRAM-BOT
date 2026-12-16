@@ -505,6 +505,12 @@ def init_db():
             q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
             pass
+    # Мусорные литералы «null»/«None», попавшие в базу раньше, показывать нельзя
+    for col in ("display_name", "bio", "avatar_url"):
+        try:
+            q(f"UPDATE users SET {col}='' WHERE lower(trim(COALESCE({col},''))) IN ('null','none','undefined')")
+        except Exception:
+            pass
     sync_game_hashes()
     # Старые категории переливаем в новую структуру из 7 разделов
     CAT_MIGRATE = {
@@ -1068,13 +1074,24 @@ def public_profile(uid):
         return None
     stats = profile_stats(uid)
     xp = int(u.get("xp") or 0)
+    _junk = ("null", "none", "undefined")
+    name = (u.get("display_name") or "").strip()
+    bio = dec(u.get("bio")) if u.get("bio") else ""
+    avatar = (u.get("avatar_url") or "").strip()
+    if name.lower() in _junk:
+        name = ""
+    if bio.lower() in _junk:
+        bio = ""
+    if avatar.lower() in _junk:
+        avatar = ""
     return {
         "id": uid,
-        "name": u.get("display_name") or f"Игрок {uid}",
-        "bio": dec(u.get("bio")) if u.get("bio") else "",
-        "avatar": u.get("avatar_url") or "",
-        "game_nick": (dec(u.get("game_nick")) or u.get("game_nick") or ""),
-        "game_id": (dec(u.get("game_id")) or u.get("game_id") or ""),
+        "name": name or f"Игрок {uid}",
+        "bio": bio,
+        "avatar": avatar,
+        # dec() при неудаче возвращает '' — сырой мусор из базы («null», шифротекст) не показываем
+        "game_nick": dec(u.get("game_nick")) or "",
+        "game_id": dec(u.get("game_id")) or "",
         "tg_link": u.get("tg_link") != 0,
         "xp": xp,
         "level": level_info(xp),
