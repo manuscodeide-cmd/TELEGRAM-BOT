@@ -440,8 +440,10 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .head.hide{transform:translateY(-112%)}
 .head.stuck{box-shadow:none}
 .head .brand>span,.head .brand .srv{background:none;color:var(--muted);padding:0}
-.head .gear{background:var(--soft);color:var(--text)}
-.head .gear:active{background:var(--line)}
+.head .gear{background:color-mix(in srgb,var(--accent) 13%,var(--surface));color:var(--accent);border-color:color-mix(in srgb,var(--accent) 32%,var(--line))}
+.head .gear:active{background:color-mix(in srgb,var(--accent) 24%,var(--surface))}
+.brand-fav{display:inline-flex;color:#e5484d}
+.brand-fav svg{width:16px;height:16px;fill:currentColor;stroke:none}
 .head :focus-visible{outline-color:var(--accent)}
 .logo-img{box-shadow:none}
 .search,.head .search{background:var(--soft);border:1px solid transparent;height:44px}
@@ -672,6 +674,7 @@ Object.assign(ICON,{
   biz:'<rect x="3" y="8" width="18" height="12" rx="2"/><path d="M9 8V5h6v3M3 13h18"/>',
   tool:'<path d="M14 6a4 4 0 0 0 5 5l-9 9-4-4 9-9z"/>',
   settings:'<path d="M4 8h9M17 8h3M4 16h3M11 16h9"/><circle cx="15" cy="8" r="2"/><circle cx="9" cy="16" r="2"/>',
+  theme:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" stroke="none"/>',
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.4a2.6 2.6 0 1 1 3.5 2.4c-.8.4-1.1 1-1.1 1.8v.4"/><circle cx="12" cy="16.6" r="1" fill="currentColor" stroke="none"/>',
   trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H4.5a3.5 3.5 0 0 0 3.6 3.4M16 6h3.5a3.5 3.5 0 0 1-3.6 3.4"/><path d="M12 13v4M8.5 20h7M9.5 17h5"/>',
   hash:'<path d="M9.5 4 7.5 20M16.5 4l-2 16M4.5 9.5h15M3.5 15h15"/>',
@@ -869,8 +872,8 @@ function shell(){
     const sel=h('div',{class:'sort'},S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
-      h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
+      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
+      h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('theme')))),
       searchEl,favChips);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
        а разделы всегда остаются под рукой и не перекрываются лентой */
