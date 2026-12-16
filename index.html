@@ -1265,6 +1265,9 @@ function openForm(){
   const setKind=k=>{st.kind=k;
     const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;
     desc.placeholder=(k==='buy'&&COND_CATS.includes(st.cat))?kt.descCond:kt.desc;
+    const buying=k==='buy';
+    qtyLab.replaceChildren(buying?'Сколько кейсов ищешь':'Количество кейсов',h('em',{},'шт.'));
+    unitLab.replaceChildren(buying?'Цена за штуку, которую готов отдать':'Цена за одну штуку, ₽');
     kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)))};
   const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
     ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
@@ -1358,15 +1361,19 @@ function openForm(){
   unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');syncCase()};
   livePriceFormat(unitIn);
   const caseTotal=h('div',{class:'hint',style:'margin-top:6px'});
+  const qtyLab=h('label',{},'Количество кейсов',h('em',{},'шт.'));
+  const unitLab=h('label',{},'Цена за одну штуку, ₽');
   const caseFields=h('div',{class:'sec',style:'display:none'},
-    h('label',{},'Количество кейсов',h('em',{},'шт.')),qtyIn,
-    h('label',{},'Цена за одну штуку, ₽',h('em',{},'₽')),unitIn,caseTotal);
+    qtyLab,qtyIn,unitLab,unitIn,caseTotal);
   function syncCase(){
     if(st.cat!=='Кейсы'){caseFields.style.display='none';price.readOnly=false;price.placeholder='Например: 5.200.000';return}
-    caseFields.style.display='block';price.readOnly=true;price.placeholder='Итог: количество × цена за штуку';
+    const buying=st.kind==='buy';
+    caseFields.style.display='block';price.readOnly=true;
+    price.placeholder=buying?'Твой бюджет: количество × цена за штуку':'Итог: количество × цена за штуку';
     const q=parseInt(qtyIn.value,10)||0,u=parsePrice(unitIn.value)||0;
-    if(q>0&&u>0){price.value=fmt(q*u);phint.textContent='Итого: '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽';caseTotal.textContent=''}
-    else{price.value='';phint.textContent='Укажи количество и цену за штуку — итог посчитается сам';caseTotal.textContent=''}
+    const totWord=buying?'Бюджет':'Итого';
+    if(q>0&&u>0){price.value=fmt(q*u);phint.textContent=totWord+': '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽';caseTotal.textContent=''}
+    else{price.value='';phint.textContent=(buying?'Укажи, сколько кейсов ищешь и цену за штуку':'Укажи количество и цену за штуку')+' — итог посчитается сам';caseTotal.textContent=''}
   }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
@@ -1554,16 +1561,21 @@ function editAd(a){
   unitIn.oninput=()=>{unitIn.value=unitIn.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');syncCaseE()};
   livePriceFormat(unitIn);
   const caseHint=h('div',{class:'hint',style:'margin-top:6px'});
+  const qtyLabE=h('label',{},'Количество кейсов');
+  const unitLabE=h('label',{},'Цена за одну штуку, ₽');
   const caseBox=h('div',{style:'margin-top:10px',display:isCase()?'block':'none'},
-    h('label',{},'Количество кейсов'),qtyIn,h('label',{},'Цена за одну штуку, ₽'),unitIn,caseHint);
+    qtyLabE,qtyIn,unitLabE,unitIn,caseHint);
   function syncCaseE(){
+    const buying=kind.value==='buy';
+    qtyLabE.textContent=buying?'Сколько кейсов ищешь':'Количество кейсов';
+    unitLabE.textContent=buying?'Цена за штуку, которую готов отдать, ₽':'Цена за одну штуку, ₽';
     if(!isCase()){caseBox.style.display='none';price.readOnly=false;return}
     caseBox.style.display='block';price.readOnly=true;
     const q=parseInt(qtyIn.value,10)||0,u=parsePrice(unitIn.value)||0;
-    if(q>0&&u>0){price.value=fmt(q*u);caseHint.textContent='Итого: '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽'}
-    else{price.value='';caseHint.textContent='Укажи количество и цену за штуку — итог посчитается сам'}
+    if(q>0&&u>0){price.value=fmt(q*u);caseHint.textContent=(buying?'Бюджет':'Итого')+': '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽'}
+    else{price.value='';caseHint.textContent=(buying?'Укажи, сколько кейсов ищешь и цену за штуку':'Укажи количество и цену за штуку')+' — итог посчитается сам'}
   }
-  cat.onchange=()=>{syncCar();syncSub();syncCaseE()};syncCar();syncSub();syncCaseE();
+  kind.onchange=syncCaseE;cat.onchange=()=>{syncCar();syncSub();syncCaseE()};syncCar();syncSub();syncCaseE();
   const save=h('button',{class:'btn',type:'button'},'Сохранить и отправить на проверку');
   save.onclick=async()=>{
     if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');

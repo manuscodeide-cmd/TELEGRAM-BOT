@@ -2,6 +2,7 @@ import asyncio
 import hashlib
 import hmac
 import html
+import io
 import json
 import logging
 import os
@@ -15,6 +16,7 @@ import sys
 import tempfile
 import time
 import uuid
+import zipfile
 from datetime import datetime, timedelta, timezone
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
@@ -26,6 +28,7 @@ from aiogram.fsm.state import State, StatesGroup
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
     BotCommand,
+    BufferedInputFile,
     CallbackQuery,
     ErrorEvent,
     FSInputFile,
@@ -2031,6 +2034,7 @@ async def main():
         await bot.set_my_commands([
             BotCommand(command="start", description="Открыть доску объявлений"),
             BotCommand(command="my", description="Мои объявления"),
+            BotCommand(command="backup", description="Скачать бэкап базы (админы)"),
             BotCommand(command="help", description="Справка по боту"),
         ])
     except Exception:
@@ -2097,6 +2101,56 @@ async def cmd_my(m: Message):
             + f"\n   {r['title']} — {price_label(r['price'])}"
         )
     await m.answer("\n".join(lines))
+
+
+@router.message(Command("backup"))
+async def cmd_backup(m: Message):
+    """Админ: полный бэкап — согласованный снапшот базы, ключ шифрования и фото.
+    Нужен для переноса на другой хост: распаковать в DATA_DIR и прописать те же env."""
+    if not is_admin(m.from_user.id):
+        await m.answer("Эта команда доступна только администрации.")
+        return
+    tmp = None
+    try:
+        # sqlite backup API — консистентный снапшот даже при активной записи
+        fd, tmp = tempfile.mkstemp(suffix=".db")
+        os.close(fd)
+        src = sqlite3.connect(DB_PATH, timeout=10)
+        dst = sqlite3.connect(tmp)
+        src.backup(dst)
+        dst.close()
+        src.close()
+
+        buf = io.BytesIO()
+        n_ph = 0
+        with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as z:
+            z.write(tmp, "data.db")
+            key_path = os.getenv("KEY_PATH") or os.path.join(DATA_DIR, "secret.key")
+            if os.path.exists(key_path):
+                z.write(key_path, "secret.key")
+            if os.path.isdir(UPLOADS_DIR):
+                for f in os.listdir(UPLOADS_DIR):
+                    p = os.path.join(UPLOADS_DIR, f)
+                    if os.path.isfile(p):
+                        z.write(p, "uploads/" + f)
+                        n_ph += 1
+        buf.seek(0)
+        name = "backup_" + time.strftime("%Y%m%d_%H%M") + ".zip"
+        await m.answer_document(
+            BufferedInputFile(buf.read(), filename=name),
+            caption=(f"Бэкап доски: data.db + secret.key + {n_ph} фото.\n\n"
+                     "Перенос на другой хост: распакуй архив — data.db и secret.key в DATA_DIR "
+                     "(или рядом с bot.py), фото в uploads/. Пропиши те же переменные: "
+                     "BOT_TOKEN, OWNER_ID, CHANNEL_ID, DATA_DIR."))
+    except Exception as e:
+        logging.exception("Не удалось собрать бэкап")
+        await m.answer(f"Не удалось собрать бэкап: {esc(str(e)[:200])}")
+    finally:
+        if tmp:
+            try:
+                os.remove(tmp)
+            except OSError:
+                pass
 
 
 async def _run_guarded():
