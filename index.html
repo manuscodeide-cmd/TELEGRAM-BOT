@@ -823,9 +823,9 @@ function nav(){
   var _oldNav=document.querySelector('.nav');if(_oldNav)_oldNav.remove();
   const pend=S.me.pending||0;
   const b=(id,ic,t,extra)=>h('button',{class:S.tab===id?'on':'',onclick:()=>go(id)},svg(ic),t,extra);
-  const n=h('div',{class:'nav'},b('feed','home','Лента'),b('top','trophy','Рейтинг'),b('favs','heart','Избранное'),
+  const n=h('div',{class:'nav'},b('feed','home','Лента'),b('top','trophy','Рейтинг'),
     h('button',{class:'add',onclick:openForm,'aria-label':'Подать объявление'},h('div',{class:'plus'},svg('plus'))),
-    b('mine','user','Профиль'),((S.me.role==='admin'||S.me.role==='owner'||S.me.role==='support'||S.me.role==='dev'||S.me.role==='creator')?b('staff','shield','Штаб',pend?h('i',{class:'dot'},pend):null):null));
+    b('favs','heart','Избранное'),b('mine','user','Профиль'),((S.me.role==='admin'||S.me.role==='owner'||S.me.role==='support'||S.me.role==='dev'||S.me.role==='creator')?b('staff','shield','Штаб',pend?h('i',{class:'dot'},pend):null):null));
   document.body.append(n);
 }
 function go(t){S.tab=t;S.shown=20;load()}
