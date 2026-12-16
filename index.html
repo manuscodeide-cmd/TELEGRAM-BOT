@@ -1497,6 +1497,7 @@ const VEH_NORM=s=>(s||'').toLowerCase().replace(/ё/g,'е');
 const carNorm=s=>VEH_NORM(s).replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ').trim();
 const CAR_INDEX=(typeof CAR_DB==='object'&&CAR_DB)?CAR_DB:{};
 const CAR_IMG_DB=(typeof CAR_IMG==='object'&&CAR_IMG)?CAR_IMG:{};
+const CASE_IMG_DB=(typeof CASE_IMG==='object'&&CASE_IMG)?CASE_IMG:{};
 const CAR_NAMES=[...VEHICLES];const _carSeen=new Set(VEHICLES.map(carNorm));
 for(const k in CAR_INDEX){const n=CAR_INDEX[k].n;if(!_carSeen.has(carNorm(n))){_carSeen.add(carNorm(n));CAR_NAMES.push(n)}}
 const VEHICLE_LIST=[...new Map(CAR_NAMES.map(v=>[v.toLowerCase(),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
@@ -1659,7 +1660,10 @@ function openForm(){
   /* стоковое фото модели с Wikimedia — если у пользователя нет своего снимка */
   const imgToJpeg=b=>new Promise((res,rej)=>{const im=new Image(),u=objURL(b);im.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,1600/Math.max(im.width,im.height,1));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(x=>x?res(x):rej(),'image/jpeg',.9)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u});
   const stockBtn=h('button',{type:'button',class:'btn sm sec',style:'margin-top:8px;display:none'});
-  const syncStock=()=>{const v=(st.cat==='Транспорт'&&st.subcat)?vehPick.input.value.trim():'';const url=v?CAR_IMG_DB[carNorm(v)]||'':'';stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent='Нет фото? Подставить фото модели'};
+  const syncStock=()=>{let url='';
+    if(st.cat==='Транспорт'&&st.subcat)url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
+    else if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
+    stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':'Нет фото? Подставить фото модели'};
   stockBtn.onclick=async()=>{const url=stockBtn._url;if(!url)return;
     if(st.files.length>=5)return toast('Максимум 5 фото');
     stockBtn.disabled=true;stockBtn.textContent='Загружаю фото модели…';
