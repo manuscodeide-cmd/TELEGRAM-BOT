@@ -2018,21 +2018,34 @@ def _git(*args) -> str:
 
 def deploy_changelog():
     """После деплоя пишет в журнал новые строки из changelog.txt.
-    Формат строки: «+/-/*// текст» — категория патчноута. Работает без git."""
+    Формат строки: «+/-/*// текст» — категория патчноута. Работает без git.
+    changelog.txt пополняется СВЕРХУ — поэтому сравниваем по содержимому строк,
+    а не по номеру: иначе новые записи в начале файла никогда не доходили."""
     try:
         with open(os.path.join(HERE, "changelog.txt"), encoding="utf-8") as f:
             lines = [l.strip() for l in f
                      if l.strip() and not l.lstrip().startswith("#")]
     except OSError:
         return
-    row = q("SELECT value FROM meta WHERE key='changelog_n'", fetch="one")
-    prev = int(row["value"]) if row and str(row["value"]).isdigit() else 0
-    q("INSERT INTO meta (key, value) VALUES ('changelog_n', ?) "
-      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(len(lines)),))
-    # В журнал идут ВСЕ изменения: добавленное, улучшенное, удалённое и исправленное
-    new = lines[prev:]
+    row = q("SELECT value FROM meta WHERE key='changelog_seen'", fetch="one")
+    if not row:
+        # Миграция со старой схемы changelog_n: помечаем все текущие строки
+        # прочитанными, чтобы не выслать весь журнал разом. Дальше уходят только новые.
+        seen = {hashlib.sha1(l.encode()).hexdigest() for l in lines}
+        q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
+          "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
+        return
+    try:
+        seen = set(json.loads(row["value"]))
+    except (ValueError, TypeError):
+        seen = set()
+    new = [l for l in lines if hashlib.sha1(l.encode()).hexdigest() not in seen]
     if not new:
         return
+    seen.update(hashlib.sha1(l.encode()).hexdigest() for l in lines)
+    seen = set(list(seen)[-2000:]) if len(seen) > 2000 else seen
+    q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
+      "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
     groups = {"+": [], "*": [], "-": [], "/": []}
     for l in new[:30]:
         cat = l[0] if l[:1] in "+*/-" else "*"
