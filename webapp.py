@@ -211,7 +211,9 @@ async def start(B, bot, port):
     @web.middleware
     async def ip_guard(request, handler):
         fwd = request.headers.get("X-Forwarded-For", "")
-        ip = fwd.split(",")[0].strip() if fwd else (request.remote or "?")
+        # Берём ПОСЛЕДНИЙ адрес в цепочке: клиент может подделать начало XFF
+        # левыми IP, а реальный адрес дописывает наш прокси в конец.
+        ip = fwd.split(",")[-1].strip() if fwd else (request.remote or "?")
         now = time.time()
         hits = [t for t in IP_HITS.get(ip, ()) if now - t < IP_WINDOW]
         if len(hits) >= IP_LIMIT:
@@ -630,7 +632,6 @@ async def start(B, bot, port):
     async def leaderboard(request):
         """kind=users — по XP и активности; kind=sellers — по продажам и отзывам."""
         kind = request.query.get("kind", "users")
-        now = int(time.time())
         items = []
         if kind == "sellers":
             rows = B.q("""SELECT u.user_id, u.display_name, u.avatar_url, u.game_nick, u.game_id, u.xp, u.level,
@@ -1435,6 +1436,11 @@ async def start(B, bot, port):
             rp = B.dec(r["price"]) or r["price"] or ""
             if (re.sub(r"\s+", " ", rt.strip().lower()) == tnorm and rp == price):
                 return web.json_response({"error": "Такое объявление уже подано — отредактируй его в профиле"}, status=409)
+        # Антиспам: то же объявление уже висит на проверке — не плодим дубли в очереди
+        # модерации. Проверяем ДО сохранения фото, иначе файлы останутся мусором на диске.
+        for r in B.q("SELECT title, price FROM ads WHERE user_id=? AND status='pending'", (uid,), "all"):
+            if B.dec(r["title"]) == title and B.dec(r["price"]) == price:
+                return web.json_response({"error": "Такое объявление уже на проверке — подожди решения модератора"}, status=409)
         paths, saved = [], []
         try:
             for blob in files:
@@ -1456,10 +1462,6 @@ async def start(B, bot, port):
         except ValueError:
             dur = 0
         ttl = dur if dur in B.AD_TTL else B.DEFAULT_AD_TTL
-        # Антиспам: то же объявление уже висит на проверке — не плодим дубли в очереди модерации
-        for r in B.q("SELECT title, price FROM ads WHERE user_id=? AND status='pending'", (uid,), "all"):
-            if B.dec(r["title"]) == title and B.dec(r["price"]) == price:
-                return web.json_response({"error": "Такое объявление уже на проверке — подожди решения модератора"}, status=409)
         created = int(time.time())
         ad_id = B.q(
             """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle, kind, qty, unit_price)
@@ -1805,7 +1807,7 @@ async def start(B, bot, port):
         slots = B.q("SELECT COUNT(*) AS n FROM ads WHERE status='active' AND vip_until>? AND vip_until<=?",
                     (now, self_vip_max), "one")["n"]
         if slots >= B.PROMO_SLOTS:
-            return err(f"Все места в ТОП заняты — попробуй позже", 429)
+            return err("Все места в ТОП заняты — попробуй позже", 429)
         # один ТОП на пользователя: снимаем self-ТОП с его других объявлений (админский не трогаем)
         B.q("UPDATE ads SET vip_until=0 WHERE user_id=? AND id!=? AND vip_until>? AND vip_until<=?",
             (uid, ad["id"], now, self_vip_max))
@@ -1906,7 +1908,7 @@ async def start(B, bot, port):
 
     async def admin_user_history(request):
         """Полная история пользователя: объявления, репорты, варны."""
-        uid = need(request, True)
+        need(request, True)
         try:
             target = int(request.match_info["uid"])
         except (ValueError, KeyError):

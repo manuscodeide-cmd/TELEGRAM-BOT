@@ -2,7 +2,6 @@
 approve/reject -> публикация в канал -> логи в журнал -> sold/expire.
 Запуск: python tests/test_moderation_e2e.py
 """
-import asyncio
 import json
 import os
 import sys

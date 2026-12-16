@@ -280,8 +280,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .badge.r-support{--rx:#64748b}
 .badge.r-youtuber{--rx:#db2777}
 .badge.r-streamer{--rx:#ea580c}
-.badge.v-badge{display:inline-flex;align-items:center;gap:4px;background:linear-gradient(135deg,#fbbf24,#d97706);border-color:#b45309;color:#fff;cursor:pointer;font-weight:700;box-shadow:0 1px 4px rgba(217,119,6,.35)}
-.badge.v-badge svg{width:11px;height:11px;stroke-width:2.6}
+/* Галочка верификации — как у YouTube: маленький серый кружок с галочкой, без плашек */
+.v-check{width:15px;height:15px;border-radius:50%;border:0;padding:0;background:#8e9299;color:#fff;display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:-2px}
+.v-check svg{width:9px;height:9px;stroke-width:3.2}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--soft);border-radius:var(--radius);padding:10px;text-align:center}
 .stat b{display:block;font-size:17px}
@@ -1177,7 +1178,7 @@ const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r
 const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
 const privBadge=p=>p&&PRIV_LABEL[p.privilege]?h('span',{class:'badge role r-'+p.privilege},PRIV_LABEL[p.privilege]):null;
 /* Галочка «за помощь проекту» — выдаёт только создатель. Тап → подсказка. */
-const verifiedBadge=p=>p&&p.verified?h('button',{class:'badge v-badge',type:'button',title:'Помощь проекту',onclick:e=>{e.stopPropagation();toast('Отмечен за помощь проекту')}},svg('check'),'Проект'):null;
+const verifiedBadge=p=>p&&p.verified?h('button',{class:'v-check',type:'button',title:'Помощь проекту',onclick:e=>{e.stopPropagation();toast('Отмечен за помощь проекту')}},svg('check')):null;
 const lvlCls=n=>n>=50?'lvl-50':n>=25?'lvl-25':n>=10?'lvl-10':'lvl-1';
 const lvlBadge=(n,txt)=>h('span',{class:'badge lvl '+lvlCls(n)},txt||('Уровень '+n));
 function xpLine(p){

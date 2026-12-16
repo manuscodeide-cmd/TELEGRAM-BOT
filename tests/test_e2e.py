@@ -1,7 +1,6 @@
 """E2E-тест: полный путь объявления через WebApp + модерация + отзывы.
 Запуск: python tests/test_e2e.py
 """
-import asyncio
 import hashlib
 import hmac
 import json

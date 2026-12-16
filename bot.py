@@ -16,16 +16,13 @@ import subprocess
 import sys
 import tempfile
 import time
-import uuid
 import zipfile
 from datetime import datetime, timedelta, timezone
 
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.filters import Command, CommandObject, CommandStart, StateFilter
-from aiogram.fsm.context import FSMContext
-from aiogram.fsm.state import State, StatesGroup
+from aiogram.filters import Command, CommandStart
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
     BotCommand,
@@ -34,10 +31,8 @@ from aiogram.types import (
     FSInputFile,
     InlineKeyboardButton,
     InlineKeyboardMarkup,
-    KeyboardButton,
     MenuButtonWebApp,
     Message,
-    ReplyKeyboardMarkup,
     WebAppInfo,
 )
 from aiogram.utils.media_group import MediaGroupBuilder
@@ -1014,7 +1009,6 @@ def touch_user(user):
     if not avatar.startswith("https://"):
         avatar = ""
     ts = int(time.time())
-    is_new = not q("SELECT 1 FROM users WHERE user_id=?", (uid,), "one")
     q("""INSERT INTO users (user_id, username_h, display_name, avatar_url, first_seen, last_seen, last_active)
          VALUES (?,?,?,?,?,?,?)
          ON CONFLICT(user_id) DO UPDATE SET
@@ -1971,7 +1965,6 @@ async def cmd_start(m: Message):
         reply_markup=kb)
 
 
-# ======================= МОДЕРАЦИЯ =======================
 # ======================= МОДЕРАЦИЯ =======================
 async def admin_contacts(bot) -> str:
     """@username всех админов для апелляций: env-ники + назначенные, через Telegram/API и объявления."""
