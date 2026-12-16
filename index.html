@@ -652,7 +652,7 @@ Object.assign(ICON,{
 const catIcon=v=>({'':'all','Транспорт':'car','Недвижимость':'building','Бизнесы':'biz','Номера':'hash','Аксессуары':'bag','Скины':'gem','Прочее':'box'})[v]||'tag';
 /* иконки категорий — линейные SVG в общем стиле интерфейса */
 const svg=(n,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');if(cls)s.setAttribute('class',cls);s.innerHTML=ICON[n];return s};
-const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n==='class')e.className=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v===true?'':v)}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e};
+const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n==='class')e.className=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v===true?'':v)}for(const c of k.flat())if(c!=null&&c!==false&&c!=='null'&&c!=='undefined')e.append(c.nodeType?c:document.createTextNode(c));return e};
 function closeSheet(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
 const root=document.getElementById('root');
 function toast(m){const t=h('div',{class:'toast'},m);document.body.append(t);setTimeout(()=>t.remove(),3000)}
@@ -1709,7 +1709,7 @@ let lastY=0;
 addEventListener('scroll',()=>{
   const y=scrollY;
   if(headEl)headEl.classList.toggle('stuck',y>4);
-  if(headEl){
+  if(headEl&&(S.tab==='feed'||S.tab==='favs')){
     const hh=headEl.offsetHeight;
     const hide=y>hh+24&&y>lastY+4, show=y<lastY-4||y<=hh+24;
     if(hide&&!headEl.classList.contains('hide')){headEl.style.marginTop=(-hh)+'px';headEl.classList.add('hide')}
