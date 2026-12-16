@@ -1186,7 +1186,7 @@ async def start(B, bot, port):
             return err("Ошибка")
         if not ad or ad["user_id"] != uid:
             return err("Нет доступа", 403)
-        if ad["status"] not in ("pending", "rejected", "active"):
+        if ad["status"] not in ("pending", "rejected", "active", "expired"):
             return err("Это объявление нельзя редактировать")
         cat = B.clean(d.get("category", ""))[:B.MAX_CATEGORY]
         subcat = B.clean(d.get("subcategory", ""))[:B.MAX_CATEGORY]
