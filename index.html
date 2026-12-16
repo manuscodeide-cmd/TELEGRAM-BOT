@@ -18,7 +18,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
 :root{
   --bg:#f4f4f5;--surface:#ffffff;--surface2:#f0f0f2;--line:#e8e8ec;--line2:#f0f0f3;
   --text:#18181b;--muted:#8e8e96;--soft:#f0f0f2;
-  --accent:#18181b;--accent-ink:#ffffff;--accent-soft:#f4f4f5;
+  --accent:#0e9f6e;--accent-ink:#ffffff;--accent-soft:rgba(14,159,110,.12);
   --vip:#b45309;--danger:#dc2626;
   --radius:18px;--radius-sm:12px;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -59,15 +59,15 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .brand-fav svg{width:16px;height:16px;fill:currentColor;stroke:none}
 .home-link{display:inline-flex;align-items:center;gap:10px;background:none;border:0;padding:0;cursor:pointer;color:inherit;font:inherit;text-align:left}
 .home-link:hover .logo b{opacity:.75}
-.head .brand .srv{color:var(--muted);font-size:11px;letter-spacing:.02em}
+.head .brand .srv{color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.03em;background:var(--surface2);border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap}
 .search{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--line2);border-radius:999px;padding:0 14px;height:44px;color:var(--muted);transition:border-color .15s,box-shadow .15s}
-.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
+.search:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .search-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:var(--line);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
 .search-x svg{width:12px;height:12px;stroke-width:2.4}
 .search input{flex:1;border:0;background:none;outline:0;height:100%;min-width:0;color:var(--text)}
 .head .chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 14px;overflow:visible;scrollbar-width:none}
 .head .chips::-webkit-scrollbar{display:none}
-.head .chip{display:inline-flex;align-items:center;flex:none;padding:8px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:13.5px;font-weight:600;letter-spacing:0;transition:all .15s}
+.head .chip{display:inline-flex;align-items:center;gap:7px;flex:none;padding:8px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:13.5px;font-weight:600;letter-spacing:0;transition:all .15s}
 .head .chip svg{width:16px;height:16px}
 .head .chip:hover{border-color:var(--muted)}
 .head .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -489,7 +489,7 @@ input.invalid{border-color:var(--danger)!important}
 :root[data-theme=dark]{
   --bg:#0d0e11;--surface:#15171c;--surface2:#1c1f26;--line:#262a33;--line2:#1f232c;
   --text:#f2f3f5;--muted:#9aa0ad;--soft:#1a1d24;
-  --accent:#f4f5f7;--accent-ink:#0d0e11;--accent-soft:rgba(255,255,255,.09);
+  --accent:#2fbf85;--accent-ink:#052e22;--accent-soft:rgba(47,191,133,.16);
   --vip:#fbbf24;--danger:#ff6b5e;
   --sh-card:0 1px 2px rgba(0,0,0,.35),0 10px 28px rgba(0,0,0,.3);
   --sh-pop:0 4px 12px rgba(0,0,0,.45),0 24px 48px rgba(0,0,0,.5);
@@ -812,7 +812,7 @@ function shell(){
     const sel=h('div',{class:'sort'},...kindBtns,S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn:not(.kbtn)').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'))),
+      h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14'))),
       h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
       searchEl,favChips);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
@@ -834,7 +834,7 @@ function drawChips(){
   chipsEl.replaceChildren(...[{v:'',l:'Все'},...cats.map(v=>({v,l:catLabel(v)}))].map(c=>
     h('button',{class:'chip'+(S.cat===c.v?' on':''),onclick:()=>{
       S.cat=c.v;if(!(CAT_SUBS[c.v]||[]).includes(S.sub))S.sub='';saved();S.shown=20;drawChips();drawList();
-    }},c.l)));
+    }},svg(catIcon(c.v)),c.l)));
   if(chips2El){
     const subs=CAT_SUBS[S.cat]||[];
     chips2El.style.display=subs.length?'flex':'none';
@@ -1774,7 +1774,7 @@ function editAd(a){
     h('div',{class:'hint',style:'margin-top:10px'},'Фото в этой форме не меняются. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));
 }
-const brandBtn=(label)=>h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),h('b',{},label||'Купи-продай')));
+const brandBtn=(label)=>h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},h('div',{class:'logo'},logoEl('logo-img'),h('b',{},label||'Купи-продай'),h('span',{class:'srv'},'RP·14')));
 function mineView(){
   const p=S.me.profile||{};
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Ваш профиль'),
