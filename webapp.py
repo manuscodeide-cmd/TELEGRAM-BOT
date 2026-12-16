@@ -1036,6 +1036,10 @@ async def start(B, bot, port):
         vehicle = data.get("vehicle", "")[:120]
         if cat != "Транспорт":
             tuning = stage = wear = vehicle = ""
+        if wear:
+            _wm = re.fullmatch(r"\s*(\d{1,3})\s*%?\s*", wear)
+            if _wm:
+                wear = f"{int(_wm.group(1))}%"
         if not phone and user.get("username") and data.get("tg") != "0":
             phone = "@" + user["username"]   # связь через Telegram, привязана автоматически
         err = None
@@ -1059,6 +1063,8 @@ async def start(B, bot, port):
             err = "Номер в игре в формате 22-22-88"
         elif not (phone or nick or gphone):
             err = "Укажи ник или номер в игре, либо поставь @username в Telegram"
+        elif wear and (not re.fullmatch(r"\d{1,3}%?", wear) or int(wear.rstrip("%")) > 100):
+            err = "Износ: число от 0 до 100"
         elif any(B.has_junk(x) for x in (title, desc, vehicle, tuning, stage, wear, subcat)):
             err = "Убери эмодзи, иероглифы и мусорные символы из текста"
         elif skipped:
@@ -1146,6 +1152,10 @@ async def start(B, bot, port):
         vehicle = B.clean(d.get("vehicle", ""))[:120]
         if cat != "Транспорт":
             tuning = stage = wear = vehicle = ""
+        if wear:
+            _wm = re.fullmatch(r"\s*(\d{1,3})\s*%?\s*", wear)
+            if _wm:
+                wear = f"{int(_wm.group(1))}%"
         if not phone and user.get("username") and d.get("tg") != "0":
             phone = "@" + user["username"]
         problem = None
@@ -1169,6 +1179,8 @@ async def start(B, bot, port):
             problem = "Номер в игре в формате 22-22-88"
         elif not (phone or nick or gphone):
             problem = "Укажи ник или номер в игре, либо контакт в Telegram"
+        elif wear and (not re.fullmatch(r"\d{1,3}%?", wear) or int(wear.rstrip("%")) > 100):
+            problem = "Износ: число от 0 до 100"
         elif any(B.has_junk(x) for x in (title, desc, vehicle, tuning, stage, wear, subcat)):
             problem = "Убери эмодзи, иероглифы и мусорные символы из текста"
         elif any(B.URL_RE.search(x) for x in (cat, title, price, desc, vehicle)):

@@ -1141,7 +1141,7 @@ def car_info(ad) -> str:
     if ad.get("stage"):
         lines.append(f"Стейдж: {esc(ad['stage'])}")
     if ad.get("wear"):
-        lines.append(f"Износ тюнинга: {esc(ad['wear'])}")
+        lines.append(f"Износ: {esc(ad['wear'])}")
     return ("\n".join(lines) + "\n") if lines else ""
 
 
