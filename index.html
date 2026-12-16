@@ -280,9 +280,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .badge.r-support{--rx:#64748b}
 .badge.r-youtuber{--rx:#db2777}
 .badge.r-streamer{--rx:#ea580c}
-/* Галочка верификации — как у YouTube: маленький серый кружок с галочкой, без плашек */
-.v-check{width:15px;height:15px;border-radius:50%;border:0;padding:0;background:#8e9299;color:#fff;display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:-2px}
-.v-check svg{width:9px;height:9px;stroke-width:3.2}
+/* Галочка «за помощь проекту» — как у YouTube: залитый серый круг с белой галочкой */
+.v-check{width:17px;height:17px;border:0;padding:0;background:none;color:#8e9299;display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:-3px}
+.v-check svg{width:100%;height:100%;display:block}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--soft);border-radius:var(--radius);padding:10px;text-align:center}
 .stat b{display:block;font-size:17px}
@@ -606,7 +606,7 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 /* карточка профиля */
 .pf{display:flex;flex-direction:column;gap:12px}
 .pf-top{display:flex;align-items:center;gap:12px}
-.pf-av{width:60px;height:60px;border-radius:18px}
+.pf-av{width:64px;height:64px;border-radius:20px}
 .pf-id{flex:1;min-width:0}
 .pf-id b{display:block;font-size:18px;font-weight:750;overflow-wrap:anywhere}
 .pf-id small{color:var(--muted);font-size:12.5px}
@@ -626,7 +626,8 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .pf-stat b{display:block;font-size:16px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .pf-stat span{font-size:11px;color:var(--muted)}
 @media(max-width:380px){.pf-stats{grid-template-columns:repeat(2,1fr)}}
-.pf-menu{padding-top:6px;padding-bottom:6px}
+.pf-menu{padding-top:4px;padding-bottom:4px;padding-left:16px;padding-right:16px}
+.pf-bio{display:block;margin-top:3px;color:var(--muted);font-size:12.5px;line-height:1.4}
 .pf-link{display:flex;align-items:center;gap:12px;width:100%;background:none;border:0;border-top:1px solid var(--line);padding:12px 0;text-align:left;color:var(--text);font:inherit;cursor:pointer}
 .pf-link:first-of-type{border-top:0}
 .pf-link .pf-ic{width:34px;height:34px;border-radius:10px;background:var(--soft);display:grid;place-items:center;color:var(--accent);flex:none}
@@ -742,6 +743,7 @@ const ICON={
   users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5 6.5-5s5.7 1.5 6.5 5"/><circle cx="17" cy="9" r="2.5"/><path d="M16 15c2.8.2 4.8 1.7 5.5 5"/>',
   check:'<path d="M4 12l5 5L20 6"/>',
   tag:'<path d="M4 4h7l9 9-5 5-9-9V4z"/><circle cx="8.6" cy="8.6" r="1.4"/>',
+  vbadge:'<circle cx="12" cy="12" r="10" fill="currentColor" stroke="none"/><path d="M8.2 12.6l2.4 2.4 5-5.5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
 };
 Object.assign(ICON,{
   all:'<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
@@ -1193,8 +1195,8 @@ const ROLE_LABEL={owner:'Владелец',creator:'Создатель',admin:'�
 const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r]):null;
 const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
 const privBadge=p=>p&&PRIV_LABEL[p.privilege]?h('span',{class:'badge role r-'+p.privilege},PRIV_LABEL[p.privilege]):null;
-/* Галочка «за помощь проекту» — выдаёт только создатель. Тап → подсказка. */
-const verifiedBadge=p=>p&&p.verified?h('button',{class:'v-check',type:'button',title:'Помощь проекту',onclick:e=>{e.stopPropagation();toast('Отмечен за помощь проекту')}},svg('check')):null;
+/* Галочка «за помощь проекту» — выдаёт только владелец. Тап → подсказка. */
+const verifiedBadge=p=>p&&p.verified?h('button',{class:'v-check',type:'button','aria-label':'Помощь проекту',title:'Помощь проекту',onclick:e=>{e.stopPropagation();toast('Отмечен за помощь проекту')}},svg('vbadge')):null;
 const lvlCls=n=>n>=50?'lvl-50':n>=25?'lvl-25':n>=10?'lvl-10':'lvl-1';
 const lvlBadge=(n,txt)=>h('span',{class:'badge lvl '+lvlCls(n)},txt||('Уровень '+n));
 function xpLine(p){
@@ -1669,9 +1671,11 @@ function profileCard(){
   const pfs=(v,t)=>h('div',{class:'pf-stat'},h('b',{},v),h('span',{},t));
   return h('div',{class:'pf'},
     h('div',{class:'pf-top'},avatarEl(p,'avatar pf-av'),
-      h('div',{class:'pf-id'},h('b',{},p.name||'Игрок',' ',roleBadge(S.me.role),privBadge(p),verifiedBadge(p)),h('small',{},'ID '+S.me.id+(uname?' · '+uname:' · без @username'))),
+      h('div',{class:'pf-id'},
+        h('b',{},p.name||'Игрок',' ',roleBadge(S.me.role),privBadge(p),verifiedBadge(p)),
+        h('small',{},'ID '+S.me.id+(uname?' · '+uname:' · без @username')),
+        p.bio?h('span',{class:'pf-bio'},p.bio):null),
       h('button',{class:'btn sm sec pf-edit',onclick:editProfile},'Изменить')),
-    p.bio?h('p',{class:'desc',style:'margin:0'},p.bio):null,
     h('div',{class:'pf-chips'},
       p.game_nick?pfc('user',p.game_nick,'ник в игре'):null,
       p.game_id?pfc('hash',fmtGameId(p.game_id),'номер в игре'):null,
@@ -1735,8 +1739,7 @@ function profileMenu(){
     row('trophy','Достижения',got+' из '+all.length+' открыто',achSheet),
     row('flame','Активность',st.ads_total?st.ads_total+' '+plural(st.ads_total,['объявление','объявления','объявлений'])+' · '+st.ads_sold+' продано':'пока нет объявлений',activitySheet),
     row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Telegram включён',notifSheet),
-    row('check','Статусы',p.verified?'«Помощь проекту»':'роль и верификация',statusSheet),
-    row('theme','Оформление','тема интерфейса',themeSheet),
+    row('check','Статусы','роль, привилегия и верификация',statusSheet),
     row('help','Нашли баг?','написать в поддержку',bugSheet));
 }
 function achSheet(){
