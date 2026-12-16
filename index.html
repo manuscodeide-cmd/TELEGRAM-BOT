@@ -39,6 +39,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .logo-mark svg{width:15px;height:15px;stroke-width:2.1}
 .logo b{font-size:19px;font-weight:650;letter-spacing:-.01em;white-space:nowrap}
 .search{display:flex;align-items:center;gap:8px;background:var(--soft);border:1px solid transparent;border-radius:var(--radius);padding:0 12px;height:40px;color:var(--muted);transition:border-color .15s}
+.search-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:var(--line);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
+.search-x svg{width:12px;height:12px;stroke-width:2.4}
 .search input{flex:1;border:0;background:none;outline:0;height:100%;min-width:0;color:var(--text)}
 .search:focus-within{border-color:var(--line);background:var(--surface)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
@@ -782,9 +784,13 @@ function shell(){
     let searchEl=null,chips=null,chips2=null,favChips=null;
     if(S.tab==='feed'){
       const input=h('input',{placeholder:'Тачка, недвижка, участочек — что ищешь?',value:S.q,enterkeyhint:'search'});
-      input.oninput=()=>{S.q=input.value;S.shown=20;drawList()};
+      input.oninput=()=>{S.q=input.value;S.shown=20;drawList();updClear()};
+      input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
+      const clearBtn=h('button',{type:'button',class:'search-x','aria-label':'Очистить поиск',style:'display:none',onclick:()=>{S.q='';input.value='';S.shown=20;drawList();updClear();input.focus()}});clearBtn.append(svg('x'));
+      const updClear=()=>{clearBtn.style.display=S.q?'':'none'};
+      updClear();
       scramblePh(input);
-      searchEl=h('div',{class:'search'},svg('search'),input);
+      searchEl=h('div',{class:'search'},svg('search'),input,clearBtn);
       chips=h('div',{class:'chips'});chipsEl=chips;
       chips2=h('div',{class:'chips'});chips2El=chips2;
     }else{
@@ -853,6 +859,7 @@ const plural=(n,f)=>{n=Math.abs(n)%100;const k=n%10;return n>10&&n<20?f[2]:k>1&&
 
 /* ---------- профиль ---------- */
 function sheetShell(title,locked){
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   const sh=h('div',{class:'sheet'});
   if(locked)sh.dataset.locked='1';
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
@@ -1002,6 +1009,7 @@ function reviewWizard(adId,onDone){
 
 /* ---------- объявление ---------- */
 function openAd(a,fromMine){
+  if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(!fromMine)post('/api/view',{id:a.id}).then(()=>{if(!a._v){a._v=1;a.views++}}).catch(()=>{});
   const sh=h('div',{class:'sheet col'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
