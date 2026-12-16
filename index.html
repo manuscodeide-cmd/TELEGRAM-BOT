@@ -394,6 +394,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .theme-dot.dk{background:#0e1621}
 .theme-dot.au{background:conic-gradient(#fff 0 50%,#0e1621 0 100%)}
 .theme-dot.bt{background:linear-gradient(135deg,#fffdf6 50%,#2f6f5e 50%)}
+.theme-dot.ny{background:linear-gradient(135deg,#0d1622 50%,#7cc7e8 50%)}
 
 /* ===== полировка: гладкость и глубина ===== */
 .head .chip svg{width:17px;height:17px;stroke-width:1.9}
@@ -444,6 +445,8 @@ body{overflow-x:hidden}
 :root[data-theme=dark]{--bg:#0e1621;--surface:#17212b;--line:#1e2c3a;--text:#eef2f6;--muted:#7f91a4;--soft:#1c2836;--accent:#5288c1;--accent-ink:#ffffff;--danger:#e0654f;--lg1:#7aa8ff;--lg2:#3b62d6;--lgdot:#ffd166;--lgink:#2f4fae}
 /* бета-тема: тёплая «бумага» + глубокий зелёный — превью следующего дизайна */
 :root[data-theme=beta]{--bg:#f4f0e6;--surface:#fffdf6;--line:#e4dcc8;--text:#211d14;--muted:#8a7f66;--soft:#ece5d2;--accent:#2f6f5e;--accent-ink:#ffffff;--vip:#d98e32;--danger:#c2452d;--lg1:#45a185;--lg2:#1e4d3f;--lgdot:#dfa054;--lgink:#1d4a3c}
+/* новогодняя: зимняя ночь — глубокий синий, снежный текст, один ледяной акцент */
+:root[data-theme=ny]{--bg:#0d1622;--surface:#14202f;--line:#22334a;--text:#eef4fa;--muted:#8ba0b8;--soft:#1b2a3d;--accent:#7cc7e8;--accent-ink:#0d1622;--vip:#e0654f;--danger:#e0654f;--lg1:#9fd8ff;--lg2:#3a7bd5;--lgdot:#ff8a5c;--lgink:#4a90d9}
 ::selection{background:color-mix(in srgb,var(--accent) 18%,transparent)}
 body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .head{background:var(--surface);color:var(--text);border-radius:0;border-bottom:1px solid var(--line);padding:12px 12px 0;transition:transform .3s cubic-bezier(.32,.72,.35,1);will-change:transform}
@@ -620,9 +623,9 @@ function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.ad
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 setTimeout(hideSplash,6000);
 const THEME_KEY='doska_theme';
-const THEME_COLORS={light:{h:'#ffffff',b:'#f4f4f6'},dark:{h:'#17212b',b:'#0e1621'},beta:{h:'#fffdf9',b:'#f7f4ee'}};
+const THEME_COLORS={light:{h:'#ffffff',b:'#f4f4f6'},dark:{h:'#17212b',b:'#0e1621'},beta:{h:'#fffdf9',b:'#f7f4ee'},ny:{h:'#14202f',b:'#0d1622'}};
 function curTheme(){const t=localStorage.getItem(THEME_KEY);
-  if(t==='dark'||t==='beta')return t;
+  if(t==='dark'||t==='beta'||t==='ny')return t;
   if(t==='auto'&&tg&&tg.colorScheme==='dark')return 'dark';
   return 'light';}
 function applyTheme(){const t=curTheme();document.documentElement.dataset.theme=t;
@@ -993,7 +996,8 @@ function themeSheet(){
       h('span',{class:'theme-dot '+dot}),h('div',{},h('b',{},label),h('small',{},sub)),on?svg('check'):null)};
   s.body.append(h('div',{class:'sec'},
     opt('','Светлая','Белая, как в Telegram днём','lt'),opt('dark','Тёмная','Тёмно-синяя, как ночная тема Telegram','dk'),opt('auto','Авто','Подстраивается под тему Telegram','au'),
-    opt('beta','Бета','Новая тема: тёплая бумага и глубокий зелёный','bt')));
+    opt('beta','Бета','Новая тема: тёплая бумага и глубокий зелёный','bt'),
+    opt('ny','Новогодняя','Зимняя ночь: глубокий синий и лёд','ny')));
 
 }
 function bugSheet(){
