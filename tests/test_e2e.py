@@ -22,6 +22,7 @@ os.environ["CHANNEL_ID"] = ""
 os.environ["MODERATION_CHAT_ID"] = "-100111"
 os.environ["LOG_CHANNEL_ID"] = ""
 os.environ["DOSKA_SKIP_DATA_MIGRATION"] = "1"
+os.environ["AD_INTERVAL"] = "0"
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 

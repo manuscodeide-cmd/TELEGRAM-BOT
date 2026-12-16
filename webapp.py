@@ -1084,6 +1084,11 @@ async def start(B, bot, port):
             return web.json_response({"error": "У тебя уже есть объявления на проверке"}, status=400)
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND created_at>?", (uid, int(time.time()) - 86400), "one")["n"] >= B.MAX_PER_DAY:
             return web.json_response({"error": "На сегодня лимит исчерпан — возвращайся завтра"}, status=400)
+        if B.AD_INTERVAL:
+            last_ad = B.q("SELECT MAX(created_at) AS t FROM ads WHERE user_id=?", (uid,), "one")
+            wait = B.AD_INTERVAL - (int(time.time()) - int((last_ad or {}).get("t") or 0))
+            if wait > 0:
+                return web.json_response({"error": f"Следующее объявление можно подать через {wait // 60} мин {wait % 60} сек"}, status=429)
         data, files, skipped = {}, [], 0
         reader = await request.multipart()
         async for part in reader:

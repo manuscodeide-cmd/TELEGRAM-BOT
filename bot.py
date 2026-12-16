@@ -243,6 +243,9 @@ AD_DURATIONS = [("1 час", 3600), ("6 часов", 21600), ("1 день", 8640
                 ("7 дней", 604800), ("14 дней", 1209600), ("30 дней", 2592000)]
 AD_TTL = {sec for _, sec in AD_DURATIONS}
 DEFAULT_AD_TTL = 7 * 86400
+# Минимум между новыми объявлениями одного пользователя (антиспам подачи).
+# 0 — выключено. Настраивается через env AD_INTERVAL.
+AD_INTERVAL = int(os.getenv("AD_INTERVAL", "600"))
 
 # Привилегии профиля: выдаются админом, видны в объявлении и профиле
 PRIVILEGES = {"youtuber": "ютубер", "streamer": "стример"}
@@ -949,6 +952,10 @@ async def _log_worker(bot):
                 if attempt == 2:
                     logging.error("Журнал не доставлен после 3 попыток: %s | %s", e, text[:120])
                 await asyncio.sleep(2 ** attempt)
+        # Наплыв событий (много объявлений/отзывов разом) — журнал уходит
+        # примерно раз в минуту, админ-чат не забивается. В тишине — мгновенно.
+        if _log_q.qsize() > 3:
+            await asyncio.sleep(55)
 
 
 def log_block(title, *pairs):
