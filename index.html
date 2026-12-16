@@ -459,6 +459,9 @@ body{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .brand-fav svg{width:16px;height:16px;fill:currentColor;stroke:none}
 .head :focus-visible{outline-color:var(--accent)}
 .logo-img{box-shadow:none}
+.logo-wrap{position:relative;display:inline-flex;flex:none}
+.logo-wrap .ny-ded{display:none;position:absolute;left:50%;top:-10px;width:26px;height:26px;transform:translateX(-50%);pointer-events:none;z-index:2;filter:drop-shadow(0 1px 3px rgba(0,0,0,.3))}
+:root[data-theme=ny] .logo-wrap .ny-ded{display:block}
 .search,.head .search{background:var(--soft);border:1px solid transparent;height:44px}
 .head .chips{flex-wrap:wrap;overflow:visible;gap:8px;padding:10px 0 12px;scrollbar-width:none}
 .head .chips::-webkit-scrollbar{display:none}
@@ -610,7 +613,7 @@ let _logoN=0;
 function logoEl(cls){
   const uid='lgg'+(++_logoN);
   const t=document.createElement('template');
-  t.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#fff"/><circle cx="36" cy="64" r="6" style="fill:var(--lgdot)"/><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--lgink)"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--lg1)"/><stop offset="1" style="stop-color:var(--lg2)"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#fff"/><circle cx="36" cy="64" r="6" style="fill:var(--lgdot)"/><g fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--lgink)"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg><svg class="ny-ded" viewBox="0 0 64 64" aria-hidden="true"><ellipse cx="32" cy="44" rx="24" ry="8" fill="#f4f4f6"/><path d="M10 42C14 20 24 8 36 6 46 8 52 20 54 42Z" fill="#d64545"/><path d="M10 42C14 20 24 8 36 6 46 8 52 20 54 42" fill="none" stroke="#f4f4f6" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="9" r="6" fill="#f4f4f6"/><path d="M30 22l2.2 5.4 5.8.6-4.3 3.8 1.2 5.7-5-3-5 3 1.2-5.7-4.3-3.8 5.8-.6z" fill="#ffd166"/></svg></span>';
   return t.content.firstChild;
 }
 let tg=null;
