@@ -182,6 +182,28 @@ async def start(B, bot, port):
     B.q("CREATE INDEX IF NOT EXISTS idx_warns_user ON user_warns(user_id)")
     B.q("CREATE INDEX IF NOT EXISTS idx_warns_ts ON user_warns(ts)")
 
+    # --- Анти-DDoS: глобальный лимит запросов с одного IP ---
+    # Сервер стоит за прокси (Railway), поэтому реальный IP берём из
+    # X-Forwarded-For, а не из request.remote — иначе все юзеры сидят на IP балансировщика.
+    IP_HITS = {}
+    IP_LIMIT = 300          # запросов в минуту с одного IP на все пути
+    IP_WINDOW = 60
+
+    @web.middleware
+    async def ip_guard(request, handler):
+        fwd = request.headers.get("X-Forwarded-For", "")
+        ip = fwd.split(",")[0].strip() if fwd else (request.remote or "?")
+        now = time.time()
+        hits = [t for t in IP_HITS.get(ip, ()) if now - t < IP_WINDOW]
+        if len(hits) >= IP_LIMIT:
+            return web.Response(status=429, text="Too many requests")
+        hits.append(now)
+        IP_HITS[ip] = hits
+        if len(IP_HITS) > 20000:
+            for k in [k for k, v in IP_HITS.items() if not v or now - v[-1] > IP_WINDOW]:
+                IP_HITS.pop(k, None)
+        return await handler(request)
+
     @web.middleware
     async def guard(request, handler):
         resp = None
@@ -1857,7 +1879,7 @@ async def start(B, bot, port):
         return web.json_response({"ok": True, "sent": sent})
 
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
-    app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[guard])
+    app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),

@@ -2187,6 +2187,21 @@ async def backup_loop():
         await asyncio.sleep(BACKUP_EVERY)
 
 
+async def menu_button_loop(bot):
+    """Самовосстановление кнопки меню «Доска»: перепроверяет и ставит её заново
+    каждые полчаса — если Telegram или админка когда-нибудь сбросят кнопку,
+    она вернётся сама без перезапуска бота."""
+    while True:
+        await asyncio.sleep(1800)
+        if not WEBAPP_URL:
+            continue
+        try:
+            await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(
+                text="Доска", web_app=WebAppInfo(url=WEBAPP_URL)))
+        except Exception as e:
+            logging.warning("Не удалось обновить кнопку меню: %s", e)
+
+
 # ======================= ЗАПУСК =======================
 async def main():
     if not BOT_TOKEN:
@@ -2220,6 +2235,7 @@ async def main():
     elif web_ok:
         try:
             await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Доска", web_app=WebAppInfo(url=WEBAPP_URL)))
+            asyncio.create_task(menu_button_loop(bot))
         except Exception:
             logging.warning("Не удалось поставить кнопку меню")
     await check_channel(bot)
