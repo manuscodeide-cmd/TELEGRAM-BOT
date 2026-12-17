@@ -1364,6 +1364,10 @@ const BIZ_NAMES=Object.keys(BIZ_INDEX).map(k=>BIZ_INDEX[k].n);
 const BIZ_LIST=[...new Map(BIZ_NAMES.map(v=>[bizNorm(v),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 const bizInfo=name=>BIZ_INDEX[bizNorm(name)]||null;
 const BIZ_TYPES=[...new Set(Object.values(BIZ_INDEX).map(v=>v.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
+/* Марки авто — выводим из базы машин (CAR_DB), только те что реально есть */
+const MAKE_ALIAS={'alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mini':'Mini'};
+const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';return MAKE_ALIAS[w]||(w.charAt(0).toUpperCase()+w.slice(1))};
+const MAKES=[...new Set(VEHICLE_LIST.map(carMake).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
 function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни вводить модель'){
   const input=h('input',{type:'text',maxlength:120,placeholder:ph,autocomplete:'off',value});
   const list=h('div',{class:'veh-list',style:'display:none'});
@@ -1386,7 +1390,7 @@ const vehiclesForSub=sub=>{
   return [];
 };
 function openForm(){
-  const st={cat:'',subcat:'',item:'',kind:'sell',files:[],ttl:604800,tuning:'',stage:'',wear:''};
+  const st={cat:'',subcat:'',item:'',kind:'sell',files:[],ttl:604800,tuning:'',stage:'',wear:'',make:''};
   const verb=()=>st.kind==='buy'?'Куплю ':st.kind==='rent'?'Сдаю ':'Продам ';
   const sh=h('div',{class:'sheet col'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
@@ -1441,9 +1445,15 @@ function openForm(){
   ['Нет','Stage 1','Stage 2','Stage 3'].forEach(sv=>{const b=h('button',{type:'button',onclick:()=>stageVal(sv==='Нет'?'':sv)},sv);b._v=sv==='Нет'?'':sv;stageBtns.push(b);stageRow.append(b)});
   stageVal('');
   const stageBox=h('div',{},h('label',{},'Стейдж'),stageRow);
-  const vehPick=vehiclePicker('',applyCar,()=>vehiclesForSub(st.subcat));
+  const vehPick=vehiclePicker('',applyCar,()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(n=>carMake(n)===st.make);return l});
+  const makeRow=h('div',{class:'chips',style:'gap:6px;flex-wrap:wrap'});
+  const makeBtns=[];
+  const makeVal=m=>{st.make=m;makeBtns.forEach(b=>b.classList.toggle('on',b._m===m));vehPick.input.dispatchEvent(new Event('input'))};
+  [['','Все марки'],...MAKES.map(m=>[m,m])].forEach(([mv,ml])=>{const b=h('button',{type:'button',class:'chip',onclick:()=>makeVal(mv)},ml);b._m=mv;makeBtns.push(b);makeRow.append(b)});
+  makeVal('');
   const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — появится список моделей.');
   const carFields=h('div',{class:'sec',style:'display:none'},
+    h('label',{},'Марка'),makeRow,
     h('label',{},'Модель ТС'),vehPick.box,
     h('label',{},'Тюнинг'),tuning,
     stageBox,
