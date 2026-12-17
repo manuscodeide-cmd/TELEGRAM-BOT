@@ -1668,8 +1668,33 @@ async def start(B, bot, port):
     async def ad_update(request):
         user = request["user"]
         uid = user["id"]
+        files, kept_names, photos_set = [], None, False
+        if "multipart" in request.headers.get("Content-Type", ""):
+            data = {}
+            reader = await request.multipart()
+            async for part in reader:
+                if part.name == "f":
+                    blob = await part.read(decode=False)
+                    if blob[:2] == b"\xff\xd8" and len(blob) <= 5_000_000:
+                        files.append(blob)
+                elif part.name in ("id", "kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "contact", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price", "photos"):
+                    data[part.name] = (await part.text())[:2000]
+            d = data
+            if "photos" in data:
+                photos_set = True
+                try:
+                    kept_names = json.loads(data["photos"])
+                except (ValueError, TypeError):
+                    kept_names = None
+                if not isinstance(kept_names, list) or not all(isinstance(x, str) for x in kept_names):
+                    return err("Фото: некорректный список")
+                kept_names = [x for x in kept_names if re.fullmatch(r"[0-9a-z]{8,64}\.jpg", x)]
+        else:
+            try:
+                d = await request.json()
+            except (ValueError, KeyError, TypeError):
+                return err("Ошибка")
         try:
-            d = await request.json()
             ad = B.get_ad(int(d.get("id", 0)))
         except (ValueError, KeyError, TypeError):
             return err("Ошибка")
@@ -1755,6 +1780,40 @@ async def start(B, bot, port):
                 return err("У тебя уже есть объявления на проверке — дождись решения", 429)
         if int(time.time()) - EDIT_LAST.get(uid, 0) < EDIT_GAP:
             return err("Подожди пару минут перед следующей отправкой на проверку", 429)
+        # Фото: kept — имена файлов, которые оставляет автор; files — новые загрузки
+        new_photos, dropped = None, []
+        if photos_set:
+            try:
+                existing = json.loads(ad.get("photos") or "[]")
+            except (ValueError, TypeError):
+                existing = []
+            keep, seen = [], set()
+            for p in existing:
+                base = str(p).split("/")[-1]
+                if base in kept_names and base not in seen and os.path.exists(os.path.join(UPLOADS, base)):
+                    keep.append("f:uploads/" + base)
+                    seen.add(base)
+            paths, saved = list(keep), []
+            try:
+                for blob in files[:max(0, B.MAX_PHOTOS - len(paths))]:
+                    name = uuid.uuid4().hex + ".jpg"
+                    if not save_photo(blob, os.path.join(UPLOADS, name)):
+                        raise ValueError("bad photo")
+                    saved.append(name)
+                    paths.append("f:uploads/" + name)
+            except Exception:
+                for name in saved:
+                    try:
+                        os.remove(os.path.join(UPLOADS, name))
+                    except OSError:
+                        pass
+                return err("Фото не подошло — загрузи JPG или PNG до 5 МБ", 400)
+            if not paths:
+                return err("Добавь хотя бы одно фото", 400)
+            new_photos = json.dumps(paths)
+            keep_bases = {p.split("/")[-1] for p in keep}
+            dropped = [str(p).split("/")[-1] for p in existing
+                       if str(p).split("/")[-1] not in keep_bases]
         was_active = ad["status"] == "active"
         if was_active:
             await B.remove_from_channel(bot, ad)
@@ -1762,10 +1821,16 @@ async def start(B, bot, port):
         channel_ids = "[]" if was_active else (ad.get("channel_msg_ids") or "[]")
         B.q("""UPDATE ads SET username=?, category=?, subcategory=?, title=?, price=?, description=?, contact=?, game_phone=?, nick=?,
                status='pending', moderated_by=0, moderated_at=0, reject_reason='', moderation_msg_ids='[]',
-               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=? WHERE id=?""",
+               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, photos=? WHERE id=?""",
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
-             tuning, stage, wear, vehicle, kind, qty, unit_price, ad["id"]))
+             tuning, stage, wear, vehicle, kind, qty, unit_price,
+             new_photos if photos_set else ad.get("photos") or "[]", ad["id"]))
+        for name in dropped:
+            try:
+                os.remove(os.path.join(UPLOADS, name))
+            except OSError:
+                pass
         EDIT_LAST[uid] = int(time.time())
         fresh = B.get_ad(ad["id"])
         who = f"@{user['username']}" if user.get("username") else f"id {uid}"
