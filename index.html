@@ -572,7 +572,6 @@ input.invalid{border-color:var(--danger)!important}
 <div id="splash"><div class="sp-glow"></div><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-badge" id="spBadge"><i class="sp-ring"></i></div><h1 class="sp-title">Купи-продай</h1><p class="sp-sub">барахолка Radmir RP</p><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div></div><div class="sp-foot">объявления · ключи · для игроков</div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
-<script src="/car_img.js?v=6"></script>
 <script src="/make_img.js?v=2"></script>
 <script>
 /* совместимость со старыми WebView в Telegram: полифиллы базовых API */
@@ -1367,7 +1366,6 @@ const VEHICLES=[
 const VEH_NORM=s=>(s||'').toLowerCase().replace(/ё/g,'е');
 const carNorm=s=>VEH_NORM(s).replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ').trim();
 const CAR_INDEX=(typeof CAR_DB==='object'&&CAR_DB)?CAR_DB:{};
-const CAR_IMG_DB=(typeof CAR_IMG==='object'&&CAR_IMG)?CAR_IMG:{};
 const CASE_IMG_DB=(typeof CASE_IMG==='object'&&CASE_IMG)?CASE_IMG:{};
 const BIZ_IMG_DB=(typeof BIZ_IMG==='object'&&BIZ_IMG)?BIZ_IMG:{};
 const SUB_IMG_DB=(typeof SUB_IMG==='object'&&SUB_IMG)?SUB_IMG:{};
