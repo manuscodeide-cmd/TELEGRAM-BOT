@@ -582,8 +582,8 @@ async def start(B, bot, port):
         if row["user_id"] and row["user_id"] != uid:
             return err("Этот ключ уже использован другим игроком")
         me_row = B.q("SELECT access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
-        if me_row.get("access") and me_row.get("rules_accepted"):
-            return web.json_response({"ok": True})
+        if me_row.get("access"):
+            return err("На этом аккаунте ключ уже активирован — повторный ввод не нужен")
         if not d.get("accept_rules"):
             return web.json_response({"ok": True, "need_rules": True})
         now = int(time.time())
