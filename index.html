@@ -608,8 +608,16 @@ input.invalid{border-color:var(--danger)!important}
 .kg .rules{max-height:38vh;overflow-y:auto;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin:14px 0 4px;font-size:13px;line-height:1.5}
 .kg .rules ol{margin:0;padding-left:20px}
 .kg .rules li{margin:7px 0}
-.kg .agree{display:flex;align-items:center;gap:9px;justify-content:center;margin-top:12px;font-size:13.5px;cursor:pointer;user-select:none}
-.kg .agree input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.chk{position:relative;display:inline-flex;align-items:center;gap:9px;cursor:pointer;user-select:none;font-size:13.5px;color:var(--muted)}
+.chk input{position:absolute;opacity:0;width:0;height:0;margin:0}
+.chk-box{width:20px;height:20px;flex:none;border-radius:6px;border:1.5px solid var(--line);background:var(--surface);display:grid;place-items:center;transition:background .15s,border-color .15s}
+.chk-box::after{content:'';width:5px;height:9px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px);opacity:0;transition:opacity .12s}
+.chk input:checked+.chk-box{background:var(--accent);border-color:var(--accent)}
+.chk input:checked+.chk-box::after{opacity:1}
+.chk input:focus-visible+.chk-box{box-shadow:0 0 0 3px var(--accent-soft)}
+.kg .chk{justify-content:center;margin-top:14px}
+.cf-acts{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.cf-acts .btn{flex:1 1 calc(50% - 4px);min-width:0;height:auto;min-height:50px;padding-top:9px;padding-bottom:9px;white-space:normal;line-height:1.2}
 .kg .btn:disabled{opacity:.5}
 
 /* ---------- казино (фан-игра на койны) ---------- */
@@ -1935,7 +1943,7 @@ function openForm(){
   const pubBtn=h('button',{class:'btn',type:'button'},'Опубликовать');
   pubBtn.onclick=()=>{if(!agreeChk.checked)return toast('Подтверди, что проверил объявление');const v=validateForm();if(!v){confirmBox.style.display='none';return}agreeChk.checked=false;confirmBox.style.display='none';submitForm(v)};
   confirmBox.append(h('div',{style:'font-weight:700;margin-bottom:6px'},'Проверь перед публикацией'),confirmBody,
-    h('div',{style:'display:flex;gap:8px;margin-top:12px'},
+    h('div',{class:'cf-acts'},
       h('button',{class:'btn sec',type:'button',onclick:()=>{confirmBox.style.display='none'}},'Назад к редактированию'),pubBtn));
   send.onclick=()=>{
     const v=validateForm();if(!v)return;
@@ -1950,8 +1958,8 @@ function openForm(){
         gpRow('Фото',filesN?filesN+' шт.':'без фото'),
         gpRow('Контакт',contact.value.trim()),
         gpRow('Ник в игре',nick.value.trim())]),
-      h('label',{style:'display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:13.5px;color:var(--muted);cursor:pointer'},
-        agreeChk,h('span',{},'Я проверил объявление — данные верны, согласен с правилами публикации')));
+      h('label',{class:'chk',style:'margin-top:12px;align-items:flex-start'},
+        agreeChk,h('span',{class:'chk-box',style:'margin-top:1px'}),'Я проверил объявление — данные верны, согласен с правилами публикации'));
     confirmBox.style.display='block';confirmBox.scrollIntoView({behavior:'smooth',block:'center'});haptic();
   };
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Новое объявление')),
@@ -2662,7 +2670,7 @@ function rulesGate(onDone,key){
     logoEl('kg-logo'),h('h2',{},'Правила сервера'),
     h('p',{class:'desc'},'Перед началом ознакомься с правилами Radmir RP. Нарушение — мут, бан или отклонение объявления.'),
     h('div',{class:'rules'},h('ol',{},RULES.map(r=>h('li',{},r)))),
-    h('label',{class:'agree'},ok,'Я ознакомился и принимаю правила'),btn)));
+    h('label',{class:'chk'},ok,h('span',{class:'chk-box'}),'Я ознакомился и принимаю правила'),btn)));
 }
 function keyGate(){
   const inp=h('input',{type:'text',maxlength:20,placeholder:'KP-XXXX-XXXX-XXXX',autocomplete:'off',autocapitalize:'characters',spellcheck:'false'});
