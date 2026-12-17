@@ -25,6 +25,39 @@ CARIMG_DIR = os.path.join(HERE, "carimg")
 
 JUNK_TXT = ("null", "none", "undefined")
 
+# ============ RATE LIMITER ============
+class SimpleRateLimiter:
+    """Простой лимитер для защиты API от спама.
+    Пропускает до `calls` запросов за период `period` секунд на каждого пользователя."""
+    def __init__(self, calls: int = 30, period: int = 60):
+        self.calls = calls
+        self.period = period
+        self.requests = {}
+    
+    def check(self, user_id: int) -> bool:
+        now = time.time()
+        # Чистим записи пользователей, у которых всё протухло — иначе словарь растёт вечно
+        if len(self.requests) > 5000:
+            for k in [k for k, v in self.requests.items()
+                      if not v or now - v[-1] >= self.period]:
+                self.requests.pop(k, None)
+        if user_id not in self.requests:
+            self.requests[user_id] = []
+        
+        # Удаляем старые запросы старше периода
+        self.requests[user_id] = [ts for ts in self.requests[user_id] 
+                                   if now - ts < self.period]
+        
+        # Если уже достаточно запросов — отказываем
+        if len(self.requests[user_id]) >= self.calls:
+            return False
+        
+        # Добавляем текущий запрос
+        self.requests[user_id].append(now)
+        return True
+
+api_limiter = SimpleRateLimiter(calls=50, period=60)  # 50 запросов в минуту
+
 # Ключи доступа к Mini App (100 шт., нормализованный вид без дефисов).
 # В приложении вводится формат KP-XXXX-XXXX-XXXX — дефисы игнорируются.
 ACCESS_KEYS = (
@@ -73,25 +106,35 @@ def parse_price(text):
 
 
 def make_thumb(src, dst):
+    """Создаёт оптимизированную миниатюру с обработкой ошибок.
+    Пропускает повреждённые изображения без краша."""
     if os.path.exists(dst):
         return
-    from PIL import Image, ImageOps
-    with Image.open(src) as im:
-        im = ImageOps.exif_transpose(im).convert("RGB")
-        im.thumbnail((THUMB_PX, THUMB_PX), Image.LANCZOS)
-        # уникальный tmp: миниатюру могут запросить одновременно несколько человек
-        tmp = dst + "." + uuid.uuid4().hex + ".tmp"
-        try:
-            im.save(tmp, "JPEG", quality=90, optimize=True, progressive=True)
-        except Exception:
-            if os.path.exists(tmp):
-                os.remove(tmp)
-            raise
-    os.replace(tmp, dst)
     try:
-        with open(dst + ".px", "w") as f:
-            f.write(str(THUMB_PX))
-    except OSError:
+        from PIL import Image, ImageOps
+        with Image.open(src) as im:
+            im = ImageOps.exif_transpose(im).convert("RGB")
+            im.thumbnail((THUMB_PX, THUMB_PX), Image.LANCZOS)
+            # уникальный tmp: миниатюру могут запросить одновременно несколько человек
+            tmp = dst + "." + uuid.uuid4().hex + ".tmp"
+            try:
+                im.save(tmp, "JPEG", quality=90, optimize=True, progressive=True)
+                os.replace(tmp, dst)
+                try:
+                    with open(dst + ".px", "w") as f:
+                        f.write(str(THUMB_PX))
+                except OSError:
+                    pass
+            except Exception as e:
+                logging.warning("Не удалось сохранить миниатюру %s: %s", tmp, e)
+                if os.path.exists(tmp):
+                    try:
+                        os.remove(tmp)
+                    except OSError:
+                        pass
+    except Exception as e:
+        logging.warning("Не удалось создать миниатюру из %s: %s", src, type(e).__name__)
+        # Если фото повреждено, просто пропускаем миниатюру
         pass
 
 
@@ -317,6 +360,8 @@ async def start(B, bot, port):
             if len(recent) >= 25:
                 return web.json_response({"error": "Слишком часто, подожди пару секунд"}, status=429)
             HITS[uid] = recent + [now]
+            if not api_limiter.check(uid):
+                return web.json_response({"error": "Слишком много запросов, подожди минуту"}, status=429)
             if len(HITS) > 5000:
                 # Не clear(): полный сброс обнулял бы лимиты всех разом.
                 # Выкидываем только записи, у которых все метки протухли.

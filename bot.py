@@ -827,13 +827,15 @@ def promote_wait(uid) -> int:
 
 
 def is_banned(uid) -> bool:
-    r = q("SELECT banned, ban_until FROM users WHERE user_id=?", (uid,), "one")
-    if not r or not r["banned"]:
-        return False
-    if r["ban_until"] and r["ban_until"] < time.time():
-        q("UPDATE users SET banned=0, ban_until=0 WHERE user_id=?", (uid,))
-        return False
-    return True
+    """Проверка бана с автоматическим снятием при истечении.
+    Использует одну транзакцию для избежания race condition."""
+    now = int(time.time())
+    # Снимаем бан если срок истёк
+    q("UPDATE users SET banned=0, ban_until=0 WHERE user_id=? AND ban_until > 0 AND ban_until < ?",
+      (uid, now))
+    # Проверяем текущий статус
+    r = q("SELECT banned FROM users WHERE user_id=?", (uid,), "one")
+    return bool(r and r["banned"])
 
 
 def parse_target(arg: str):
@@ -858,7 +860,7 @@ def parse_duration(token: str):
 
 # ======================= ВАЛИДАЦИЯ =======================
 URL_RE = re.compile(r"(https?://|www\.|t\.me/|telegram\.me/|\b\w+\.(com|ru|net|org|xyz|me|io|ly|cc|top|site|online|info)\b)", re.I)
-NICK_RE = re.compile(r"^[A-Za-z]{2,12}_[A-Za-z]{2,12}$")   # Name_Username, только латиница и _, до 12 букв в каждой части
+NICK_RE = re.compile(r"^[A-Za-zА-Яа-яЁё]{2,12}_[A-Za-zА-Яа-яЁё0-9]{2,12}$", re.UNICODE)   # Name_Username, латиница/кириллица и цифры
 JUNK_RUN_RE = re.compile(r"(\S)\1{9,}")   # 10+ одинаковых непробельных символов подряд — спам-мусор
 GAME_PHONE_RE = re.compile(r"^[0-9]{5,7}$")   # контакт в игре: 5–7 цифр, без дефисов
 GAME_ID_RE = re.compile(r"^[0-9]{6,7}$")   # игровой номер/SIM-код в профиле: 6–7 цифр

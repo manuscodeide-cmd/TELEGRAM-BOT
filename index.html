@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
 <title>Купи-продай</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20128%20128%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22lg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%233b82f6%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231d4ed8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22128%22%20height%3D%22128%22%20rx%3D%2230%22%20fill%3D%22%23fff%22%20stroke%3D%22%23e2e4ea%22%20stroke-width%3D%222%22/%3E%3Cg%20transform%3D%22translate(63%2066)%22%3E%3Ctext%20x%3D%220%22%20y%3D%220%22%20text-anchor%3D%22middle%22%20dominant-baseline%3D%22central%22%20font-family%3D%22Arial%20Black%2CArial%2Csans-serif%22%20font-size%3D%2266%22%20font-weight%3D%22900%22%20font-style%3D%22italic%22%20fill%3D%22url(%23lg)%22%20letter-spacing%3D%22-3%22%3E14%3C/text%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%232563eb'/%3E%3Ctext x='64' y='75' text-anchor='middle' font-family='Arial,sans-serif' font-size='52' font-weight='900' fill='%23fff'%3EКП%3C/text%3E%3C/svg%3E">
 <script>
 /* Telegram WebApp грузим неблокирующе: вне Telegram (локальный запуск) скрипт может быть недоступен */
 const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';const t=setTimeout(res,2000);s.onload=s.onerror=()=>{clearTimeout(t);res()};document.head.appendChild(s)});
@@ -23,9 +23,9 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --radius:18px;--radius-sm:12px;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-disp:var(--font);
-  --sh-card:0 1px 2px rgba(24,24,27,.04),0 8px 24px rgba(24,24,27,.05);
-  --sh-pop:0 4px 12px rgba(24,24,27,.10),0 24px 48px rgba(24,24,27,.14);
-  --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 6px 14px rgba(24,24,27,.16);
+  --sh-card:0 1px 2px rgba(24,24,27,.06),0 4px 10px rgba(24,24,27,.06);
+  --sh-pop:0 2px 8px rgba(24,24,27,.12),0 10px 20px rgba(24,24,27,.14);
+  --sh-btn:0 1px 0 rgba(255,255,255,.25) inset,0 3px 8px rgba(24,24,27,.14);
   --lg1:#4f8bff;--lg2:#1b3fb8;--lgdot:#ffc53d;--lgink:#1b3fb8;--lg-tag:#ffffff;
   --lg-tile:#ffffff;--lg-line:#e2e4ea;--lg-ring:#eef0f5;--lgc1:#3b82f6;--lgc2:#1d4ed8;
 }
@@ -156,12 +156,12 @@ body.lg-down .logo-wrap{transform:perspective(420px) translate(-26px,54vh) rotat
 .credit{text-align:center;font-size:11px;color:var(--muted);opacity:.6;padding:18px 0 8px;letter-spacing:.03em}
 
 /* ---------- нижняя навигация ---------- */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:stretch;padding:7px 12px calc(7px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(24,24,27,.08)}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:stretch;padding:7px 12px calc(7px + env(safe-area-inset-bottom));background:var(--surface);border-top:1px solid var(--line);box-shadow:0 -4px 12px rgba(24,24,27,.08)}
 .nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);padding:5px 2px;position:relative;min-width:0;border-radius:12px;transition:color .15s;white-space:nowrap}
 .nav button svg{width:22px;height:22px;display:block;flex:none}
 .nav button.on{color:var(--accent);font-weight:700}
 .nav .add{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);padding:5px 2px;min-width:0;border-radius:12px;line-height:1.15}
-.nav .plus{width:38px;height:38px;border-radius:13px;border:0;background:linear-gradient(160deg,var(--lg1),var(--lg2));display:grid;place-items:center;color:#fff;box-shadow:0 5px 12px color-mix(in srgb,var(--lg2) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .12s ease}
+.nav .plus{width:38px;height:38px;border-radius:13px;border:0;background:var(--accent);display:grid;place-items:center;color:#fff;box-shadow:0 3px 8px rgba(37,99,235,.3);transition:transform .12s ease}
 .nav .plus svg{width:21px;height:21px;stroke-width:2.4}
 .nav .plus:active{transform:scale(.9)}
 .nav .dot{position:absolute;top:2px;left:calc(50% + 6px);background:var(--danger);color:#fff;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px;border-radius:8px}
@@ -2234,7 +2234,7 @@ function editAd(a){
       const x=h('button',{type:'button','aria-label':'Убрать фото',style:'position:absolute;top:-6px;right:-6px;width:20px;height:20px;border-radius:50%;border:0;background:var(--text);color:var(--bg);font-size:12px;line-height:1;cursor:pointer'},'×');
       x.onclick=()=>{phList.splice(i,1);drawPh()};
       return h('div',{style:'position:relative;width:64px;height:64px'},im,x)}),
-      phList.length<5&&h('button',{type:'button',class:'btn sm sec',style:'width:64px;height:64px',onclick:()=>phFile.click()},'＋'));
+      phList.length<5&&h('button',{type:'button',class:'btn sm sec',style:'width:64px;height:64px',onclick:()=>phFile.click()},'+'));
   };
   phFile.onchange=async()=>{const fs=[...phFile.files];phFile.value='';
     for(const f of fs){if(phList.length>=5)break;

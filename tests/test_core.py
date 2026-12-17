@@ -63,8 +63,8 @@ class TestDB(unittest.TestCase):
 
 class TestValidation(unittest.TestCase):
     def test_nick(self):
-        ok = ["Name_Surname", "Ivan_Petrov", "Al_Bo"]
-        bad = ["Vlad_123", "Player1_X", "Иван_Петров", "Name!", "A" * 17 + "_" + "B" * 17, "A_B", "Name Surname_X"]
+        ok = ["Name_Surname", "Ivan_Petrov", "Al_Bo", "Vlad_123", "Иван_Петров", "Name_12"]
+        bad = ["Player1_X", "Name!", "A" * 17 + "_" + "B" * 17, "A_B", "Name Surname_X", "Name_", "_Name"]
         for n in ok:
             self.assertTrue(bot.NICK_RE.match(n), n)
         for n in bad:
