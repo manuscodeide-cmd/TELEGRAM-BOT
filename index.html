@@ -497,17 +497,25 @@ input.invalid{border-color:var(--danger)!important}
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .45s ease,visibility .45s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
 .sp-in{margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-.sp-badge{position:relative;width:112px;height:112px;display:grid;place-items:center;animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both}
-.sp-logo{width:92px;height:92px;border-radius:28px;display:block;box-shadow:0 2px 4px rgba(24,24,27,.08),0 12px 30px rgba(24,24,27,.14);animation:spSpin 1.6s linear infinite}
-.sp-name{margin-top:28px;font-size:25px;font-weight:750;letter-spacing:-.02em;color:var(--text);animation:spUp .6s .15s cubic-bezier(.2,.8,.3,1) both}
-.sp-sub{margin-top:9px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .28s cubic-bezier(.2,.8,.3,1) both}
-.sp-line{margin-top:42px;width:110px;height:3px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .4s cubic-bezier(.2,.8,.3,1) both}
+.sp-corner{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;width:46px;height:46px;border:0;padding:0;border-radius:15px;overflow:hidden;background:var(--surface);box-shadow:0 2px 4px rgba(24,24,27,.08),0 10px 24px rgba(24,24,27,.14);cursor:pointer;animation:spUp .6s cubic-bezier(.2,.8,.3,1) both;-webkit-tap-highlight-color:transparent}
+.sp-corner img{width:100%;height:100%;object-fit:cover;display:block}
+.sp-corner:active img{animation:spTap .4s ease}
+.sp-hello{margin:0;font-size:36px;font-weight:800;letter-spacing:-.03em;color:var(--text);animation:spUp .6s .08s cubic-bezier(.2,.8,.3,1) both}
+.sp-name{margin-top:12px;font-size:15px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);animation:spUp .6s .2s cubic-bezier(.2,.8,.3,1) both}
+.sp-sub{margin-top:10px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .32s cubic-bezier(.2,.8,.3,1) both}
+.sp-line{margin-top:34px;width:110px;height:3px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .44s cubic-bezier(.2,.8,.3,1) both}
 .sp-line i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:99px;background:var(--accent);animation:spSlide 1.5s cubic-bezier(.45,.05,.35,1) infinite}
-.sp-foot{padding-bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.45;animation:spUp .6s .5s cubic-bezier(.2,.8,.3,1) both}
-@keyframes spLogo{from{opacity:0;transform:scale(.86) translateY(8px)}to{opacity:1;transform:none}}
+.sp-foot{padding-bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.45;animation:spUp .6s .56s cubic-bezier(.2,.8,.3,1) both}
+.sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(10,12,18,.45);backdrop-filter:blur(4px)}
+.sp-credit.on{display:grid}
+.sp-credit .cc{width:min(300px,86vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px 18px;text-align:center;box-shadow:var(--sh-card);animation:spUp .35s cubic-bezier(.2,.8,.3,1) both}
+.sp-credit .cc>b{font-size:17px}
+.sp-credit .cc-sub{margin:9px 0 16px;font-size:13.5px;color:var(--muted);line-height:1.55}
+.sp-credit .cc-sub b{color:var(--text)}
+.sp-credit a{color:var(--accent);text-decoration:none;font-weight:650}
 @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
-@keyframes spSpin{to{transform:rotate(360deg)}}
+@keyframes spTap{0%{transform:rotate(0)}40%{transform:rotate(-14deg) scale(.92)}100%{transform:none}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* экран входа по ключу */
@@ -531,7 +539,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-in"><div class="sp-badge"><img class="sp-logo" src="logo.png" alt=""></div><h1 class="sp-name">Купи. Продай.</h1><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Marketplace · Radmir RP · 14</div></div>
+<div id="splash"><button class="sp-corner" id="spCorner" type="button" aria-label="Логотип"><img src="logo.png" alt=""></button><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
 <script src="/car_db.js?v=2"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=5"></script>
@@ -556,6 +564,11 @@ const splashStart=Date.now();
 let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
+/* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
+(function(){const c=document.getElementById('spCorner'),cr=document.getElementById('spCredit');
+if(!c||!cr)return;let n=0,t=0;
+c.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(++n>=3){n=0;cr.classList.add('on')}});
+cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX'))cr.classList.remove('on')})})();
 setTimeout(hideSplash,6000);
 /* Единая белая тема — без переключателя оформления. */
 
@@ -807,7 +820,7 @@ function shell(){
     let searchEl=null,chips=null,chips2=null,favChips=null;
     if(S.tab==='feed'){
       const input=h('input',{placeholder:'Тачка, недвижка, участочек — что ищешь?',value:S.q,enterkeyhint:'search'});
-      input.oninput=()=>{S.q=input.value;S.shown=20;drawList();updClear()};
+      input.oninput=()=>{S.q=input.value;S.shown=20;updClear();clearTimeout(S._sq);S._sq=setTimeout(drawList,160)}; // дебаунс — не перерисовываем на каждую букву
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
       const clearBtn=h('button',{type:'button',class:'search-x','aria-label':'Очистить поиск',style:'display:none',onclick:()=>{S.q='';input.value='';S.shown=20;drawList();updClear();input.focus()}});clearBtn.append(svg('x'));
       const updClear=()=>{clearBtn.style.display=S.q?'':'none'};
@@ -891,19 +904,32 @@ function drawRecent(){
     h('div',{class:'rc-p'},a.thumbs&&a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos&&a.photos[0]):h('div',{class:'none'},svg(catIcon(a.category)))),
     h('span',{},a.title||a.price||''))));
 }
+let gridEl=null,renderKey='',rendered=0;
 function drawList(){
   if(!listEl)return;
-  drawRecent();
-  if(S.tab==='favs'&&S.favTab==='sellers'){favSellersView();return}
+  if(S.tab==='favs'&&S.favTab==='sellers'){favSellersView();renderKey='';rendered=0;gridEl=null;return}
   const r=filtered();
   const cnt=document.getElementById('cnt');if(cnt)cnt.textContent=S.loaded?(r.length?r.length+' '+plural(r.length,['объявление','объявления','объявлений']):''):'';
-  if(!S.loaded){listEl.replaceChildren(h('div',{class:'grid'},[1,2,3,4].map(()=>h('div',{class:'tile sk'},h('div',{class:'pic'}),h('div',{class:'tb'},h('div',{class:'l',style:'width:60%'}),h('div',{class:'l'}))))));return}
-  if(!r.length){listEl.replaceChildren(h('div',{class:'empty'},h('b',{},S.tab==='favs'?'В избранном пусто':'Ничего не найдено'),S.tab==='favs'?'Нажми на сердечко у объявления, чтобы сохранить его.':(S.ads.length?'Попробуй другое слово или категорию.':'Объявлений пока нет. Нажми «+» внизу и подай первое.')));return}
-  const g=h('div',{class:'grid'},r.slice(0,S.shown).map((a,i)=>tile(a,i)));
-  sentinel=h('div',{class:'more'});
-  listEl.replaceChildren(g,r.length>S.shown?sentinel:'');
-  if(io)io.disconnect();
-  if(r.length>S.shown){io=new IntersectionObserver(en=>{if(en[0].isIntersecting){S.shown+=20;drawList()}},{rootMargin:'400px'});io.observe(sentinel)}
+  const key=[S.tab,S.favTab,S.cat,S.sub,S.kind,S.q,S.pmin,S.pmax,S.sort,(S.me.favs||[]).length,S.dataV||0].join('|');
+  if(!S.loaded){listEl.replaceChildren(h('div',{class:'grid'},[1,2,3,4].map(()=>h('div',{class:'tile sk'},h('div',{class:'pic'}),h('div',{class:'tb'},h('div',{class:'l',style:'width:60%'}),h('div',{class:'l'}))))));renderKey='';rendered=0;gridEl=null;return}
+  if(!r.length){drawRecent();listEl.replaceChildren(h('div',{class:'empty'},h('b',{},S.tab==='favs'?'В избранном пусто':'Ничего не найдено'),S.tab==='favs'?'Нажми на сердечко у объявления, чтобы сохранить его.':(S.ads.length?'Попробуй другое слово или категорию.':'Объявлений пока нет. Нажми «+» внизу и подай первое.')));renderKey=key;rendered=0;gridEl=null;return}
+  if(key!==renderKey||!gridEl){ // фильтры/данные сменились — полная перерисовка
+    drawRecent();
+    gridEl=h('div',{class:'grid'});
+    const n=Math.min(S.shown,r.length);
+    for(let i=0;i<n;i++)gridEl.append(tile(r[i],i));
+    sentinel=h('div',{class:'more'});
+    listEl.replaceChildren(gridEl,r.length>n?sentinel:'');
+    rendered=n;renderKey=key;
+    if(io)io.disconnect();
+    if(r.length>n){io=new IntersectionObserver(en=>{if(en[0].isIntersecting){S.shown+=20;drawList()}},{rootMargin:'400px'});io.observe(sentinel)}
+    return;
+  }
+  const n=Math.min(S.shown,r.length); // догружаем страницу — достраиваем только новые плитки
+  if(n>rendered){for(let i=rendered;i<n;i++)gridEl.append(tile(r[i],i));rendered=n}
+  const more=r.length>rendered,has=!!listEl.querySelector('.more');
+  if(more&&!has){sentinel=h('div',{class:'more'});listEl.append(sentinel);if(io)io.observe(sentinel)}
+  else if(!more&&has){if(sentinel)sentinel.remove();if(io)io.disconnect()}
 }
 function leftTxt(a){if(!a.expires_at)return'';const s=a.expires_at-Date.now()/1000;
   if(s<=0)return'срок истёк';if(s<3600)return'осталось '+Math.max(1,Math.floor(s/60))+' мин';
@@ -1216,7 +1242,7 @@ function openAd(a,fromMine){
             h('div',{class:'sim-p'},x.thumbs&&x.thumbs[0]?lazyImg(x.thumbs[0],'',x.photos&&x.photos[0]):h('div',{class:'none'},svg(catIcon(x.category)))),
             h('div',{class:'sim-b'},h('b',{},x.price),h('span',{},x.title||'')))))):null})(),
       fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться')));
-  const shareBtn=h('button',{class:'btn sec','aria-label':'Поделиться',onclick:()=>{copy('«'+(a.title||'Объявление')+'» — '+a.price+' · '+catLabel(a.category)+' · доска «Купи-продай»')}},svg('share'));
+  const shareBtn=h('button',{class:'btn sec','aria-label':'Поделиться',onclick:()=>{if(a.share)copy(a.share);else copy('«'+(a.title||'Объявление')+'» — '+a.price+' · '+catLabel(a.category)+' · доска «Купи-продай»')}},svg('share'));
   if(!fromMine&&['active','sold'].includes(a.status))sh.append(h('div',{class:'dock'},likeBtn,shareBtn,reveal));
   else if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn,shareBtn));
   document.body.append(sh);
@@ -2179,7 +2205,11 @@ async function load(){
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
     if(!S.me.access){S.loading=false;splashReady();keyGate();return} // нет ключа — только экран входа
     if(!S.me.rules_accepted){S.loading=false;splashReady();rulesGate(()=>load());return} // правила — один раз
-    const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
+    const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);S.dataV=(S.dataV||0)+1;if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
+    const _sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,_am=_sp&&/^ad_(\d+)$/.exec(_sp); // deep-link ?startapp=ad_ID
+    if(_am&&!S._adOpened){S._adOpened=1;const _aid=+_am[1],_ad=S.ads.find(x=>x.id===_aid);
+      if(_ad)setTimeout(()=>openAd(_ad),300);
+      else api('/api/ad/'+_aid).then(j=>{if(j&&j.ad)setTimeout(()=>openAd(j.ad),300)}).catch(()=>{})}
   }catch(e){
     S.loading=false;
     root.replaceChildren(h('div',{class:'empty'},h('b',{},'Не открывается'),e.message,h('button',{class:'btn',style:'margin-top:14px',onclick:()=>{root.replaceChildren();S.loaded=false;shell();drawList();load()}},'Попробовать ещё раз')));

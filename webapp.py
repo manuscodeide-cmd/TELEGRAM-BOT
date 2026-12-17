@@ -147,6 +147,14 @@ def verify(init_data: str, token: str, max_age=7 * 86400):
 async def start(B, bot, port):
     """B — модуль bot.py (q, get_ad, enc, send_ad, ...)."""
     UPLOADS = B.UPLOADS_DIR
+    bot_un = {"u": ""}   # username бота для share-ссылок t.me/<bot>?startapp=ad_ID
+    async def _bot_uname():
+        try:
+            me = await bot.get_me()
+            bot_un["u"] = getattr(me, "username", "") or ""
+        except Exception:
+            pass
+    asyncio.create_task(_bot_uname())
     try:
         os.makedirs(UPLOADS, exist_ok=True)
     except OSError:
@@ -359,6 +367,7 @@ async def start(B, bot, port):
             "tuning": ad.get("tuning") or "", "stage": ad.get("stage") or "", "wear": ad.get("wear") or "",
             "vehicle": ad.get("vehicle") or "",
             "qty": ad.get("qty") or 1, "unit_price": ad.get("unit_price") or 0,
+            "share": f"https://t.me/{bot_un['u']}?startapp=ad_{ad['id']}" if bot_un["u"] else "",
         }
 
     async def index(request):
@@ -455,6 +464,18 @@ async def start(B, bot, port):
         ads_cache["ts"] = now
         ads_cache["payload"] = {"items": items, "hidden": hidden}
         return web.json_response(ads_cache["payload"])
+
+    async def ad_one(request):
+        """Одно объявление по id — для deep-link ?startapp=ad_ID."""
+        now = int(time.time())
+        try:
+            ad_id = int(request.match_info["id"])
+        except (ValueError, TypeError):
+            return err("Не найдено", 404)
+        ad = B.get_ad(ad_id)
+        if not ad or ad["status"] not in ("active", "sold", "expired"):
+            return err("Объявление недоступно", 404)
+        return web.json_response({"ad": card(ad, now)})
 
     async def me(request):
         user = request["user"]
@@ -2259,7 +2280,7 @@ async def start(B, bot, port):
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
+        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
