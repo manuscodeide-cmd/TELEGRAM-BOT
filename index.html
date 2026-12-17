@@ -577,8 +577,9 @@ input.invalid{border-color:var(--danger)!important}
 .sp-status.on{color:var(--text)}
 .sp-status::after{content:'';display:inline-block;width:2px;height:11px;margin-left:3px;background:currentColor;vertical-align:-1px;animation:spBlink 1s steps(2) infinite}
 .sp-status:empty{display:none}
-.sp-line{width:min(320px,80vw);height:3px;border-radius:10px;background:var(--line);overflow:hidden;position:relative;animation:spUp .5s .34s cubic-bezier(.2,.8,.3,1) both}
-.sp-line i{position:absolute;top:0;bottom:0;left:0;width:35%;border-radius:10px;background:var(--accent);animation:spSlide 1.6s cubic-bezier(.45,.05,.35,1) infinite}
+.sp-line{width:min(320px,80vw);height:4px;border-radius:10px;background:var(--line);overflow:hidden;position:relative;animation:spUp .5s .34s cubic-bezier(.2,.8,.3,1) both;margin-bottom:8px}
+.sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:10px;background:var(--accent);transition:width .18s ease}
+.sp-pct{font-size:11px;font-weight:700;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:44px;animation:spUp .5s .4s cubic-bezier(.2,.8,.3,1) both}
 .sp-foot{margin-top:52px;font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;animation:spUp .5s .46s cubic-bezier(.2,.8,.3,1) both}
 .sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(24,24,27,.25);backdrop-filter:blur(4px)}
 .sp-credit.on{display:grid}
@@ -634,7 +635,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-stage"><div class="sp-lines"><i></i><i></i><i></i></div><div class="sp-car"><svg viewBox="0 0 240 96" aria-hidden="true"><path class="body" d="M16 64C16 56 22 51 34 49L48 46C56 34 70 26 90 24L102 12C105 7 111 4 118 4L160 4C168 4 174 9 176 17L184 35C206 39 222 50 226 62L228 68C228 74 224 78 218 78H32C24 78 16 73 16 64Z"/><circle class="wg" cx="54" cy="76" r="15"/><circle class="wg" cx="186" cy="76" r="15"/><circle class="hub" cx="54" cy="76" r="5.5"/><circle class="hub" cx="186" cy="76" r="5.5"/></svg></div><div class="sp-road"></div></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-stage"><div class="sp-lines"><i></i><i></i><i></i></div><div class="sp-car"><svg viewBox="0 0 240 96" aria-hidden="true"><path class="body" d="M16 64C16 56 22 51 34 49L48 46C56 34 70 26 90 24L102 12C105 7 111 4 118 4L160 4C168 4 174 9 176 17L184 35C206 39 222 50 226 62L228 68C228 74 224 78 218 78H32C24 78 16 73 16 64Z"/><circle class="wg" cx="54" cy="76" r="15"/><circle class="wg" cx="186" cy="76" r="15"/><circle class="hub" cx="54" cy="76" r="5.5"/><circle class="hub" cx="186" cy="76" r="5.5"/></svg></div><div class="sp-road"></div></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=2"></script>
@@ -649,7 +650,7 @@ let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lgh'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><rect width="128" height="128" rx="30" fill="url(#lgh'+n+')"/><rect x="7" y="7" width="114" height="114" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="2"/><g transform="translate(64 66)"><text x="0" y="0" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="64" font-weight="900" fill="#ffffff" stroke="#1e3a8a" stroke-width="2" paint-order="stroke" letter-spacing="-3">14</text></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lgh'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><rect width="128" height="128" rx="30" fill="url(#lgh'+n+')"/><rect x="7" y="7" width="114" height="114" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="2"/><g transform="translate(64 68)"><text x="0" y="0" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="68" font-weight="900" font-style="italic" fill="#ffffff" stroke="#1e3a8a" stroke-width="2" paint-order="stroke" letter-spacing="-3">14</text></g></svg></span>';
   return t.content.firstChild;
 }
 /* наклон телефона: логотип виляет; тряска: падает к стенке, ещё раз — встаёт */
@@ -677,7 +678,7 @@ const splashEl=document.getElementById('splash');
 try{const _sl=document.querySelector('.sp-logo-slot');_sl&&_sl.appendChild(logoEl('sp-logo-img'))}catch(e){}
 const splashStart=Date.now();
 let splashDone=false;
-function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
+function hideSplash(){if(splashDone)return;splashDone=true;_spDone=true;clearInterval(_spJoke);splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
 (function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit'),car=document.getElementById('spCar');
@@ -686,6 +687,13 @@ if(!b||!cr)return;let n=0,t=0;
 b.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(++n>=3){n=0;cr.classList.add('on')}});
 cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX'))cr.classList.remove('on')})})();
 function spStatus(t){const el=document.getElementById('spStatus');if(el){el.textContent=t;el.classList.toggle('on',t==='Готово')}}
+/* прогресс 1→100% + шуточные статусы, если грузится долго */
+let _spPct=1,_spDone=false,_spJoke=null,_spBase='';
+const _spBar=document.getElementById('spBar'),_spPctEl=document.getElementById('spPct');
+const SP_JOKES=['Фармим вирты на перекупе…','Торгуемся за Bentley…','Ждём байеров с кэшем…','Крутим карточки вRubin…','Перекуп у подъезда закончил…','Считаем фишки на района…','Объявления уже в пути…'];
+setInterval(()=>{if(_spDone)return;_spPct=Math.min(92,_spPct+Math.random()*2.6+0.5);if(_spBar)_spBar.style.width=_spPct+'%';if(_spPctEl)_spPctEl.textContent=Math.floor(_spPct)+'%'},130);
+function spJokes(on){clearInterval(_spJoke);_spJoke=null;if(!on)return;let k=0;_spJoke=setInterval(()=>{if(_spDone||Date.now()-splashStart<4500)return;const el=document.getElementById('spStatus');if(el&&_spBase)el.textContent=SP_JOKES[k++%SP_JOKES.length]},2400)}
+function spBase(t){_spBase=t;const el=document.getElementById('spStatus');if(el){el.textContent=t;el.classList.toggle('on',t==='Готово')}}
 setTimeout(hideSplash,6000);
 /* Тема светлая/тёмная — переключатель в шапке и в профиле → «Оформление». */
 
@@ -1999,7 +2007,9 @@ function editProfile(){
   const gId=h('input',{type:'text',maxlength:8,value:p.game_id?p.game_id.replace(/\D/g,''): '',placeholder:'222-223 или 222-2223',inputmode:'numeric'});
   const gIdErr=h('div',{class:'field-err'},'6–7 цифр, например 222-223 или 222-2223');
   gId.oninput=()=>{gId.value=gId.value.replace(/[^\d\-]/g,'').replace(/(\d{3})-(\d{4})[^\d]/,'$1-$2');if(gId.value.replace(/\D/g,'').length>7)gId.value=gId.value.slice(0,-1);gIdErr.classList.remove('show');gId.classList.remove('invalid')};
-  const badgeSel=h('select',{},USER_BADGE_LABELS.map(v=>h('option',{value:v,...(v===(p.badge||'')?{selected:''}:{})},v||'Без статуса')));
+  let badgeVal=p.badge||'';
+  const badgeRow=h('div',{class:'chips',style:'flex-wrap:wrap;gap:6px;padding:0;display:flex'},
+    USER_BADGE_LABELS.map(v=>h('button',{type:'button',class:'chip'+(badgeVal===v?' on':''),onclick:e=>{badgeVal=v;badgeRow.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},v||'Без статуса')));
   const save=h('button',{class:'btn',type:'button'},'Сохранить');
   save.onclick=async()=>{
     const gn=gNick.value.trim().replace(/ /g,'_');
@@ -2007,14 +2017,14 @@ function editProfile(){
     const gid=gId.value.replace(/[\s\-]/g,'');
     if(gid&&!GAME_ID_OK.test(gid)){gIdErr.classList.add('show');gId.classList.add('invalid');gId.focus();return toast('Игровой номер: 6–7 цифр')}
     save.disabled=true;
-    try{const r=await post('/api/profile',{name:name.value,bio:bio.value,game_nick:gn,game_id:gid,badge:badgeSel.value});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Профиль сохранён');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
+    try{const r=await post('/api/profile',{name:name.value,bio:bio.value,game_nick:gn,game_id:gid,badge:badgeVal});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Профиль сохранён');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
   s.body.append(h('label',{},'Фото профиля'),h('div',{style:'display:flex;align-items:center;gap:14px;margin-bottom:14px'},avPrev,h('div',{class:'tools',style:'margin:0'},upAv),file),
     h('label',{},'Имя'),name,h('label',{},'О себе'),bio,
     h('div',{class:'card',style:'margin-top:16px;padding:4px 14px 12px'},
       h('h3',{},'Игровой профиль'),
       h('label',{},'Игровой ник ',h('em',{},'Name_Username, необязательно')),gNick,gNickErr,
       h('label',{},'Игровой номер / SIM-код ',h('em',{},'6–7 цифр, необязательно')),gId,gIdErr,
-      h('label',{},'Статус ',h('em',{},'отображается рядом с именем')),badgeSel),
+      h('label',{},'Статус ',h('em',{},'отображается рядом с именем')),badgeRow),
     h('div',{style:'margin-top:16px'},save));
 }
 /* ---------- разделы профиля ---------- */
@@ -2555,14 +2565,14 @@ function keyGate(){
 /* ---------- запуск ---------- */
 async function load(){
   if(S.loading)return;S.loading=true;
-  spStatus('Подключение к серверу…');
+  spBase('Подключение к серверу…');
   await tgReady;
   try{
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
-    spStatus('Загрузка объявлений…');
+    spBase('Загрузка объявлений…');spJokes(true);
     if(!S.me.access){S.loading=false;spStatus('Введите ключ доступа');splashReady();keyGate();return} // нет ключа — только экран входа
     if(!S.me.rules_accepted){S.loading=false;spStatus('Примите правила');splashReady();rulesGate(()=>load());return} // правила — один раз
-    const feed=await api('/api/ads');spStatus('Готово');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);S.dataV=(S.dataV||0)+1;if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
+    const feed=await api('/api/ads');spJokes(false);_spDone=true;_spPct=100;if(_spBar)_spBar.style.width='100%';if(_spPctEl)_spPctEl.textContent='100%';spBase('Готово');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);S.dataV=(S.dataV||0)+1;if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
     const _sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,_am=_sp&&/^ad_(\d+)$/.exec(_sp); // deep-link ?startapp=ad_ID
     if(_am&&!S._adOpened){S._adOpened=1;const _aid=+_am[1],_ad=S.ads.find(x=>x.id===_aid);
       if(_ad)setTimeout(()=>openAd(_ad),300);
