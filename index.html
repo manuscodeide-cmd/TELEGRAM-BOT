@@ -263,7 +263,7 @@ body.lg-down .logo-wrap{transform:perspective(420px) translate(-26px,54vh) rotat
 .veh-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:11px 13px;border-bottom:1px solid var(--line2);font-size:14px}
 .veh-item:last-child{border-bottom:0}
 .veh-item:active,.veh-item:hover{background:var(--soft)}
-.veh-mke{width:27px;height:27px;margin-right:0}
+.veh-mke{width:34px;height:34px;margin-right:0}
 .veh-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plate-prev{position:relative;width:100%;max-width:360px;aspect-ratio:4/1;margin-top:8px;background:var(--plate) center/contain no-repeat}
 .plate-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 clamp(12px,4.6vw,24px)/1 'Courier New',monospace;letter-spacing:.12em;text-transform:uppercase;color:#161616;padding:0 14% 0 6%}
@@ -337,7 +337,7 @@ body.lg-down .logo-wrap{transform:perspective(420px) translate(-26px,54vh) rotat
 .admin-sec h3{margin:0 0 8px;font-size:14px}
 
 /* ---------- просмотр фото ---------- */
-.view{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(9,9,11,.6)}
+.view{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(9,9,11,.6);animation:viewIn .18s ease}
 .view .strip{flex:none;width:100%;height:100%;overflow:hidden;background:transparent;touch-action:none;transition:width .2s,height .2s}
 .view .strip-t{display:flex;height:100%;will-change:transform}
 .view .strip-t>div{flex:0 0 100%;width:100%;height:100%;overflow:hidden}
@@ -501,7 +501,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .field-err{color:var(--danger);font-size:12px;margin-top:5px;display:none}
 .field-err.show{display:block}
 input.invalid{border-color:var(--danger)!important}
-.toast{position:fixed;left:16px;right:16px;top:calc(10px + env(safe-area-inset-top));background:var(--surface);color:var(--text);padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius);z-index:50;font-weight:550;box-shadow:var(--sh-pop)}
+.toast{position:fixed;left:16px;right:16px;top:calc(10px + env(safe-area-inset-top));background:var(--surface);color:var(--text);padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius);z-index:50;font-weight:550;box-shadow:var(--sh-pop);animation:toastIn .28s cubic-bezier(.2,.8,.3,1)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* страховка от вылезания длинных строк */
@@ -520,6 +520,8 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes likePop{40%{transform:scale(1.3)}}
 .like.on{animation:likePop .28s cubic-bezier(.2,.8,.3,1)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes viewIn{from{opacity:0}to{opacity:1}}
+@keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
 .card,.line,.lb-row,.pf-xp,.pf-stat,.ach,.mini-row,.stat{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
 
 /* ---------- сплэш ---------- */
@@ -532,7 +534,7 @@ input.invalid{border-color:var(--danger)!important}
 .sp-name{font-size:23px;font-weight:800;letter-spacing:3px;line-height:1;color:var(--text)}
 .sp-name span{display:block;font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:5px;font-weight:500}
 .sp-car{margin-bottom:26px;color:var(--accent);display:grid;place-items:center}
-.sp-car img{width:230px;max-width:70vw;height:auto;display:block;filter:drop-shadow(0 8px 14px rgba(24,24,27,.18))}
+.sp-car svg{width:56px;height:56px;stroke-width:1.4;display:block;filter:drop-shadow(0 6px 10px rgba(24,24,27,.16));animation:spDrive 1.8s ease-in-out infinite}
 @keyframes spDrive{0%,100%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
 .sp-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:9px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
 .sp-status{margin:0 0 28px;min-height:16px;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
@@ -560,8 +562,9 @@ input.invalid{border-color:var(--danger)!important}
 .upd b{font-size:13.5px;color:var(--text)}
 .upd small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 .upd .btn{margin-left:auto;flex:none}
-.mke{width:23px;height:23px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:5px}
-.mke-lg{width:38px;height:38px;object-fit:contain;flex:none}
+.mke{width:30px;height:30px;object-fit:contain;flex:none;vertical-align:-7px;margin-right:6px}
+.mke.veh-mke{width:34px;height:34px;margin-right:0}
+.mke-lg{width:46px;height:46px;object-fit:contain;flex:none}
 .cat-wrap{display:flex;gap:10px;height:62vh}
 .cat-makes{width:40%;min-width:120px;overflow-y:auto;border-right:1px solid var(--line);padding-right:8px;display:flex;flex-direction:column;gap:2px}
 .cat-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);border:0;background:none;text-align:left;cursor:pointer;font-size:13px;color:var(--text);-webkit-tap-highlight-color:transparent}
@@ -642,7 +645,7 @@ function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.ad
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
 (function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit'),car=document.getElementById('spCar');
-try{if(car){var _li=document.createElement('img');_li.src='/loader.webp?v=2';_li.alt='Машина в снегу';_li.loading='eager';_li.onerror=function(){car.textContent='';car.appendChild(svg('car'))};car.appendChild(_li)}}catch(e){}
+try{car&&car.appendChild(svg('car'))}catch(e){}
 if(!b||!cr)return;let n=0,t=0;
 b.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(++n>=3){n=0;cr.classList.add('on')}});
 cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX'))cr.classList.remove('on')})})();
