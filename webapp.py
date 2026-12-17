@@ -24,6 +24,31 @@ CARIMG_DIR = os.path.join(HERE, "carimg")
 
 JUNK_TXT = ("null", "none", "undefined")
 
+# Ключи доступа к Mini App (100 шт., нормализованный вид без дефисов).
+# В приложении вводится формат KP-XXXX-XXXX-XXXX — дефисы игнорируются.
+ACCESS_KEYS = (
+    "KP5YHM6X4DCRLX", "KP5ELHZGXZE58W", "KPSVTL5ALXXD9D", "KP5FPD6BMMTM2G", "KPM7XB6TF59WVR",
+    "KPU4U97L2E6LRH", "KPNJ3BCH3YYYFE", "KPY8Y2KESHD3SX", "KPW5EK28ZGKA4P", "KPA55YS328PQWC",
+    "KPD9C9ACSTYMFV", "KPCLTLDXM9766J", "KPZUP832PYDAH4", "KPZD3QU95YYXJ8", "KPJTUVB2FVJH2Y",
+    "KPMQGE43XAPD7F", "KPDR8BKRYWBACT", "KPPDK54NABGECN", "KP9Z6W63HPCENC", "KPEWE4MWZMZU3K",
+    "KPJU5SFQ2EP85C", "KP623QCX7G4ERA", "KPXSMAXCQAP75W", "KPG77E7L8AALE4", "KPQZ3USUJ87ZP5",
+    "KPCELSMJNUG4UR", "KP75NUKW788JFJ", "KPNZ69J5LLWP9Y", "KPP3E4F9VXDS4S", "KP3YDHR8Q33UWT",
+    "KP7GSZ4YELTBE2", "KPDPFXA87N3K8F", "KPYLVVY47ATCTN", "KP9XWNRZVGM5KX", "KPRPY3489FX6WG",
+    "KP7325CG9CUKC8", "KPLCWYU4K9PHEX", "KPY2BXBUMMRLUC", "KPNB2FNKFF8U9D", "KPHVY5LFSLZH96",
+    "KPGLAYZJ75AHZS", "KP5X3P2K9JZNJC", "KPVJLQT7RB7XCL", "KPYY38UFYFYVFM", "KPKZQXSHPRHEB2",
+    "KP9GF35JT39CY4", "KP89JQEWQNWERV", "KPHMJWZP3XKZNT", "KP9PYPLUJAWVVS", "KPTX6L6XF2K8T6",
+    "KPTW8MF68VJ8ZD", "KPMX7R7UX8ZL62", "KPTALD9FEKQQND", "KPDVKH6ZPS62NM", "KP9SUSKXQ4EV6T",
+    "KPXL2LXN6HBH6J", "KP6DW9KT5UP6XQ", "KP9SRKV8FHEXGS", "KPKMTPEA9R7K2U", "KPTK5SU2PPL4BF",
+    "KPSAEU7WU7LGK4", "KPF47SBG5UDN2W", "KPF7EQSST7VVS4", "KPLCKDH3E9V6L2", "KPZ4TV5U9Y5J8P",
+    "KPGFXQL63S6SY9", "KPSFZPJ9UFM5YM", "KPGTRVJENWE6NP", "KP5TUZUY8NBX6B", "KP6L2R5GK2GEEE",
+    "KPMFR23DBRBPRA", "KPE3VT2459RTJ2", "KPGR4ZU5MWLDAA", "KPD5VX6AU4ZUX7", "KP5BAGCBWBDDCF",
+    "KPMMWR7MP3VZ64", "KP6TYBK8C84RCK", "KPE4FUM3T9MJF5", "KPDDWMKK2AFF5L", "KP34Z6ZQPFYU8A",
+    "KPBQZ4L6JVJGQN", "KPUWN9QZSUHP6P", "KPJV3SJ3WFQRSG", "KPG89PNUT7G3ZS", "KPZ9YR9QWV3PDL",
+    "KP8795MX2FGBEA", "KPMSKSJ8NVV7KQ", "KPTTRW34Q5SWFW", "KPHQ7RYYGA4RME", "KPLWYQJAGM62HT",
+    "KPWBPM8VRTUPHY", "KPWHVED65AFYVP", "KPN7VBKFUQPXZH", "KPNW4DYE7VDPR5", "KP85JW576SL8LP",
+    "KPSLYDSLEEZ6B2", "KPX686F78WTD4M", "KPULAMN4ZJ5UKZ", "KP8K3N9NASFN8P", "KP37JQRK374FKH",
+)
+
 
 def pubtxt(s):
     """Публичное текстовое поле: отсекает мусор вида 'null'/'none', попавший в базу."""
@@ -163,7 +188,8 @@ async def start(B, bot, port):
         except Exception:
             pass
     for col in ("game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
-                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "theme TEXT DEFAULT ''"):
+                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "theme TEXT DEFAULT ''",
+                "access INTEGER DEFAULT 0"):
         try:
             B.q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -208,6 +234,18 @@ async def start(B, bot, port):
         day INTEGER NOT NULL,
         ts INTEGER NOT NULL
     )""")
+    # Ключи доступа к приложению: одноразовые, привязываются к user_id
+    B.q("""CREATE TABLE IF NOT EXISTS access_keys (
+        key TEXT PRIMARY KEY,
+        user_id INTEGER DEFAULT 0,
+        used_at INTEGER DEFAULT 0
+    )""")
+    for k in ACCESS_KEYS:
+        B.q("INSERT OR IGNORE INTO access_keys(key) VALUES(?)", (k,))
+    # Разовый грант: все, кто уже пользовался ботом до введения ключей, сохраняют доступ
+    if not (B.q("SELECT value FROM meta WHERE key='access_migrated'", fetch="one") or {}).get("value"):
+        B.q("UPDATE users SET access=1 WHERE access=0")
+        B.q("INSERT OR REPLACE INTO meta(key,value) VALUES('access_migrated','1')")
 
     async def sys_notice(uid, kind, title, text):
         """Системное уведомление в колокольчик приложения — не чаще раза в сутки на вид."""
@@ -424,13 +462,14 @@ async def start(B, bot, port):
         role = B.role_name(uid)
         profile = B.public_profile(uid) or {}
         profile["username"] = user.get("username") or ""
-        theme_row = B.q("SELECT theme FROM users WHERE user_id=?", (uid,), "one") or {}
+        theme_row = B.q("SELECT theme, access FROM users WHERE user_id=?", (uid,), "one") or {}
         pending = B.q("SELECT COUNT(*) AS n FROM ads WHERE status='pending'", fetch="one")["n"] if role in ("admin", "owner") else 0
         return web.json_response({"id": uid, "role": role, "mine": mine, "favs": favs_of(uid),
                                   "fav_sellers": fav_sellers_of(uid), "profile": profile,
                                   "pending": pending, "promo_left": B.promote_wait(uid),
                                   "server": getattr(B, "SERVER_NAME", ""),
-                                  "theme": theme_row.get("theme") or ""})
+                                  "theme": theme_row.get("theme") or "",
+                                  "access": bool(theme_row.get("access")) or role != "user"})
 
     async def profile_update(request):
         user = request["user"]
@@ -518,6 +557,30 @@ async def start(B, bot, port):
               ON CONFLICT(user_id) DO UPDATE SET theme=excluded.theme""",
             (uid, t, now, now))
         return web.json_response({"ok": True, "theme": t})
+
+    async def key_check(request):
+        """Вход по ключу доступа: ключ одноразовый, привязывается к user_id."""
+        user = request["user"]
+        uid = user["id"]
+        try:
+            d = await request.json()
+        except Exception:
+            return err("Ошибка")
+        norm = re.sub(r"[^A-Za-z0-9]", "", str(d.get("key") or "")).upper()
+        if len(norm) < 8:
+            return err("Введите ключ доступа")
+        row = B.q("SELECT key, user_id FROM access_keys WHERE key=?", (norm,), "one")
+        if not row:
+            return err("Ключ не найден — проверьте написание")
+        if row["user_id"] and row["user_id"] != uid:
+            return err("Этот ключ уже использован другим игроком")
+        now = int(time.time())
+        B.q("UPDATE access_keys SET user_id=?, used_at=? WHERE key=?", (uid, now, norm))
+        B.q("""INSERT INTO users(user_id, access, first_seen, last_seen)
+              VALUES(?,1,?,?)
+              ON CONFLICT(user_id) DO UPDATE SET access=1""",
+            (uid, now, now))
+        return web.json_response({"ok": True})
 
     async def user_profile(request):
         try:
@@ -2169,7 +2232,7 @@ async def start(B, bot, port):
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
-        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
+        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),

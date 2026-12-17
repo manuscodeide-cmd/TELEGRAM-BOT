@@ -600,6 +600,17 @@ input.invalid{border-color:var(--danger)!important}
 .tp-prem{--tp-a:#8a7c55;--tp-b:#d4af37;background:#0b0d13}
 .tp-dark{--tp-a:#6b7386;--tp-b:#7c8cff;background:#0e1014}
 
+/* экран входа по ключу */
+.key-gate{min-height:72vh;display:flex;align-items:center;justify-content:center;padding:24px}
+.kg{width:100%;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:28px 22px 24px;text-align:center;box-shadow:var(--sh-card)}
+.kg-logo{width:64px;height:64px;display:block;margin:0 auto 14px}
+.kg h2{margin:0 0 4px;font-size:20px;font-weight:750;letter-spacing:-.01em}
+.kg .desc{color:var(--muted);font-size:13px;margin:0 0 18px}
+.kg input{width:100%;height:50px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface2);padding:0 14px;text-align:center;letter-spacing:.1em;font-weight:650;font-size:15px;text-transform:uppercase}
+.kg input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.kg .btn{margin-top:12px}
+.kg .err{color:var(--danger);font-size:13px;min-height:18px;margin-top:10px}
+
 </style>
 </head>
 <body>
@@ -2184,6 +2195,24 @@ if(tg&&tg.BackButton){
   }catch(e){}
 }
 
+/* ---------- вход по ключу ---------- */
+function keyGate(){
+  const inp=h('input',{type:'text',maxlength:20,placeholder:'KP-XXXX-XXXX-XXXX',autocomplete:'off',autocapitalize:'characters',spellcheck:'false'});
+  const errb=h('div',{class:'err'});
+  const btn=h('button',{class:'btn',type:'button'},'Войти');
+  const go=async()=>{const k=inp.value.trim();if(!k){errb.textContent='Введите ключ';return}
+    btn.disabled=true;errb.textContent='';
+    try{await post('/api/key',{key:k});S.loading=false;load()}
+    catch(e){errb.textContent=e.message;btn.disabled=false}};
+  btn.onclick=go;
+  inp.onkeydown=e=>{if(e.key==='Enter')go()};
+  setTimeout(()=>inp.focus(),300);
+  root.replaceChildren(h('div',{class:'key-gate'},h('div',{class:'kg'},
+    logoEl('kg-logo'),h('h2',{},'Доступ по ключу'),
+    h('p',{class:'desc'},'Эта доска работает по приглашениям. Введите ключ, который вам выдали.'),
+    inp,btn,errb)));
+}
+
 /* ---------- запуск ---------- */
 async function load(){
   if(S.loading)return;S.loading=true;
@@ -2192,6 +2221,7 @@ async function load(){
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
     const st=S.me.theme||''; // тема хранится на сервере — применяем, если отличается
     if(st!==curTheme()){localStorage.setItem(THEME_KEY,st);applyTheme()}
+    if(!S.me.access){S.loading=false;splashReady();keyGate();return} // нет ключа — только экран входа
     const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
   }catch(e){
     S.loading=false;
