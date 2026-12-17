@@ -20,6 +20,7 @@ MAX_SIDE = 2560
 CAR_DB_PATH = os.path.join(HERE, "car_db.js")
 BIZ_DB_PATH = os.path.join(HERE, "biz_db.js")
 CAR_IMG_PATH = os.path.join(HERE, "car_img.js")
+MAKE_IMG_PATH = os.path.join(HERE, "make_img.js")
 CARIMG_DIR = os.path.join(HERE, "carimg")
 
 JUNK_TXT = ("null", "none", "undefined")
@@ -388,6 +389,11 @@ async def start(B, bot, port):
     async def car_img(request):
         resp = web.FileResponse(CAR_IMG_PATH)
         resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
+    async def make_img(request):
+        resp = web.FileResponse(MAKE_IMG_PATH)
+        resp.headers["Cache-Control"] = "public, max-age=3600"
         return resp
 
     async def mkimg_file(request):
@@ -2367,7 +2373,7 @@ async def start(B, bot, port):
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
+        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),

@@ -1493,15 +1493,16 @@ function openForm(){
     const what=veh||(st.cat?catLabel(st.cat):'');
     if(!what)return '';
     const vb=st.kind==='buy'?'Куплю':st.kind==='rent'?'Сдаю':'Продам';
-    const pn2=parsePrice(price.value),money=pn2?fmt(pn2)+' ₽':'…';
-    if(st.kind==='buy')return vb+' '+what+'. Бюджет: '+money+'. Рассмотрю предложения — пишите в личные сообщения.';
-    if(st.kind==='rent')return vb+' '+what+'. Цена: '+money+'. Условия и детали — в личных сообщениях.';
-    return vb+' '+what+'. Цена: '+money+'. По всем вопросам обращайтесь в личные сообщения.';
+    const pn2=parsePrice(price.value);
+    const parts=[vb+' '+what+'.'];
+    if(pn2)parts.push((st.kind==='buy'?'Бюджет':'Цена')+': '+fmt(pn2)+' ₽.');
+    parts.push(st.kind==='buy'?'Рассмотрю предложения — пишите в личные сообщения.':st.kind==='rent'?'Условия и детали — в личных сообщениях.':'По всем вопросам обращайтесь в личные сообщения.');
+    return parts.join(' ');
   }
   function maybeAuto(){if(!descAuto)return;const t=autoDescText();if(!desc.value.trim()||desc.value.trim()===lastAuto.trim()){desc.value=t;lastAuto=t;cnt.textContent=desc.value.length+' из 400'}}
   const descMode=h('div',{class:'chips',style:'padding:0;gap:8px;margin-bottom:8px'},
     h('button',{type:'button',class:'chip on',onclick:e=>{descAuto=true;lastAuto=desc.value;[...descMode.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));maybeAuto()}},'Описание за меня'),
-    h('button',{type:'button',class:'chip',onclick:e=>{descAuto=false;[...descMode.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},'Напишу сам'));
+    h('button',{type:'button',class:'chip',onclick:e=>{descAuto=false;desc.value='';lastAuto='';cnt.textContent='0 из 400';[...descMode.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},'Напишу сам'));
   const nick=h('input',{type:'text',maxlength:33,placeholder:'Name_Surname',autocapitalize:'words'});
   nick.oninput=()=>{nick.value=nick.value.replace(/[^A-Za-z_ ]/g,'').replace(/\s+/g,'_')};
   const uname=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.username;
@@ -1550,7 +1551,6 @@ function openForm(){
     hpIn.value='';spdIn.value='';drvIn.value='';engIn.value='';fuelIn.value=''; // сброс характеристик прошлой модели
     if(!info){maybeAuto();return}
     if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;st.item='';subFree.value='';[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
-    if(info.p){price.value=fmt(info.p);price.oninput()}
     drvIn.value=info.d||'';spdIn.value=info.s||'';
     engIn.value=info.t?((/%/.test(info.t)||/электро/i.test(info.f||''))?'Батарея '+info.t.replace('%',' кВт·ч'):'Объём '+info.t):'';
     fuelIn.value=({'92':'АИ-92','95':'АИ-95','98':'АИ-98','DT':'Дизель','Электрокар':'Электро','электро':'Электро'}[info.f]||info.f||'');
