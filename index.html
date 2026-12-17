@@ -496,20 +496,20 @@ input.invalid{border-color:var(--danger)!important}
 /* ---------- сплэш ---------- */
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .45s ease,visibility .45s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-.sp-glow{position:absolute;inset:0;background:radial-gradient(58% 40% at 50% 34%,var(--accent-soft),transparent 70%);opacity:.65;pointer-events:none}
+.sp-glow{position:absolute;inset:0;background:radial-gradient(60% 44% at 50% 36%,var(--accent-soft),transparent 72%);opacity:.6;pointer-events:none}
 .sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-.sp-badge{display:grid;place-items:center;perspective:700px;animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both}
+.sp-badge{position:relative;display:grid;place-items:center;padding:18px;animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both}
+.sp-ring{position:absolute;inset:0;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:spPulse 2.4s ease-out infinite;pointer-events:none}
 .sp-badge svg{animation:sp3d 4.4s ease-in-out infinite;transform-style:preserve-3d}
 .sp-logo-lg{width:56px;height:56px;display:block;filter:drop-shadow(0 10px 22px rgba(24,24,27,.14))}
-.sp-status{margin-top:18px;min-height:18px;font-size:12.5px;font-weight:600;color:var(--accent);letter-spacing:.02em;animation:spUp .5s .45s cubic-bezier(.2,.8,.3,1) both}
+.sp-status{margin-top:16px;min-height:18px;font-size:12.5px;font-weight:600;color:var(--accent);letter-spacing:.02em;animation:spUp .5s .45s cubic-bezier(.2,.8,.3,1) both}
 .sp-status:empty{display:none}
 .sp-status::after{content:'';display:inline-block;width:2px;height:12px;margin-left:3px;background:var(--accent);vertical-align:-1px;animation:spBlink 1s steps(2) infinite}
-.sp-hello{margin:26px 0 0;font-size:34px;font-weight:800;letter-spacing:-.03em;color:var(--text);animation:spUp .6s .18s cubic-bezier(.2,.8,.3,1) both}
-.sp-name{margin-top:10px;font-size:15px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);animation:spUp .6s .3s cubic-bezier(.2,.8,.3,1) both}
-.sp-sub{margin-top:10px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .4s cubic-bezier(.2,.8,.3,1) both}
-.sp-line{margin-top:36px;width:120px;height:4px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .5s cubic-bezier(.2,.8,.3,1) both}
+.sp-title{margin:24px 0 0;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--text);animation:spUp .6s .15s cubic-bezier(.2,.8,.3,1) both}
+.sp-sub{margin-top:8px;font-size:13px;font-weight:500;color:var(--muted);letter-spacing:.06em;text-transform:uppercase;animation:spUp .6s .28s cubic-bezier(.2,.8,.3,1) both}
+.sp-line{margin-top:34px;width:120px;height:4px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .42s cubic-bezier(.2,.8,.3,1) both}
 .sp-line i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:99px;background:var(--accent);animation:spSlide 1.5s cubic-bezier(.45,.05,.35,1) infinite}
-.sp-foot{position:relative;padding-bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.45;animation:spUp .6s .6s cubic-bezier(.2,.8,.3,1) both}
+.sp-foot{position:relative;padding-bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.45;animation:spUp .6s .55s cubic-bezier(.2,.8,.3,1) both}
 .sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(10,12,18,.45);backdrop-filter:blur(4px)}
 .sp-credit.on{display:grid}
 .sp-credit .cc{width:min(300px,86vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px 18px;text-align:center;box-shadow:var(--sh-card);animation:spUp .35s cubic-bezier(.2,.8,.3,1) both}
@@ -518,6 +518,7 @@ input.invalid{border-color:var(--danger)!important}
 .sp-credit .cc-sub b{color:var(--text)}
 .sp-credit a{color:var(--accent);text-decoration:none;font-weight:650}
 @keyframes spLogo{from{opacity:0;transform:scale(.82) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes spPulse{0%{transform:scale(.82);opacity:.55}100%{transform:scale(1.45);opacity:0}}
 @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
 @keyframes spTap{0%{transform:rotate(0)}40%{transform:rotate(-14deg) scale(.92)}100%{transform:none}}
@@ -546,7 +547,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-glow"></div><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-badge" id="spBadge"></div><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
+<div id="splash"><div class="sp-glow"></div><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-badge" id="spBadge"><i class="sp-ring"></i></div><h1 class="sp-title">Купи-продай</h1><p class="sp-sub">барахолка Radmir RP</p><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div></div><div class="sp-foot">объявления · ключи · для игроков</div></div>
 <script src="/car_db.js?v=2"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=5"></script>
