@@ -987,17 +987,32 @@ async def _log_worker(bot):
         return
     while True:
         item = await asyncio.to_thread(_log_q.get)
-        text, keep = item if isinstance(item, tuple) else (item, True)
+        if isinstance(item, tuple):
+            text, keep = item[0], item[1]
+            tries = item[2] if len(item) > 2 else 0
+        else:
+            text, keep, tries = item, True, 0
+        delivered = False
         for attempt in range(3):
             try:
                 m = await bot.send_message(target, text)
                 if not keep and m is not None:
                     asyncio.create_task(_log_delete_later(bot, target, m.message_id))
+                delivered = True
                 break
             except Exception as e:
                 if attempt == 2:
                     logging.error("Журнал не доставлен после 3 попыток: %s | %s", e, text[:120])
                 await asyncio.sleep(2 ** attempt)
+        # Временный сбой Telegram/сети — не теряем событие: возвращаем в очередь
+        # с паузой, до 5 кругов. Если чат модерации удалён/бота кикнули —
+        # после кругов сдаёмся и пишем в stderr.
+        if not delivered and tries < 5:
+            await asyncio.sleep(30)
+            try:
+                _log_q.put_nowait((text, keep, tries + 1))
+            except queue.Full:
+                pass
         # Наплыв событий (много объявлений/отзывов разом) — журнал уходит
         # примерно раз в минуту, админ-чат не забивается. В тишине — мгновенно.
         if _log_q.qsize() > 3:

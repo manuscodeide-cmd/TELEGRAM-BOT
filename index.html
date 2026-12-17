@@ -566,7 +566,7 @@ input.invalid{border-color:var(--danger)!important}
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .4s ease,visibility .4s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
 .sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text);padding-bottom:7vh}
-.sp-big{margin-bottom:22px;cursor:pointer}
+.sp-big{margin-bottom:22px;cursor:pointer;animation:spUp .55s cubic-bezier(.2,.8,.3,1) both}
 .sp-big-slot{display:inline-flex}
 .sp-big-img{width:84px;height:84px;display:block}
 .sp-name{font-size:21px;font-weight:800;letter-spacing:4px;line-height:1;color:var(--text);margin-bottom:26px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
@@ -689,7 +689,7 @@ let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop class="lg-g1" offset="0" stop-color="#3b82f6"/><stop class="lg-g2" offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect class="lg-bg" width="128" height="128" rx="30"/><rect class="lg-bg-ln" x="1.5" y="1.5" width="125" height="125" rx="28.5"/><rect class="lg-ring" x="8" y="8" width="112" height="112" rx="23"/><g transform="translate(63 66)"><text class="lg-num" data-v="14" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial,sans-serif" font-size="66" font-weight="900" font-style="italic" fill="url(#lgg'+n+')" letter-spacing="-3">14</text></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop class="lg-g1" offset="0" stop-color="#3b82f6"/><stop class="lg-g2" offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lggl'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect class="lg-bg" width="128" height="128" rx="30"/><rect class="lg-bg-ln" x="1.5" y="1.5" width="125" height="125" rx="28.5"/><rect x="3" y="3" width="122" height="66" rx="27" fill="url(#lggl'+n+')"/><rect class="lg-ring" x="8" y="8" width="112" height="112" rx="23"/><g transform="translate(64 65)"><text class="lg-num" data-v="14" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial,sans-serif" font-size="70" font-weight="900" font-style="italic" fill="url(#lgg'+n+')" letter-spacing="-3">14</text></g></svg></span>';
   return t.content.firstChild;
 }
 /* «14» периодически шифруется случайными символами и собирается обратно */
@@ -1591,8 +1591,8 @@ const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boo
 const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
 const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
-const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani skoda subaru zeekr'.split(' '));
-const MKE_WT=new Set('bugatti dodge gaz noble renault uaz bentley cadillac harleydavidson volkswagen'.split(' '));
+const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani skoda subaru zeekr cadillac'.split(' '));
+const MKE_WT=new Set('bugatti dodge gaz noble renault uaz bentley harleydavidson volkswagen'.split(' '));
 const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const tone=MKE_DK.has(sl)?' mke-dk':MKE_WT.has(sl)?' mke-w':'';const im=h('img',{src:u,alt:'',class:'mke veh-mke'+tone+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};
   /* широкие логотипы (Mercedes, Lamborghini) — расширяем рамку, иначе contain их сплющивает */
   im.onload=()=>{try{const r=im.naturalWidth/im.naturalHeight;if(r>1.5){const hh=parseFloat(getComputedStyle(im).height)||23;im.style.width=Math.min(72,Math.round(hh*Math.min(r,3)))+'px'}}catch(e){}};
