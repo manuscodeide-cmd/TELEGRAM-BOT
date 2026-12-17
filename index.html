@@ -850,7 +850,7 @@ function drawChips(){
       S.cat=c.v;if(!(CAT_SUBS[c.v]||[]).includes(S.sub))S.sub='';saved();S.shown=20;drawChips();drawList();
     }},svg(catIcon(c.v)),c.l)));
   if(chips2El){
-    const subs=CAT_SUBS[S.cat]||[];
+    const subs=S.cat==='Бизнесы'?BIZ_TYPES:(CAT_SUBS[S.cat]||[]); // у бизнесов подкатегории = типы из базы
     chips2El.style.display=subs.length?'flex':'none';
     chips2El.replaceChildren(...subs.map(sv=>
       h('button',{class:'chip'+(S.sub===sv?' on':''),onclick:()=>{
@@ -1313,6 +1313,7 @@ const bizNorm=s=>VEH_NORM(s).replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ')
 const BIZ_NAMES=Object.keys(BIZ_INDEX).map(k=>BIZ_INDEX[k].n);
 const BIZ_LIST=[...new Map(BIZ_NAMES.map(v=>[bizNorm(v),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 const bizInfo=name=>BIZ_INDEX[bizNorm(name)]||null;
+const BIZ_TYPES=[...new Set(Object.values(BIZ_INDEX).map(v=>v.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни вводить модель'){
   const input=h('input',{type:'text',maxlength:120,placeholder:ph,autocomplete:'off',value});
   const list=h('div',{class:'veh-list',style:'display:none'});
