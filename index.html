@@ -509,30 +509,38 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes spSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
-/* ---------- Radmir HUD: чёрный хром на светлом поле ----------
-   Шапка, панель категорий, верх шторок и нижняя навигация — чёрные панели,
-   как HUD в старом Radmir RP. Контент белый, выбранные элементы — инверсия. */
-.head{background:#18181b;border-bottom-color:#000;color:#fff}
-.head .brand .srv{color:rgba(255,255,255,.55);background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14)}
-.head .search{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14)}
-.head .search:focus-within{border-color:#6ea3ff;box-shadow:0 0 0 3px rgba(110,163,255,.3)}
-.head .search input{color:#fff}
-.head .search input::placeholder{color:rgba(255,255,255,.45)}
-.head .search-x{background:rgba(255,255,255,.18);color:rgba(255,255,255,.7)}
-.head .chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#fff}
-.catsbar{background:#18181b;border-bottom-color:#000}
-.catsbar .chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#fff}
-.top{background:#18181b;border-bottom-color:#000;color:#fff}
-.top h2{color:#fff}
-.top .ib{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.14);color:#fff;box-shadow:none}
-.nav{background:rgba(24,24,27,.97);border-top-color:#000;box-shadow:0 -8px 24px rgba(24,24,27,.2)}
-.dock{background:rgba(24,24,27,.97);border-top-color:#000}
-.nav button,.nav .add{color:rgba(255,255,255,.55)}
-.nav button.on{color:#fff;font-weight:700}
-/* на чёрном хроме выбранное — белая плашка */
-.head .chip.on,.catsbar .chip.on{background:#fff;border-color:#fff;color:#18181b}
-/* в белом контенте выбранное — чёрная плашка, как в старых меню */
-.chip.on,.sort .sbtn.on,.kbtn.on,.f .chip.on{background:var(--text);border-color:var(--text);color:var(--bg)}
+/* ---------- тёмная тема ---------- */
+:root[data-theme=dark]{
+  --bg:#080a0e;--surface:#12151d;--surface2:#0d1017;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.05);
+  --text:#eef1f7;--muted:#8b93a7;--soft:#1b212d;
+  --accent:#6ea3ff;--accent-ink:#0a1e3f;--accent-soft:rgba(110,163,255,.15);
+  --vip:#fbbf24;--danger:#ff7a70;
+  --sh-card:0 1px 2px rgba(0,0,0,.5),0 14px 34px rgba(0,0,0,.45);
+  --sh-pop:0 8px 24px rgba(0,0,0,.6),0 36px 72px rgba(0,0,0,.65);
+  --sh-btn:0 1px 0 rgba(255,255,255,.05) inset,0 8px 18px rgba(0,0,0,.5);
+  --lg1:#4f8bff;--lg2:#1b3fb8;--lgdot:#ffc53d;--lgink:#1b3fb8;--lg-tag:#ffffff;
+}
+:root[data-theme=dark] .head,:root[data-theme=dark] .catsbar,:root[data-theme=dark] .top{background:var(--bg)}
+:root[data-theme=dark] .pic .n,:root[data-theme=dark] .tag,:root[data-theme=dark] .like{background:rgba(13,16,23,.68);border-color:rgba(255,255,255,.14);color:#eef1f7;box-shadow:none}
+:root[data-theme=dark] .tag.vip{color:#1d1600}
+:root[data-theme=dark] .ph .x,:root[data-theme=dark] .ph .cover{background:rgba(0,0,0,.55)}
+:root[data-theme=dark] .nav .plus{color:#fff}
+:root[data-theme=dark] .bell-n{color:#0a0b10}
+:root[data-theme=dark] .v-check{color:#6ea3ff}
+:root[data-theme=dark] .head.stuck{box-shadow:0 6px 18px rgba(0,0,0,.5)}
+:root[data-theme=dark] .nav{box-shadow:0 -8px 24px rgba(0,0,0,.55)}
+:root[data-theme=dark] .ib{box-shadow:0 1px 3px rgba(0,0,0,.45)}
+:root[data-theme=dark] .btn.sec{box-shadow:0 2px 0 rgba(0,0,0,.4)}
+:root[data-theme=dark] .pf-stat,:root[data-theme=dark] .pf-xp,:root[data-theme=dark] .stat,:root[data-theme=dark] .ach,:root[data-theme=dark] .empty{box-shadow:0 1px 2px rgba(0,0,0,.35)}
+:root[data-theme=dark] .avatar{border-color:var(--surface)}
+@media(hover:hover){:root[data-theme=dark] .tile:hover{box-shadow:0 2px 5px rgba(0,0,0,.4),0 18px 38px rgba(0,0,0,.55)}}
+/* выбор темы */
+.theme-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin-bottom:8px;text-align:left;transition:border-color .15s,box-shadow .15s}
+.theme-opt>div{flex:1;min-width:0}
+.theme-opt b{display:block;font-size:14px}
+.theme-opt small{display:block;color:var(--muted);font-size:12px}
+.theme-opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.theme-opt>svg{color:var(--accent);width:18px;height:18px}
 
 </style>
 </head>
@@ -564,11 +572,12 @@ let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 setTimeout(hideSplash,6000);
-/* одна тема — светлая «Radmir HUD»: чёрный хром, белый контент.
-   Старый выбор темы из localStorage чистим — тёмной темы больше нет. */
-try{localStorage.removeItem('doska_theme')}catch(e){}
-function applyChrome(){try{tg&&tg.setHeaderColor('#f4f4f5');tg&&tg.setBackgroundColor('#f4f4f5')}catch(e){}}
-applyChrome();tgReady.then(()=>{try{applyChrome()}catch(e){}});
+/* светлая/тёмная/авто тема — выбор в шестерёнке шапки */
+const THEME_KEY='doska_theme';
+const isDarkUI=()=>{const t=localStorage.getItem(THEME_KEY);return t==='dark'||(t==='auto'&&!!(tg&&tg.colorScheme==='dark'))};
+function applyTheme(){const d=isDarkUI();document.documentElement.dataset.theme=d?'dark':'light';
+  try{tg&&tg.setHeaderColor(d?'#080a0e':'#f4f4f5');tg&&tg.setBackgroundColor(d?'#080a0e':'#f4f4f5')}catch(e){}}
+applyTheme();tgReady.then(()=>{try{applyTheme()}catch(e){}});
 
 /* ---------- мелочи ---------- */
 const CATS=[
@@ -836,7 +845,8 @@ function shell(){
     const sel=h('div',{class:'sort'},...kindBtns,S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn:not(.kbtn)').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14'))),
+      h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14')),
+      h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))),
       searchEl,favChips);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
        а разделы всегда остаются под рукой и не перекрываются лентой */
@@ -948,6 +958,15 @@ function priceSheet(){
     S.pmin=a;S.pmax=b;localStorage.pmin=a==null?'':a;localStorage.pmax=b==null?'':b;S.shown=20;s.close();render()}},'Показать');
   const reset=h('button',{class:'btn sec',type:'button',onclick:()=>{S.pmin=S.pmax=null;localStorage.pmin='';localStorage.pmax='';S.shown=20;s.close();render()}},'Сбросить');
   s.body.append(h('label',{},'Цена от'),lo,h('label',{},'Цена до'),hi,hint,h('div',{class:'acts'},reset,apply));
+}
+function themeSheet(){
+  const s=sheetShell('Оформление');
+  const cur=localStorage.getItem(THEME_KEY)||'';
+  const opt=(v,label,sub)=>{const on=cur===v;
+    return h('button',{class:'theme-opt'+(on?' on':''),onclick:()=>{v?localStorage.setItem(THEME_KEY,v):localStorage.removeItem(THEME_KEY);applyTheme();haptic();s.close()}},
+      h('div',{},h('b',{},label),h('small',{},sub)),on?svg('check'):null)};
+  s.body.append(h('div',{class:'sec'},
+    opt('','Светлая','По умолчанию'),opt('dark','Radmir','Старый HUD — как в игре')));
 }
 function bugSheet(){
   const s=sheetShell('Нашли баг?');s.body.classList.add('f');
@@ -1792,7 +1811,8 @@ function editAd(a){
 const brandBtn=(label)=>h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),h('b',{},label||'Купи-продай'),h('span',{class:'srv'},'RP·14'));
 function mineView(){
   const p=S.me.profile||{};
-  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Ваш профиль')));
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Ваш профиль'),
+    h('div',{class:'brand-r'},h('button',{class:'ib gear','aria-label':'Оформление',onclick:themeSheet},svg('settings')))));
   root.replaceChildren(headEl);
   root.append(h('div',{class:'profile-box'},profileCard()),profileMenu());
   if(PRIV_LABEL[p.privilege])root.append(streamCard());
