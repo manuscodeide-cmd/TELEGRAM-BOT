@@ -556,8 +556,8 @@ setTimeout(hideSplash,6000);
 /* ---------- мелочи ---------- */
 const CATS=[
  {v:'Транспорт',l:'Транспорт',subs:['Эконом','Средний','Премиум','Грузовой','Водный','Воздушный','Мото-Вело','Автодом','Редкие','Эксклюзив']},
- {v:'Недвижимость',l:'Недвижимость',subs:['Дома','Квартиры','Гаражи','Огороды','Киоски']},
- {v:'Бизнесы',l:'Бизнесы',subs:[]},
+ {v:'Недвижимость',l:'Недвижимость',subs:['Дома','Квартиры','Гаражи','Огороды']},
+ {v:'Бизнесы',l:'Бизнесы',subs:['Киоски']},
  {v:'Номера',l:'Номера',subs:['Беларусь','Россия','Украина','Казахстан','Кастомные']},
  {v:'Аксессуары',l:'Аксессуары',subs:['Шапки и головные уборы','Сумки и рюкзаки','Часы и украшения','Автомобильные']},
  {v:'Скины',l:'Скины',subs:['Обычные','Редкие','Эксклюзивные']},
@@ -1337,7 +1337,7 @@ function openForm(){
   const subEl=h('div',{class:'chips',style:'display:none;padding:0;flex-wrap:wrap;gap:8px;margin-top:12px'});
   const subFree=h('input',{type:'text',maxlength:40,placeholder:'Подкатегория, например: АЗС у метро'});
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
-  subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item=''};
+  subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item='';syncKiosk()};
   const kindRows=[];
   const setKind=k=>{st.kind=k;
     const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;
@@ -1353,7 +1353,7 @@ function openForm(){
     st.cat=c.v;st.subcat='';st.item='';subFree.value='';subEl.replaceChildren();
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
-    subFreeBox.style.display=subs.length?'none':'block';
+    subFreeBox.style.display=(subs.length&&c.v!=='Бизнесы')?'none':'block'; // у Бизнесов свой список + свободная подкатегория
     st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
@@ -1471,7 +1471,8 @@ function openForm(){
     h('label',{},'Номер киоска ',h('em',{},'например 15')),kioskNum,
     h('label',{},'Город / локация'),kioskLoc,kioskLocDl,
     h('div',{class:'hint',style:'margin-top:6px'},'В игре киоски продаются и сдаются по номерам — укажи номер киоска и город, чтобы покупатель сразу нашёл его.'));
-  function syncKiosk(){kioskBox.style.display=(st.cat==='Недвижимость'&&st.subcat==='Киоски')?'block':'none'}
+  function syncKiosk(){kioskBox.style.display=(st.cat==='Бизнесы'&&st.subcat==='Киоски')?'block':'none';
+    bizFields.style.display=(st.cat==='Бизнесы'&&st.subcat!=='Киоски')?'block':'none'}
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
   file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{const b=await shrink(f);st.files.push(b||f);drawPh()}catch(e){st.files.push(f);drawPh()}}};drawPh();
@@ -1481,7 +1482,7 @@ function openForm(){
   const syncStock=()=>{let url='';
     if(st.cat==='Транспорт'&&st.subcat)url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
     else if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
-    else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'';
+    else if(st.cat==='Бизнесы')url=st.subcat==='Киоски'?(SUB_IMG_DB['Бизнесы|Киоски']||''):(BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'');
     else if(st.subcat)url=SUB_IMG_DB[st.cat+'|'+st.subcat]||'';
     stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото'))};
   stockBtn.onclick=async()=>{const url=stockBtn._url;if(!url)return;
@@ -1509,7 +1510,7 @@ function openForm(){
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
-    const needSubs=CAT_SUBS[cat]||[];
+    const needSubs=cat==='Бизнесы'?[]:(CAT_SUBS[cat]||[]); // у Бизнесов подкатегория свободная (тип из списка бизнеса), «Киоски» — отдельный режим
     if(needSubs.length&&!needSubs.includes(st.subcat))return toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
     let caseQty=1,caseUnit=0;
     if(cat==='Кейсы'){
@@ -1526,7 +1527,7 @@ function openForm(){
       if(ghrs<2||ghrs>168)return toast('Срок аренды огорода: от 2 до 168 часов');
       descText='Аренда огорода · '+gloc+' · '+ghrs+' ч\n\n'+descText;
     }
-    if(cat==='Недвижимость'&&st.subcat==='Киоски'){
+    if(cat==='Бизнесы'&&st.subcat==='Киоски'){
       const kn=parseInt(kioskNum.value,10)||0,kl=kioskLoc.value.trim();
       if(!kn)return toast('Укажи номер киоска');
       if(!kl)return toast('Укажи город или локацию киоска');
@@ -1727,7 +1728,7 @@ function editAd(a){
   const desc=h('textarea',{maxlength:400},a.description||'');
   const subcat=h('input',{type:'text',maxlength:40,value:a.subcategory||'',placeholder:'Например: Средний'});
   const subChips=h('div',{class:'chips',style:'gap:6px;flex-wrap:wrap;display:none;padding:0'});
-  const syncSub=()=>{const subs=CAT_SUBS[cat.value]||[];
+  const syncSub=()=>{const subs=cat.value==='Бизнесы'?[]:(CAT_SUBS[cat.value]||[]); // у Бизнесов подкатегория свободная
     subChips.style.display=subs.length?'flex':'none';
     subcat.style.display=subs.length?'none':'block';
     subChips.replaceChildren(...subs.map(sv=>h('button',{type:'button',class:'chip'+(subcat.value===sv?' on':''),onclick:e=>{subcat.value=sv;[...subChips.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},sv)));
@@ -1773,7 +1774,7 @@ function editAd(a){
     if(pn==null)return toast('Цена не распознана: напиши 350.000.000 или 5кк');
     if(pn>1000000000)return toast('Максимум 1.000.000.000');
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
-    const subs=CAT_SUBS[cat.value]||[];if(subs.length&&!subs.includes(subcat.value))return toast(cat.value==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
+    const subs=cat.value==='Бизнесы'?[]:(CAT_SUBS[cat.value]||[]);if(subs.length&&!subs.includes(subcat.value))return toast(cat.value==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
     let caseQty=1,caseUnit=0;
     if(isCase()){
       caseQty=parseInt(qtyIn.value,10)||0;
