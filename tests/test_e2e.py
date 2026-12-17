@@ -130,6 +130,9 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         return {"X-Init-Data": init_data(uid, username=username)}
 
     async def api(self, method, path, uid=5000, **kw):
+        # Тестовые пользователи проходят ключевой доступ — гейт проверяется отдельно.
+        bot.q("""INSERT INTO users(user_id,access,first_seen,last_seen) VALUES(?,1,0,0)
+                 ON CONFLICT(user_id) DO UPDATE SET access=1""", (uid,))
         kw.setdefault("headers", self.hdr(uid))
         async with getattr(self.sess, method)(BASE + path, **kw) as r:
             try:

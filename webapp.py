@@ -311,6 +311,12 @@ async def start(B, bot, port):
                     HITS.pop(k, None)
             if not B.is_mod(uid) and B.is_banned(uid):
                 return web.json_response({"error": "Доступ закрыт"}, status=403)
+            # Доступ по ключу: без ключа открыты только /api/me и /api/key.
+            # Staff (любая роль кроме user) ключ не требует.
+            if request.path not in ("/api/me", "/api/key"):
+                acc = B.q("SELECT access FROM users WHERE user_id=?", (uid,), "one") or {}
+                if not acc.get("access") and B.role_name(uid) == "user":
+                    return web.json_response({"error": "Нужен ключ доступа — введите его на экране входа"}, status=403)
             request["user"] = user
         resp = await handler(request)
         resp.headers["X-Content-Type-Options"] = "nosniff"
