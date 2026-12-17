@@ -580,7 +580,7 @@ const KIND_TEXT={
 };
 const COND_CATS=['Транспорт','Недвижимость'];
 const GARDEN_LOCS=['Простоквасино','Батырево','Армейское','Шахтёрское','Гарель','Корякино','Эдово','Бусаево','Лесное','Барвиха','Лыткарино'];
-const KIOSK_LOCS=['Арзамас','Батырево','Лыткарино','Эдово','Южный','Бусаево','Алексеевка','Гарель','Армейское','Шахтёрское','Корякино','Лесное','Барвиха','Простоквасино'];
+const KIOSK_LOCS=['ТЦ «Leka»']; // киоски перенесены в торговый центр Leka
 const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
 const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
@@ -1472,13 +1472,19 @@ function openForm(){
   function syncGarden(){gardenBox.style.display=(st.cat==='Недвижимость'&&st.subcat==='Огороды'&&st.kind==='rent')?'block':'none'}
   const kioskNum=h('input',{type:'text',inputmode:'numeric',maxlength:4,placeholder:'Например: 15'});
   kioskNum.oninput=()=>{kioskNum.value=kioskNum.value.replace(/\D/g,'').slice(0,4)};
-  const kioskLoc=h('input',{type:'text',maxlength:40,placeholder:'Город или локация',list:'kioskLocs'});
-  const kioskLocDl=h('datalist',{id:'kioskLocs'},KIOSK_LOCS.map(l=>h('option',{value:l})));
+  const kioskLoc=h('input',{type:'text',maxlength:40,placeholder:'ТЦ «Leka» — можно вписать точку',autocomplete:'off'});
+  const kioskLocChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px;margin-top:6px'},
+    KIOSK_LOCS.map(l=>{const b=h('button',{type:'button',class:'chip'},l);b.onclick=()=>{kioskLoc.value=l;[...kioskLocChips.children].forEach(x=>x.classList.toggle('on',x===b));haptic()};return b}));
   const kioskBox=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Номер киоска ',h('em',{},'например 15')),kioskNum,
-    h('label',{},'Город / локация'),kioskLoc,kioskLocDl,
-    h('div',{class:'hint',style:'margin-top:6px'},'В игре киоски продаются и сдаются по номерам — укажи номер киоска и город, чтобы покупатель сразу нашёл его.'));
-  function syncKiosk(){kioskBox.style.display=(st.cat==='Недвижимость'&&st.subcat==='Киоски')?'block':'none'}
+    h('label',{},'Локация'),kioskLocChips,kioskLoc,
+    h('div',{class:'hint',style:'margin-top:6px'},'Киоски находятся в ТЦ «Leka» — укажи номер киоска и точку внутри ТЦ.'));
+  function syncKiosk(){
+    const kis=st.cat==='Недвижимость'&&st.subcat==='Киоски';
+    kioskBox.style.display=kis?'block':'none';
+    if(kis&&st.kind!=='sell')setKind('sell'); // киоски только продаются — сдачи нет
+    kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=kis&&b._k&&b._k!=='sell';b.disabled=dis;b.style.opacity=dis?.4:''}));
+  }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
   file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{const b=await shrink(f);st.files.push(b||f);drawPh()}catch(e){st.files.push(f);drawPh()}}};drawPh();
