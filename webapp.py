@@ -602,12 +602,18 @@ async def start(B, bot, port):
                 (B.enc(gid) if gid else "", gid_h, uid))
         if "tg_link" in d:
             B.q("UPDATE users SET tg_link=? WHERE user_id=?", (1 if d.get("tg_link") else 0, uid))
+        if "badge" in d:
+            badge = str(d.get("badge") or "").strip()
+            if badge not in USER_BADGES:
+                badge = ""
+            B.q("UPDATE users SET badge=? WHERE user_id=?", (badge, uid))
         B.touch_user(user)
         prof = B.public_profile(uid) or {}
         prof["username"] = user.get("username") or ""
         return web.json_response({"ok": True, "profile": prof})
 
     THEMES = ("", "minimal", "premium", "dark")
+    USER_BADGES = ("", "Перекуп", "Крутой перекуп", "Дилер", "Проверенный продавец")
 
     async def theme_update(request):
         """Сохранение выбранной темы оформления (per-user, в БД)."""

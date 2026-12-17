@@ -543,7 +543,8 @@ def init_db():
                 "xp INTEGER DEFAULT 0", "level INTEGER DEFAULT 1", "name_custom INTEGER DEFAULT 0",
                 "last_active INTEGER DEFAULT 0", "privilege TEXT DEFAULT ''", "last_promote INTEGER DEFAULT 0",
                 "game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
-                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "verified INTEGER DEFAULT 0"):
+                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "verified INTEGER DEFAULT 0",
+                "badge TEXT DEFAULT ''"):
         try:
             q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -1147,7 +1148,7 @@ def achievements(stats):
 
 
 def public_profile(uid):
-    u = q("SELECT user_id, display_name, bio, avatar_url, xp, level, first_seen, privilege, game_nick, game_id, tg_link, verified FROM users WHERE user_id=?",
+    u = q("SELECT user_id, display_name, bio, avatar_url, xp, level, first_seen, privilege, game_nick, game_id, tg_link, verified, badge FROM users WHERE user_id=?",
           (uid,), "one")
     if not u:
         return None
@@ -1178,6 +1179,7 @@ def public_profile(uid):
         "role": role_name(uid),
         "privilege": u.get("privilege") or "",
         "verified": bool(u.get("verified")),
+        "badge": pubtxt(u.get("badge")),
     }
 
 
@@ -2274,34 +2276,41 @@ async def deploy_changelog(bot):
     # Шлём во ВСЕ настроенные приёмники: если LOG_CHANNEL_ID задан, но бот
     # там не может писать (нет прав/канал закрыт) — журнал всё равно дойдёт
     # до чата модерации. Читается только после хотя бы одной успешной доставки.
-    targets = []
+    # Сначала шлём в чаты (канал журнала / чат модерации). Личку админов
+    # дёргаем только если ни один чат недоступен — иначе все логи
+    # дублируются в личку и забивают её.
+    chat_targets = []
     for t in (LOG_CHANNEL_ID, MODERATION_CHAT_ID):
-        if t and t not in targets:
-            targets.append(t)
-    # Страховка: журнал дублируется владельцам/админам в личку —
-    # если оба чата недоступны боту, обновление всё равно дойдёт.
-    for t in sorted(OWNER_IDS | ADMIN_IDS):
-        if t not in targets:
-            targets.append(t)
-    if targets:
-        sent = False
-        for target in targets:
-            for attempt in range(3):
-                try:
-                    await bot.send_message(target, text)
-                    sent = True
-                    break
-                except Exception as e:
-                    logging.warning("Журнал обновлений не доставлен в %s (попытка %s): %s",
-                                    target, attempt + 1, e)
-                    await asyncio.sleep(2 * (attempt + 1))
-        if not sent:
-            return
+        if t and t not in chat_targets:
+            chat_targets.append(t)
+    dm_targets = [t for t in sorted(OWNER_IDS | ADMIN_IDS) if t not in chat_targets]
+    async def _send(target):
+        for attempt in range(3):
+            try:
+                await bot.send_message(target, text)
+                return True
+            except Exception as e:
+                logging.warning("Журнал обновлений не доставлен в %s (попытка %s): %s",
+                                target, attempt + 1, e)
+                await asyncio.sleep(2 * (attempt + 1))
+        return False
+    sent = False
+    for target in chat_targets:
+        if await _send(target):
+            sent = True
+            break
+    if not sent:
+        for target in dm_targets:  # чаты недоступны — дублируем в личку админов
+            if await _send(target):
+                sent = True
+                break
+    if not sent:
+        return
     seen.update(hashlib.sha1(l.encode()).hexdigest() for l in lines)
     seen = set(list(seen)[-2000:]) if len(seen) > 2000 else seen
     q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
-    if not targets:
+    if not chat_targets and not dm_targets:
         log_notice(text)
 
 

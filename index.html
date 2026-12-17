@@ -294,7 +294,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .ph .x{position:absolute;top:5px;right:5px;width:24px;height:24px;border-radius:8px;background:rgba(20,18,14,.55);color:#fff;display:grid;place-items:center;backdrop-filter:blur(6px)}
 .ph .x svg{width:14px;height:14px}
 .ph .cover{position:absolute;left:5px;bottom:5px;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;background:rgba(20,18,14,.55);color:#fff;border-radius:7px;padding:2px 8px;backdrop-filter:blur(6px)}
-.ph .add{border:1.5px dashed var(--line);background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:12px;border-radius:var(--radius-sm)}
+.ph .add{border:1.5px dashed var(--line);background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--muted);font-size:12px;border-radius:var(--radius-sm);aspect-ratio:1;cursor:pointer}
 .ph .add svg{width:22px;height:22px}
 .sw{display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 15px}
 .sw input{width:20px;height:20px;accent-color:var(--accent)}
@@ -363,6 +363,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .xpbar i{display:block;height:100%;background:var(--accent);border-radius:99px;transition:width .4s}
 .badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .badge{font-size:12px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:4px 10px;color:var(--muted);font-weight:600}
+.badge.ubadge{background:rgba(180,83,9,.1);border-color:rgba(180,83,9,.25);color:var(--vip)}
 .badge.lvl{border:0;font-weight:750;padding:4px 11px}
 .badge.lvl-1{background:var(--soft);color:var(--muted)}
 .badge.online{background:#1a7f4e;border-color:#1a7f4e;color:#fff}
@@ -521,26 +522,26 @@ input.invalid{border-color:var(--danger)!important}
 .card,.line,.lb-row,.pf-xp,.pf-stat,.ach,.mini-row,.stat{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
 
 /* ---------- сплэш ---------- */
-#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .4s ease,visibility .4s;background:#111315}
+#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .4s ease,visibility .4s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-.sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff}
+.sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text)}
 .sp-logo{display:flex;align-items:center;gap:12px;margin-bottom:54px;cursor:pointer}
 .sp-logo-slot{display:inline-flex;flex:none}
 .sp-logo-img{width:44px;height:44px;display:block}
-.sp-name{font-size:23px;font-weight:800;letter-spacing:3px;line-height:1}
-.sp-name span{display:block;font-size:9px;color:#858b90;letter-spacing:3px;margin-top:5px;font-weight:500}
-.sp-car{margin-bottom:26px;color:#e7e9eb;display:grid;place-items:center}
+.sp-name{font-size:23px;font-weight:800;letter-spacing:3px;line-height:1;color:var(--text)}
+.sp-name span{display:block;font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:5px;font-weight:500}
+.sp-car{margin-bottom:26px;color:var(--accent);display:grid;place-items:center}
 .sp-car svg{width:44px;height:44px;stroke-width:1.5;animation:spDrive 1.8s ease-in-out infinite}
 @keyframes spDrive{0%,100%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
-.sp-title{font-size:17px;font-weight:600;color:#fff;margin-bottom:9px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
-.sp-status{margin:0 0 28px;min-height:16px;font-size:12px;font-weight:500;color:#858b90;letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
-.sp-status.on{color:#e7e9eb}
+.sp-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:9px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
+.sp-status{margin:0 0 28px;min-height:16px;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
+.sp-status.on{color:var(--text)}
 .sp-status::after{content:'';display:inline-block;width:2px;height:11px;margin-left:3px;background:currentColor;vertical-align:-1px;animation:spBlink 1s steps(2) infinite}
 .sp-status:empty{display:none}
-.sp-line{width:min(320px,80vw);height:3px;border-radius:10px;background:#303438;overflow:hidden;position:relative;animation:spUp .5s .34s cubic-bezier(.2,.8,.3,1) both}
-.sp-line i{position:absolute;top:0;bottom:0;left:0;width:35%;border-radius:10px;background:#e7e9eb;animation:spSlide 1.6s cubic-bezier(.45,.05,.35,1) infinite}
-.sp-foot{margin-top:52px;font-size:10px;letter-spacing:2px;color:#555b60;text-transform:uppercase;animation:spUp .5s .46s cubic-bezier(.2,.8,.3,1) both}
-.sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(10,12,18,.45);backdrop-filter:blur(4px)}
+.sp-line{width:min(320px,80vw);height:3px;border-radius:10px;background:var(--line);overflow:hidden;position:relative;animation:spUp .5s .34s cubic-bezier(.2,.8,.3,1) both}
+.sp-line i{position:absolute;top:0;bottom:0;left:0;width:35%;border-radius:10px;background:var(--accent);animation:spSlide 1.6s cubic-bezier(.45,.05,.35,1) infinite}
+.sp-foot{margin-top:52px;font-size:10px;letter-spacing:2px;color:var(--muted);text-transform:uppercase;animation:spUp .5s .46s cubic-bezier(.2,.8,.3,1) both}
+.sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(24,24,27,.25);backdrop-filter:blur(4px)}
 .sp-credit.on{display:grid}
 .sp-credit .cc{width:min(300px,86vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px 18px;text-align:center;box-shadow:var(--sh-card);animation:spUp .35s cubic-bezier(.2,.8,.3,1) both}
 .sp-credit .cc>b{font-size:17px}
@@ -826,11 +827,12 @@ const gpCard=rows=>rows.filter(Boolean).length?h('div',{class:'card',style:'marg
 function sorted(list){
   const a=list.slice();
   const price=x=>x.price_num==null?null:x.price_num;
+  const hp=x=>(x.photos&&x.photos.length?1:0); // объявления с фото продвигаем выше
   const cmp=({
-    new:(x,y)=>y.id-x.id,
-    cheap:(x,y)=>((price(x)==null?Infinity:price(x))-(price(y)==null?Infinity:price(y)))||y.id-x.id,
-    exp:(x,y)=>((price(y)==null?-1:price(y))-(price(x)==null?-1:price(x)))||y.id-x.id,
-    pop:(x,y)=>(y.likes*3+y.views)-(x.likes*3+x.views)||y.id-x.id,
+    new:(x,y)=>(y.id+hp(y)*250)-(x.id+hp(x)*250),
+    cheap:(x,y)=>((price(x)==null?Infinity:price(x))-(price(y)==null?Infinity:price(y)))||hp(y)-hp(x)||y.id-x.id,
+    exp:(x,y)=>((price(y)==null?-1:price(y))-(price(x)==null?-1:price(x)))||hp(y)-hp(x)||y.id-x.id,
+    pop:(x,y)=>(y.likes*3+y.views+hp(y)*12)-(x.likes*3+x.views+hp(x)*12)||y.id-x.id,
   }[S.sort])||((x,y)=>y.id-x.id);
   a.sort((x,y)=>(y.vip-x.vip)||cmp(x,y));
   return a;
@@ -1154,6 +1156,9 @@ const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
 const privBadge=p=>p&&PRIV_LABEL[p.privilege]?h('span',{class:'badge role r-'+p.privilege},PRIV_LABEL[p.privilege]):null;
 /* Галочка «за помощь проекту» — выдаёт только владелец. Тап → подсказка. */
 const verifiedBadge=p=>p&&p.verified?h('button',{class:'v-check',type:'button','aria-label':'Помощь проекту',title:'Помощь проекту',onclick:e=>{e.stopPropagation();toast('Отмечен за помощь проекту')}},svg('vbadge')):null;
+/* Пользовательский статус («Крутой перекуп» и т.п.) — выбирается в профиле */
+const USER_BADGE_LABELS=['','Перекуп','Крутой перекуп','Дилер','Проверенный продавец'];
+const userBadge=p=>p&&p.badge?h('span',{class:'badge ubadge'},p.badge):null;
 const lvlCls=n=>n>=50?'lvl-50':n>=25?'lvl-25':n>=10?'lvl-10':'lvl-1';
 const lvlBadge=(n,txt)=>h('span',{class:'badge lvl '+lvlCls(n)},txt||('Уровень '+n));
 function xpLine(p){
@@ -1167,7 +1172,7 @@ function profileMini(p){
   const isSelf=p.id===S.me.id;
   const star=isSelf?null:h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',onclick:e=>{e.stopPropagation();toggleSellerFav(p,star)}},svg('star'));
   return h('div',{class:'seller',style:'cursor:pointer',onclick:()=>openProfile(p.id)},avatarEl(p),
-    h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
+    h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
     star,
     p.rating!=null?h('span',{class:'rate'},h('b',{},fmtR(p.rating)),' / 5'):null,
     svg('next'));
@@ -1188,7 +1193,7 @@ function openProfile(uid){
       gpRow('Telegram',p.tg_link===false?'отключён':'привязан','','tg')]);
     const starBtn=p.id===S.me.id?null:(()=>{const b=h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',style:'width:42px;height:42px',onclick:()=>toggleSellerFav(p,b)},svg('star'));return b})();
     sh.querySelector('.pad').replaceChildren(
-      h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
+      h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
       gpRows,
       p.bio?h('p',{class:'desc',style:'margin-top:12px'},p.bio):null,
       h('div',{class:'stat-grid'},
@@ -1308,7 +1313,7 @@ function openAd(a,fromMine){
       h('div',{class:'card'},h('h3',{},'Описание'),h('p',{class:'desc'},a.description)),
       (a.vehicle||a.tuning||a.stage||a.wear)?h('div',{class:'card',style:'margin-top:10px'},
         h('h3',{},'Техника'),
-        a.vehicle?h('div',{class:'row'},h('div',{},h('small',{},'Модель')),h('b',{style:'display:flex;align-items:center;gap:6px'},mkImgEl(carMake(a.vehicle)),a.vehicle)):null,
+        a.vehicle?h('div',{class:'row'},h('div',{},h('small',{},'Модель')),h('b',{style:'display:flex;align-items:center;gap:8px'},mkImgEl(carMake(a.vehicle),'mke-lg'),a.vehicle)):null,
         a.tuning?h('div',{class:'row'},h('div',{},h('small',{},'Тюнинг')),h('b',{},a.tuning)):null,
         a.stage?h('div',{class:'row'},h('div',{},h('small',{},'Стейдж')),h('b',{},a.stage)):null,
         a.wear?h('div',{class:'row'},h('div',{},h('small',{},'Износ')),h('b',{},wearFmt(a.wear))):null):null,
@@ -1434,13 +1439,13 @@ const BIZ_LIST=[...new Map(BIZ_NAMES.map(v=>[bizNorm(v),v])).values()].sort((a,b
 const bizInfo=name=>BIZ_INDEX[bizNorm(name)]||null;
 const BIZ_TYPES=[...new Set(Object.values(BIZ_INDEX).map(v=>v.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 /* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
-const MAKE_ALIAS={'alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge'};
+const MAKE_ALIAS={'alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge','мотоблок':'Bike'};
 const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';const c=w.replace(/[^a-zа-я0-9-]/g,'');return MAKE_ALIAS[c]||(c?c[0].toUpperCase()+c.slice(1):'')};
 const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
 const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
 const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
-const mkImgEl=m=>{const u=mkSrc(m);if(!u)return null;const im=h('img',{src:u,alt:'',class:'mke veh-mke',loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};return im};
+const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const im=h('img',{src:u,alt:'',class:'mke veh-mke'+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};return im};
 /* кириллица в запросе -> латиница: 'бмв' найдёт BMW */
 const CYR2LAT={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'c',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 const cyrQ=s=>VEH_NORM(s).replace(/[а-яё]/g,c=>CYR2LAT[c]||c).replace(/\s+/g,'');
@@ -1569,15 +1574,13 @@ function openForm(){
   const stageBox=h('div',{},h('label',{},'Стейдж'),stageRow);
   const vehPick=vehiclePicker('',applyCar,()=>{let l=vehiclesForSub(st.subcat);const mk=carMake(vehPick.input.value);if(MAKES.includes(mk))l=l.filter(n=>carMake(n)===mk);return l});
   const specIn=(ph,val='')=>h('input',{type:'text',maxlength:60,placeholder:ph,value:val});
-  const hpIn=specIn('Лошадиные силы, л.с.');
   const spdIn=specIn('Макс. скорость');
   const drvIn=specIn('Привод');
   const engIn=specIn('Объём / батарея');
   const fuelIn=specIn('Топливо');
   const specGrid=h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px'},
-    h('div',{},h('label',{},'Лошадиные силы'),hpIn),h('div',{},h('label',{},'Макс. скорость'),spdIn),
-    h('div',{},h('label',{},'Привод'),drvIn),h('div',{},h('label',{},'Объём / батарея'),engIn),
-    h('div',{style:'grid-column:1/-1'},h('label',{},'Топливо'),fuelIn));
+    h('div',{},h('label',{},'Макс. скорость'),spdIn),h('div',{},h('label',{},'Привод'),drvIn),
+    h('div',{},h('label',{},'Объём / батарея'),engIn),h('div',{},h('label',{},'Топливо'),fuelIn));
   const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — появится список моделей.');
   const carFields=h('div',{class:'sec',style:'display:none'},
     h('div',{style:'display:flex;align-items:center;justify-content:space-between'},h('label',{style:'margin:0'},'Марка и модель'),h('button',{type:'button',class:'btn sm sec',onclick:()=>carCatalog(n=>{vehPick.input.value=n;vehPick.input.dispatchEvent(new Event('input'));applyCar(n)},()=>{let l=vehiclesForSub(st.subcat);const mk=carMake(vehPick.input.value);if(MAKES.includes(mk))l=l.filter(x=>carMake(x)===mk);return l})},'Каталог')),vehPick.box,
@@ -1599,7 +1602,7 @@ function openForm(){
     const moto=info?!!info.m:/(yamaha|harley|honda cb|bike|скутер|мото|scooter|wolverine|dt-1|bmx|snowboard|mtb|chopper|revo|pcx|cbr|xsr|байк|мотоцикл|vespa|piaggio|kymco|suzuki|kawasaki|ducati|ktm|husqvarna|triumph|indian|victory|bajaj|tvs|hero|cfmoto|qjmotor)/i.test(car);
     stageBox.style.display=moto?'none':'block';
     if(moto)st.stage='';
-    hpIn.value='';spdIn.value='';drvIn.value='';engIn.value='';fuelIn.value=''; // сброс характеристик прошлой модели
+    spdIn.value='';drvIn.value='';engIn.value='';fuelIn.value=''; // сброс характеристик прошлой модели
     if(!info){maybeAuto();return}
     if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;st.item='';subFree.value='';[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
     drvIn.value=info.d||'';spdIn.value=info.s||'';
@@ -1608,7 +1611,6 @@ function openForm(){
     syncStock();maybeAuto();
   }
   const specLines=()=>{const L=[];const v=x=>x.value.trim();
-    if(v(hpIn))L.push('Лошадиные силы: '+v(hpIn)+' л.с.');
     if(v(spdIn))L.push('Максимальная скорость: '+v(spdIn));
     if(v(drvIn))L.push('Привод: '+v(drvIn));
     if(v(engIn))L.push(v(engIn));
@@ -1717,7 +1719,7 @@ function openForm(){
   mPhoto.onclick=()=>{st.plateMode='photo';st.platePick=1;syncPlate()};
   plateNum.oninput=()=>{plateNum.value=plateNum.value.toUpperCase().replace(/[^A-ZА-Я0-9 ]/g,'').replace(/\s+/g,' ').trimStart().slice(0,16);syncPlate()};
   drawPlatePv();
-  const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
+  const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
   file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{const b=await shrink(f);st.files.push(b||f);drawPh()}catch(e){st.files.push(f);drawPh()}}};drawPh();
   /* стоковое фото модели с Wikimedia — если у пользователя нет своего снимка */
@@ -1740,6 +1742,14 @@ function openForm(){
   title.addEventListener('input',syncStock);subFree.addEventListener('input',syncStock);desc.addEventListener('input',syncStock);
   const durRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},DURS.map(([s,l])=>h('button',{type:'button',class:'chip'+(st.ttl===s?' on':''),onclick:e=>{st.ttl=s;[...durRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},l)));
   const prog=h('div',{class:'prog'},h('i'));
+  const agreeChk=h('input',{type:'checkbox'});
+  const confirmBody=h('div');
+  let publishFn=null;
+  const confirmBox=h('div',{class:'card',style:'display:none;padding:14px;margin-top:4px'});
+  confirmBox.append(h('div',{style:'font-weight:700;margin-bottom:6px'},'Проверь перед публикацией'),confirmBody,
+    h('div',{style:'display:flex;gap:8px;margin-top:12px'},
+      h('button',{class:'btn sec',type:'button',onclick:()=>{confirmBox.style.display='none'}},'Назад к редактированию'),
+      h('button',{class:'btn',type:'button',onclick:()=>{if(!agreeChk.checked)return toast('Подтверди, что проверил объявление');agreeChk.checked=false;confirmBox.style.display='none';publishFn&&publishFn()}},'Опубликовать')));
   const send=h('button',{class:'btn',type:'button'},'Отправить на проверку');
   send.onclick=async()=>{
     const cat=st.cat||'';
@@ -1789,6 +1799,20 @@ function openForm(){
       descText='Номер: '+plateNum.value.trim()+' · '+st.subcat+'\n\n'+descText;
     }
     if(specTxt)descText=(descText?descText.replace(/\s+$/,'')+'\n':'')+specTxt;
+    /* Подтверждение: пользователь видит сводку объявления и только потом публикует */
+    const filesN=Math.min(5,(cat==='Номера'?(st.plateMode==='photo'&&st.platePhoto?1:(st.plateMode==='frame'&&PLATE_FRAMES[st.subcat]?1:0)):0)+st.files.length);
+    confirmBody.replaceChildren(
+      gpCard([
+        gpRow('Заголовок',title.value.trim()),
+        gpRow('Цена',fmt(pn)),
+        gpRow('Категория',(st.subcat?st.subcat+' · ':'')+cat),
+        gpRow('Фото',filesN?filesN+' шт.':'без фото'),
+        gpRow('Контакт',contact.value.trim()),
+        gpRow('Ник в игре',nick.value.trim())]),
+      h('label',{style:'display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:13.5px;color:var(--muted);cursor:pointer'},
+        agreeChk,h('span',{},'Я проверил объявление — данные верны, согласен с правилами публикации')));
+    confirmBox.style.display='block';confirmBox.scrollIntoView({behavior:'smooth',block:'center'});haptic();
+    publishFn=async()=>{
     send.disabled=true;
     let extraFiles=[];
     if(cat==='Номера'){
@@ -1801,7 +1825,7 @@ function openForm(){
     if(cat==='Кейсы'){fd.append('qty',String(caseQty));fd.append('unit_price',String(caseUnit))}
     fd.append('phone',c.phone);fd.append('nick',nick.value.trim());fd.append('game_phone',c.gp);fd.append('tg','0');fd.append('duration',st.ttl);
     [...extraFiles,...st.files].slice(0,5).forEach(b=>fd.append('f',b,'p.jpg'));
-    send.disabled=true;prog.style.display='block';
+    prog.style.display='block';
     const x=new XMLHttpRequest();x.open('POST','/api/ads');x.setRequestHeader('X-Init-Data',tg?tg.initData:'');
     x.upload.onprogress=e=>{if(e.lengthComputable)prog.firstChild.style.width=(e.loaded/e.total*100)+'%'};
     x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}
@@ -1809,6 +1833,7 @@ function openForm(){
       else{toast(j.error||'Не удалось отправить');loadNotifs();send.disabled=false;prog.style.display='none'}};
     x.onerror=()=>{toast('Нет связи, попробуй ещё раз');send.disabled=false;prog.style.display='none'};
     x.send(fd);
+    };
   };
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Новое объявление')),
     h('div',{class:'pad f'},h('div',{class:'sec'},
@@ -1823,7 +1848,7 @@ function openForm(){
       h('label',{},'Ник в игре ',h('em',{},'обязательно · Name_Username')),nick,
       carHint,carFields,bizFields,plateFields,
       h('div',{class:'hint',style:'margin-top:12px'},'Контакты видны только тем, кто нажал «Показать контакты». Ссылки в тексте запрещены.')),
-      prog),h('div',{class:'dock'},send));
+      confirmBox,prog),h('div',{class:'dock'},send));
   document.body.append(sh);
   if(tg&&tg.BackButton){tg.BackButton.show()}
 }
@@ -1838,7 +1863,7 @@ function profileCard(){
   return h('div',{class:'pf'},
     h('div',{class:'pf-top'},avatarEl(p,'avatar pf-av'),
       h('div',{class:'pf-id'},
-        h('b',{},p.name||'Игрок',' ',verifiedBadge(p)),
+        h('b',{},p.name||'Игрок',' ',verifiedBadge(p),userBadge(p)),
         h('small',{class:'pf-role'},roleBadge(S.me.role),privBadge(p)),
         h('small',{},'ID '+S.me.id+(uname?' · '+uname:' · без @username')),
         p.bio?h('span',{class:'pf-bio'},p.bio):null),
@@ -1878,6 +1903,7 @@ function editProfile(){
   const gId=h('input',{type:'text',maxlength:8,value:p.game_id?p.game_id.replace(/\D/g,''): '',placeholder:'222-223 или 222-2223',inputmode:'numeric'});
   const gIdErr=h('div',{class:'field-err'},'6–7 цифр, например 222-223 или 222-2223');
   gId.oninput=()=>{gId.value=gId.value.replace(/[^\d\-]/g,'').replace(/(\d{3})-(\d{4})[^\d]/,'$1-$2');if(gId.value.replace(/\D/g,'').length>7)gId.value=gId.value.slice(0,-1);gIdErr.classList.remove('show');gId.classList.remove('invalid')};
+  const badgeSel=h('select',{},USER_BADGE_LABELS.map(v=>h('option',{value:v,...(v===(p.badge||'')?{selected:''}:{})},v||'Без статуса')));
   const save=h('button',{class:'btn',type:'button'},'Сохранить');
   save.onclick=async()=>{
     const gn=gNick.value.trim().replace(/ /g,'_');
@@ -1885,13 +1911,14 @@ function editProfile(){
     const gid=gId.value.replace(/[\s\-]/g,'');
     if(gid&&!GAME_ID_OK.test(gid)){gIdErr.classList.add('show');gId.classList.add('invalid');gId.focus();return toast('Игровой номер: 6–7 цифр')}
     save.disabled=true;
-    try{const r=await post('/api/profile',{name:name.value,bio:bio.value,game_nick:gn,game_id:gid});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Профиль сохранён');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
+    try{const r=await post('/api/profile',{name:name.value,bio:bio.value,game_nick:gn,game_id:gid,badge:badgeSel.value});S.me.profile=Object.assign(S.me.profile||{},r.profile||{});toast('Профиль сохранён');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
   s.body.append(h('label',{},'Фото профиля'),h('div',{style:'display:flex;align-items:center;gap:14px;margin-bottom:14px'},avPrev,h('div',{class:'tools',style:'margin:0'},upAv),file),
     h('label',{},'Имя'),name,h('label',{},'О себе'),bio,
     h('div',{class:'card',style:'margin-top:16px;padding:4px 14px 12px'},
       h('h3',{},'Игровой профиль'),
       h('label',{},'Игровой ник ',h('em',{},'Name_Username, необязательно')),gNick,gNickErr,
-      h('label',{},'Игровой номер / SIM-код ',h('em',{},'6–7 цифр, необязательно')),gId,gIdErr),
+      h('label',{},'Игровой номер / SIM-код ',h('em',{},'6–7 цифр, необязательно')),gId,gIdErr,
+      h('label',{},'Статус ',h('em',{},'отображается рядом с именем')),badgeSel),
     h('div',{style:'margin-top:16px'},save));
 }
 /* ---------- разделы профиля ---------- */
