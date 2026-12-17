@@ -92,7 +92,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .tile .pic{aspect-ratio:4/3}
 .tile .tb{padding:11px 12px 12px}
 .pic{position:relative;aspect-ratio:4/3;background:var(--soft);overflow:hidden}
-.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .2s}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
 .pic img.in{opacity:1}
 .pic .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .pic .none svg{width:44px;height:44px;stroke-width:1.2;opacity:.5}
@@ -164,7 +164,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .car{overflow:hidden;background:var(--soft);aspect-ratio:4/3;max-height:78vh;touch-action:pan-y;border-radius:var(--radius)}
 .car-t{display:flex;height:100%;will-change:transform}
 .car .s{flex:0 0 100%;width:100%;height:100%;position:relative}
-.car img{width:100%;height:100%;object-fit:contain;display:block}
+.car img{width:100%;height:100%;object-fit:cover;display:block}
 .dots{display:flex;justify-content:center;gap:5px;margin-top:10px}
 .dots i{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
 .dots i.on{width:16px;background:var(--accent)}
@@ -789,13 +789,12 @@ function tile(a,i){
   const like=h('button',{class:'like'+(isFav(a.id)?' on':''),'data-fav':a.id,'aria-label':'В избранное',onclick:e=>{e.stopPropagation();toggleFav(a,like)}},svg('heart'));
   const photos=a.photos||[];
   let picInner,picCount=null,swiped=false,curIdx=0;
-  const ratios=[];
   if(photos.length){
     const strip=h('div',{class:'ps'}),track=h('div',{class:'ps-t'});
-    photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p,el=>{const r=el.naturalWidth/el.naturalHeight;if(r>0&&isFinite(r)){ratios[i]=r;if(i===curIdx)pic.style.aspectRatio=(r>=0.4&&r<=2.5)?r:''}}));track.append(w)});
+    photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p));track.append(w)});
     strip.append(track);
     strip.addEventListener('pointerdown',()=>{swiped=false});
-    dragStrip(strip,track,photos.length,i=>{curIdx=i;if(picCount)picCount.textContent=(i+1)+'/'+photos.length;if(ratios[i])pic.style.aspectRatio=(ratios[i]>=0.4&&ratios[i]<=2.5)?ratios[i]:''},m=>{if(m)swiped=true});
+    dragStrip(strip,track,photos.length,i=>{curIdx=i;if(picCount)picCount.textContent=(i+1)+'/'+photos.length},m=>{if(m)swiped=true});
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
   }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
@@ -1189,13 +1188,11 @@ function openAd(a,fromMine){
   const likeCount=h('span',{},a.likes);
   let carMoved=false;
   const car=h('div',{class:'car'}),carTrack=h('div',{class:'car-t'});
-  const carDims=[];
-  const carFit=j=>{const d=carDims[j];if(d&&d[0]&&d[1])car.style.aspectRatio=(d[0]/d[1]>=0.4&&d[0]/d[1]<=2.5)?d[0]/d[1]:''};
-  carTrack.append(...a.photos.map((p,i)=>{const s=h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}});const im=progressive(a.thumbs[i]||a.photos[i],p,el=>{carDims[i]=[el.naturalWidth,el.naturalHeight];if(i===0)carFit(0)});s.append(im);return s}));
+  carTrack.append(...a.photos.map((p,i)=>{const s=h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}});s.append(progressive(a.thumbs[i]||a.photos[i],p));return s}));
   car.append(carTrack);
   const dots=h('div',{class:'dots'},a.photos.map((_,i)=>h('i',{class:i?'':'on'})));
   car.addEventListener('pointerdown',()=>{carMoved=false});
-  dragStrip(car,carTrack,Math.max(1,a.photos.length),i=>{[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i));carFit(i)},m=>{if(m)carMoved=true});
+  dragStrip(car,carTrack,Math.max(1,a.photos.length),i=>{[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i))},m=>{if(m)carMoved=true});
   const box=h('div');
   const sellerBox=h('div',{class:'card',style:'padding:12px'},h('div',{class:'hint'},'Загрузка продавца...'));
   const revBox=h('div',{class:'card'},h('h3',{},'Отзывы'),h('div',{class:'hint'},'Загрузка...'));
