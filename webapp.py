@@ -189,7 +189,7 @@ async def start(B, bot, port):
             pass
     for col in ("game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
                 "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "theme TEXT DEFAULT ''",
-                "access INTEGER DEFAULT 0"):
+                "access INTEGER DEFAULT 0", "rules_accepted INTEGER DEFAULT 0"):
         try:
             B.q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -313,7 +313,7 @@ async def start(B, bot, port):
                 return web.json_response({"error": "Доступ закрыт"}, status=403)
             # Доступ по ключу: без ключа открыты только /api/me и /api/key.
             # Staff (любая роль кроме user) ключ не требует.
-            if request.path not in ("/api/me", "/api/key"):
+            if request.path not in ("/api/me", "/api/key", "/api/rules"):
                 acc = B.q("SELECT access FROM users WHERE user_id=?", (uid,), "one") or {}
                 if not acc.get("access") and B.role_name(uid) == "user":
                     return web.json_response({"error": "Нужен ключ доступа — введите его на экране входа"}, status=403)
@@ -468,14 +468,15 @@ async def start(B, bot, port):
         role = B.role_name(uid)
         profile = B.public_profile(uid) or {}
         profile["username"] = user.get("username") or ""
-        theme_row = B.q("SELECT theme, access FROM users WHERE user_id=?", (uid,), "one") or {}
+        theme_row = B.q("SELECT theme, access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
         pending = B.q("SELECT COUNT(*) AS n FROM ads WHERE status='pending'", fetch="one")["n"] if role in ("admin", "owner") else 0
         return web.json_response({"id": uid, "role": role, "mine": mine, "favs": favs_of(uid),
                                   "fav_sellers": fav_sellers_of(uid), "profile": profile,
                                   "pending": pending, "promo_left": B.promote_wait(uid),
                                   "server": getattr(B, "SERVER_NAME", ""),
                                   "theme": theme_row.get("theme") or "",
-                                  "access": bool(theme_row.get("access")) or role != "user"})
+                                  "access": bool(theme_row.get("access")) or role != "user",
+                                  "rules_accepted": bool(theme_row.get("rules_accepted")) or role != "user"})
 
     async def profile_update(request):
         user = request["user"]
@@ -580,11 +581,26 @@ async def start(B, bot, port):
             return err("Ключ не найден — проверьте написание")
         if row["user_id"] and row["user_id"] != uid:
             return err("Этот ключ уже использован другим игроком")
+        me_row = B.q("SELECT access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
+        if me_row.get("access") and me_row.get("rules_accepted"):
+            return web.json_response({"ok": True})
+        if not d.get("accept_rules"):
+            return web.json_response({"ok": True, "need_rules": True})
         now = int(time.time())
         B.q("UPDATE access_keys SET user_id=?, used_at=? WHERE key=?", (uid, now, norm))
-        B.q("""INSERT INTO users(user_id, access, first_seen, last_seen)
+        B.q("""INSERT INTO users(user_id, access, rules_accepted, first_seen, last_seen)
+              VALUES(?,1,1,?,?)
+              ON CONFLICT(user_id) DO UPDATE SET access=1, rules_accepted=1""",
+            (uid, now, now))
+        return web.json_response({"ok": True})
+
+    async def rules_accept(request):
+        """Подтверждение правил сервера — для тех, у кого уже есть доступ."""
+        uid = request["user"]["id"]
+        now = int(time.time())
+        B.q("""INSERT INTO users(user_id, rules_accepted, first_seen, last_seen)
               VALUES(?,1,?,?)
-              ON CONFLICT(user_id) DO UPDATE SET access=1""",
+              ON CONFLICT(user_id) DO UPDATE SET rules_accepted=1""",
             (uid, now, now))
         return web.json_response({"ok": True})
 
@@ -2238,7 +2254,7 @@ async def start(B, bot, port):
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
-        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
+        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),

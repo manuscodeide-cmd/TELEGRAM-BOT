@@ -520,6 +520,12 @@ input.invalid{border-color:var(--danger)!important}
 .kg input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .kg .btn{margin-top:12px}
 .kg .err{color:var(--danger);font-size:13px;min-height:18px;margin-top:10px}
+.kg .rules{max-height:38vh;overflow-y:auto;text-align:left;background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;margin:14px 0 4px;font-size:13px;line-height:1.5}
+.kg .rules ol{margin:0;padding-left:20px}
+.kg .rules li{margin:7px 0}
+.kg .agree{display:flex;align-items:center;gap:9px;justify-content:center;margin-top:12px;font-size:13.5px;cursor:pointer;user-select:none}
+.kg .agree input{width:18px;height:18px;accent-color:var(--accent);cursor:pointer}
+.kg .btn:disabled{opacity:.5}
 
 </style>
 </head>
@@ -2096,14 +2102,43 @@ if(tg&&tg.BackButton){
   }catch(e){}
 }
 
-/* ---------- вход по ключу ---------- */
+/* ---------- вход по ключу и правила ---------- */
+const RULES=[
+ 'Уважай игроков и администрацию. Оскорбления, нацеленная агрессия, дискриминация и разжигание конфликтов запрещены.',
+ 'Запрещены читы, сторонние программы, баг-эксплойты и любое преимущество, не предусмотренное сервером.',
+ 'Запрещены обман и мошенничество в игре: кидалово, невыдача купленного, подмена предметов и имущества.',
+ 'Запрещена торговля запрещёнными предметами: оружием, наркотиками, а также любые сделки за реальные деньги.',
+ 'Уважай чужое имущество: кражи, грабежи и вредительство без весомой ролевой причины наказываются.',
+ 'Запрещены реклама сторонних ресурсов, ссылки, спам и флуд в чате и в объявлениях.',
+ 'Соблюдай тематические зоны: не отыгрывай конфликты там, где это неуместно (безопасные зоны, ивенты).',
+ 'Игровой ник и данные в профиле должны соответствовать вашему персонажу — чужие данные указывать нельзя.',
+ 'Объявления на доске должны быть честными: не продавайте чужое и не дублируйте лоты.',
+ 'Игровые ценности нельзя переводить в реальные деньги — это расценивается как обман.',
+ 'За нарушение правил — предупреждение, мут, блокировка аккаунта или перманентный бан без возврата средств.',
+ 'Администрация вправе отклонить объявление или заблокировать аккаунт без предупреждения при грубых нарушениях. Решения администрации обжалованию не подлежат.',
+];
+function rulesGate(onDone,key){
+  const ok=h('input',{type:'checkbox'});
+  const btn=h('button',{class:'btn',type:'button',disabled:true},'Принимаю и начинаю');
+  ok.onchange=()=>{btn.disabled=!ok.checked};
+  btn.onclick=async()=>{btn.disabled=true;
+    try{if(key)await post('/api/key',{key,accept_rules:1});else await post('/api/rules',{accept:1});
+      S.loading=false;onDone()}
+    catch(e){toast('// '+e.message);btn.disabled=false}};
+  root.replaceChildren(h('div',{class:'key-gate'},h('div',{class:'kg'},
+    logoEl('kg-logo'),h('h2',{},'Правила сервера'),
+    h('p',{class:'desc'},'Перед началом ознакомься с правилами Radmir RP. Нарушение — мут, бан или отклонение объявления.'),
+    h('div',{class:'rules'},h('ol',{},RULES.map(r=>h('li',{},r)))),
+    h('label',{class:'agree'},ok,'Я ознакомился и принимаю правила'),btn)));
+}
 function keyGate(){
   const inp=h('input',{type:'text',maxlength:20,placeholder:'KP-XXXX-XXXX-XXXX',autocomplete:'off',autocapitalize:'characters',spellcheck:'false'});
   const errb=h('div',{class:'err'});
   const btn=h('button',{class:'btn',type:'button'},'Войти');
   const go=async()=>{const k=inp.value.trim();if(!k){errb.textContent='Введите ключ';return}
     btn.disabled=true;errb.textContent='';
-    try{await post('/api/key',{key:k});S.loading=false;load()}
+    try{const r=await post('/api/key',{key:k});
+      if(r.need_rules)rulesGate(()=>load(),k);else{S.loading=false;load()}}
     catch(e){errb.textContent='// '+e.message;btn.disabled=false}};
   btn.onclick=go;
   inp.onkeydown=e=>{if(e.key==='Enter')go()};
@@ -2121,6 +2156,7 @@ async function load(){
   try{
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
     if(!S.me.access){S.loading=false;splashReady();keyGate();return} // нет ключа — только экран входа
+    if(!S.me.rules_accepted){S.loading=false;splashReady();rulesGate(()=>load());return} // правила — один раз
     const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
   }catch(e){
     S.loading=false;
