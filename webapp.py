@@ -411,6 +411,11 @@ async def start(B, bot, port):
         resp.headers["Cache-Control"] = "public, max-age=86400"
         return resp
 
+    async def mascot_png(request):
+        resp = web.FileResponse(os.path.join(HERE, "mascot.png"))
+        resp.headers["Cache-Control"] = "public, max-age=86400"
+        return resp
+
     async def health(request):
         return web.json_response({"ok": True, "service": "doska"})
 
@@ -2285,7 +2290,7 @@ async def start(B, bot, port):
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/splash.gif", splash_gif), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one),
+        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/splash.gif", splash_gif), web.get("/mascot.png", mascot_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),

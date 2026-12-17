@@ -53,7 +53,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .head .brand .srv{flex:none}
 .logo b{font-size:18px;font-weight:750;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .logo-wrap{position:relative;display:inline-flex;flex:none}
-.logo-img{width:40px;height:40px;flex:none;display:block}
+.logo-img{width:40px;height:40px;flex:none;display:block;border-radius:23%;object-fit:cover;box-shadow:0 2px 6px rgba(24,24,27,.14)}
 .brand-r{display:flex;align-items:center;gap:8px;flex:none}
 .brand-fav{display:inline-flex;color:#d64545}
 .brand-fav svg{width:16px;height:16px;fill:currentColor;stroke:none}
@@ -541,7 +541,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><button class="sp-corner" id="spCorner" type="button" aria-label="Логотип"><img src="logo.png" alt=""></button><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><img class="sp-anim" src="/splash.gif" alt=""><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
+<div id="splash"><button class="sp-corner" id="spCorner" type="button" aria-label="Логотип"><img src="/splash.gif" alt=""></button><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><img class="sp-anim" src="/splash.gif" alt=""><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
 <script src="/car_db.js?v=2"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=5"></script>
@@ -550,18 +550,16 @@ input.invalid{border-color:var(--danger)!important}
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent='';for(var i=0;i<arguments.length;i++){var n=arguments[i];this.append(n&&n.nodeType?n:document.createTextNode(n))}};
 if(!Array.prototype.flat)Array.prototype.flat=function(){var r=[];for(var i=0;i<this.length;i++){var v=this[i];if(Array.isArray(v))for(var j=0;j<v.length;j++)r.push(v[j]);else r.push(v)}return r};
 if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.length;i++)o[a[i][0]]=a[i][1];return o};
-/* логотип-эмблема: цвета берутся из переменных темы (--lg1/--lg2/--lgdot/--lgink) */
-let _logoN=0;
+/* логотип: маскот из новой айдентики (кадр из splash.gif) */
 function logoEl(cls){
-  const uid='lgg'+(++_logoN);
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="lg-a" stop-color="#4f8bff"/><stop offset="1" class="lg-b" stop-color="#1b3fb8"/></linearGradient></defs><rect class="lg-card" width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path class="lg-tag" d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#ffffff"/><circle class="lg-dot" cx="36" cy="64" r="6" fill="#ffc53d"/><g class="lg-ln" fill="none" stroke="#1b3fb8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><img class="logo-img '+cls+'" src="/mascot.png" alt="" draggable="false"></span>';
   return t.content.firstChild;
 }
 let tg=null;
 tgReady.then(()=>{tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}});
 const splashEl=document.getElementById('splash');
-try{document.querySelector('.sp-logo').replaceWith(logoEl('sp-logo'))}catch(e){}
+try{document.querySelector('.sp-logo')&&document.querySelector('.sp-logo').replaceWith(logoEl('sp-logo'))}catch(e){}
 const splashStart=Date.now();
 let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
