@@ -27,7 +27,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --sh-pop:0 4px 12px rgba(24,24,27,.10),0 24px 48px rgba(24,24,27,.14);
   --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 6px 14px rgba(24,24,27,.16);
   --lg1:#4f8bff;--lg2:#1b3fb8;--lgdot:#ffc53d;--lgink:#1b3fb8;--lg-tag:#ffffff;
-  --lg-tile:#ffffff;--lg-line:#e2e4ea;--lg-ring:#e8cd8f;--lgc1:#f5b73d;--lgc2:#c67f12;
+  --lg-tile:#ffffff;--lg-line:#e2e4ea;--lg-ring:#eef0f5;--lgc1:#3b82f6;--lgc2:#1d4ed8;
 }
 html{color-scheme:light}
 html[data-theme="dark"]{
@@ -40,7 +40,7 @@ html[data-theme="dark"]{
   --sh-pop:0 4px 12px rgba(0,0,0,.45),0 24px 48px rgba(0,0,0,.5);
   --sh-btn:0 1px 0 rgba(255,255,255,.08) inset,0 6px 14px rgba(0,0,0,.4);
   --lg1:#5b9bff;--lg2:#1c50d0;--lgdot:#ffc53d;--lgink:#a9c6ff;--lg-tag:#dbe7ff;
-  --lg-tile:#0b0c10;--lg-line:#1e212b;--lg-ring:#6b541f;--lgc1:#ffd166;--lgc2:#e09a1f;
+  --lg-tile:#0b0c10;--lg-line:#1e212b;--lg-ring:#171a22;--lgc1:#6ea0ff;--lgc2:#3b6ef0;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
@@ -566,12 +566,12 @@ input.invalid{border-color:var(--danger)!important}
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .4s ease,visibility .4s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
 .sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text);padding-bottom:7vh}
-.sp-name{font-size:19px;font-weight:800;letter-spacing:5px;line-height:1;color:var(--text);margin-bottom:38px;animation:spUp .5s .05s cubic-bezier(.2,.8,.3,1) both}
-.sp-big{margin-bottom:34px;cursor:pointer;animation:spUp .55s .12s cubic-bezier(.2,.8,.3,1) both}
+.sp-big{margin-bottom:22px;cursor:pointer;animation:spUp .55s cubic-bezier(.2,.8,.3,1) both}
 .sp-big-slot{display:inline-flex}
-.sp-big-img{width:92px;height:92px;display:block}
+.sp-big-img{width:84px;height:84px;display:block}
+.sp-name{font-size:21px;font-weight:800;letter-spacing:4px;line-height:1;color:var(--text);margin-bottom:26px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
 .sp-line{width:min(280px,70vw);height:5px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .5s .2s cubic-bezier(.2,.8,.3,1) both;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
-.sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:999px;background:linear-gradient(90deg,#ffd166,#e09a1f);transition:width .18s ease;box-shadow:0 0 10px rgba(224,154,31,.55)}
+.sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#1d4ed8);transition:width .18s ease;box-shadow:0 0 10px rgba(59,130,246,.55)}
 .sp-pct{margin-top:9px;font-size:11px;font-weight:700;letter-spacing:.1em;color:var(--muted);font-variant-numeric:tabular-nums;animation:spUp .5s .28s cubic-bezier(.2,.8,.3,1) both}
 .sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(24,24,27,.25);backdrop-filter:blur(4px)}
 .sp-credit.on{display:grid}
@@ -674,7 +674,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-name">Купи-продай</div><div class="sp-big" id="spBadge"><span class="sp-big-slot"></span></div><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-big" id="spBadge"><span class="sp-big-slot"></span></div><div class="sp-name">Купи-продай</div><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=2"></script>
@@ -689,7 +689,7 @@ let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop class="lg-g1" offset="0" stop-color="#ffd166"/><stop class="lg-g2" offset="1" stop-color="#d99a1f"/></linearGradient><linearGradient id="lggl'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect class="lg-bg" width="128" height="128" rx="30"/><rect class="lg-bg-ln" x="1.5" y="1.5" width="125" height="125" rx="28.5"/><rect x="3" y="3" width="122" height="66" rx="27" fill="url(#lggl'+n+')"/><circle class="lg-ring" cx="64" cy="64" r="45"/><g transform="translate(64 66)"><text class="lg-num" data-v="14" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial,sans-serif" font-size="74" font-weight="900" font-style="italic" fill="url(#lgg'+n+')" letter-spacing="-3">14</text></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop class="lg-g1" offset="0" stop-color="#3b82f6"/><stop class="lg-g2" offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lggl'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect class="lg-bg" width="128" height="128" rx="30"/><rect class="lg-bg-ln" x="1.5" y="1.5" width="125" height="125" rx="28.5"/><rect x="3" y="3" width="122" height="66" rx="27" fill="url(#lggl'+n+')"/><rect class="lg-ring" x="8" y="8" width="112" height="112" rx="23"/><g transform="translate(64 65)"><text class="lg-num" data-v="14" x="0" y="0" text-anchor="middle" dominant-baseline="central" font-family="Arial Black,Arial,sans-serif" font-size="70" font-weight="900" font-style="italic" fill="url(#lgg'+n+')" letter-spacing="-3">14</text></g></svg></span>';
   return t.content.firstChild;
 }
 /* «14» периодически шифруется случайными символами и собирается обратно */

@@ -982,8 +982,11 @@ async def _log_worker(bot):
     """Доставляет журнал в LOG_CHANNEL_ID (или в чат модерации, если канал не задан).
     До 3 попыток с backoff; ошибка доставки не влияет на пользовательские операции.
     Рутинные сообщения (keep=False) удаляются из чата через LOG_TTL секунд."""
-    target = LOG_CHANNEL_ID or MODERATION_CHAT_ID
-    if not target:
+    targets = []
+    for t in (LOG_CHANNEL_ID, MODERATION_CHAT_ID):
+        if t and t not in targets:
+            targets.append(t)
+    if not targets:
         return
     while True:
         item = await asyncio.to_thread(_log_q.get)
@@ -994,16 +997,20 @@ async def _log_worker(bot):
             text, keep, tries = item, True, 0
         delivered = False
         for attempt in range(3):
-            try:
-                m = await bot.send_message(target, text)
-                if not keep and m is not None:
-                    asyncio.create_task(_log_delete_later(bot, target, m.message_id))
-                delivered = True
+            # Пробуем все приёмники: если канал журнала недоступен боту,
+            # событие всё равно уйдёт в чат модерации.
+            for target in targets:
+                try:
+                    m = await bot.send_message(target, text)
+                    if not keep and m is not None:
+                        asyncio.create_task(_log_delete_later(bot, target, m.message_id))
+                    delivered = True
+                    break
+                except Exception as e:
+                    logging.warning("Журнал не доставлен в %s (попытка %s): %s", target, attempt + 1, e)
+            if delivered:
                 break
-            except Exception as e:
-                if attempt == 2:
-                    logging.error("Журнал не доставлен после 3 попыток: %s | %s", e, text[:120])
-                await asyncio.sleep(2 ** attempt)
+            await asyncio.sleep(2 ** attempt)
         # Временный сбой Telegram/сети — не теряем событие: возвращаем в очередь
         # с паузой, до 5 кругов. Если чат модерации удалён/бота кикнули —
         # после кругов сдаёмся и пишем в stderr.
