@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
 <title>Купи-продай</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%232563eb'/%3E%3Ctext x='64' y='75' text-anchor='middle' font-family='Arial,sans-serif' font-size='52' font-weight='900' fill='%23fff'%3EКП%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%232563eb'/%3E%3Ctext x='64' y='75' text-anchor='middle' font-family='Arial,sans-serif' font-size='52' font-weight='900' fill='%23fff'%3E14%3C/text%3E%3C/svg%3E">
 <script>
 /* Telegram WebApp грузим неблокирующе: вне Telegram (локальный запуск) скрипт может быть недоступен */
 const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';const t=setTimeout(res,2000);s.onload=s.onerror=()=>{clearTimeout(t);res()};document.head.appendChild(s)});
@@ -554,14 +554,14 @@ input.invalid{border-color:var(--danger)!important}
 .card,.line,.lb-row,.pf-xp,.pf-stat,.ach,.mini-row,.stat{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
 
 /* ---------- сплэш ---------- */
-#splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;transition:opacity .35s ease,visibility .35s;background:var(--bg)}
+#splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease,visibility .5s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
 .sp-in{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text);padding-bottom:6vh}
-.sp-mark{margin-bottom:22px;cursor:pointer;animation:spUp .5s cubic-bezier(.2,.8,.3,1) both}
-.sp-name{font-size:14px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:34px;animation:spUp .5s .08s cubic-bezier(.2,.8,.3,1) both}
-.sp-line{width:min(220px,56vw);height:3px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .5s .16s cubic-bezier(.2,.8,.3,1) both}
-.sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:999px;background:var(--accent);transition:width .18s ease}
-.sp-pct{margin-top:10px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums;animation:spUp .5s .24s cubic-bezier(.2,.8,.3,1) both}
+.sp-mark{margin-bottom:22px;cursor:pointer;animation:spUp .8s cubic-bezier(.22,.61,.36,1) both}
+.sp-name{font-size:14px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:34px;animation:spUp .8s .15s cubic-bezier(.22,.61,.36,1) both}
+.sp-line{width:min(220px,56vw);height:3px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .8s .3s cubic-bezier(.22,.61,.36,1) both}
+.sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:999px;background:var(--accent);transition:width .35s cubic-bezier(.22,.61,.36,1)}
+.sp-pct{margin-top:10px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums;animation:spUp .8s .45s cubic-bezier(.22,.61,.36,1) both}
 .sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(24,24,27,.25);backdrop-filter:blur(4px)}
 .sp-credit.on{display:grid}
 .sp-credit .cc{width:min(300px,86vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px 18px;text-align:center;box-shadow:var(--sh-card);animation:spUp .35s cubic-bezier(.2,.8,.3,1) both}
@@ -569,7 +569,7 @@ input.invalid{border-color:var(--danger)!important}
 .sp-credit .cc-sub{margin:9px 0 16px;font-size:13.5px;color:var(--muted);line-height:1.55}
 .sp-credit .cc-sub b{color:var(--text)}
 .sp-credit a{color:var(--accent);text-decoration:none;font-weight:650}
-@keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@keyframes spUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* плашка «вышло обновление» */
@@ -681,12 +681,12 @@ input.invalid{border-color:var(--danger)!important}
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent='';for(var i=0;i<arguments.length;i++){var n=arguments[i];this.append(n&&n.nodeType?n:document.createTextNode(n))}};
 if(!Array.prototype.flat)Array.prototype.flat=function(){var r=[];for(var i=0;i<this.length;i++){var v=this[i];if(Array.isArray(v))for(var j=0;j<v.length;j++)r.push(v[j]);else r.push(v)}return r};
 if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.length;i++)o[a[i][0]]=a[i][1];return o};
-/* логотип: минимальная эмблема «КП» — синий знак, читается в обеих темах */
+/* логотип: минимальная эмблема «14» — синий знак, читается в обеих темах */
 let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8bff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><text x="64" y="70" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="50" font-weight="900" letter-spacing="-2" fill="#ffffff">КП</text></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8bff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><text x="64" y="70" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="52" font-weight="900" letter-spacing="-2" fill="#ffffff">14</text></svg></span>';
   return t.content.firstChild;
 }
 let tg=null;
@@ -695,7 +695,7 @@ const splashEl=document.getElementById('splash');
 try{document.getElementById('spBadge').appendChild(logoEl('sp-mark-img'))}catch(e){}
 const splashStart=Date.now();
 let splashDone=false;
-function hideSplash(){if(splashDone)return;splashDone=true;_spDone=true;clearInterval(_spJoke);splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
+function hideSplash(){if(splashDone)return;splashDone=true;_spDone=true;clearInterval(_spJoke);splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),750)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
 (function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit'),car=document.getElementById('spCar');
@@ -2774,7 +2774,7 @@ if(['localhost','127.0.0.1'].includes(location.hostname)){
 }
 </script>
 <script>/* страховка: если основной скрипт упал — сплэш не висит вечно */
-setTimeout(()=>{const s=document.getElementById('splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),700)}},9000);
+setTimeout(()=>{const s=document.getElementById('splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),750)}},9000);
 </script>
 </body>
 </html>

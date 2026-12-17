@@ -84,11 +84,24 @@ def _channel_id(raw: str):
     return raw
 
 
+def _chat_id(raw, name):
+    """ID чата/канала для журнала и модерации. ID пользователя (положительное
+    число) — это ЛИЧКА с ботом, а не чат: такие значения отклоняем,
+    чтобы логи не утекали в личку вместо админ-группы."""
+    v = _channel_id(raw)
+    if isinstance(v, int) and v > 0:
+        logging.warning("%s=%r — это ID пользователя, а не чата. "
+                        "Уведомления в личку не отправляются.", name, raw)
+        return None
+    return v
+
+
 CHANNEL_ID = _channel_id(os.getenv("CHANNEL_ID", ""))
 # По умолчанию — группа проверки объявлений. Переопределяется MODERATION_CHAT_ID.
-MODERATION_CHAT_ID = _channel_id(os.getenv("MODERATION_CHAT_ID", "@Ad_Kupi_Prodai"))
+MODERATION_CHAT_ID = (_chat_id(os.getenv("MODERATION_CHAT_ID", ""), "MODERATION_CHAT_ID")
+                      or _channel_id("@Ad_Kupi_Prodai"))
 # Канал центрального лога: все важные события. Если не задан — дублируем в чат модерации.
-LOG_CHANNEL_ID = _channel_id(os.getenv("LOG_CHANNEL_ID", ""))
+LOG_CHANNEL_ID = _chat_id(os.getenv("LOG_CHANNEL_ID", ""), "LOG_CHANNEL_ID")
 MAX_USERS = max(1, int(os.getenv("MAX_USERS", "500") or 500))  # потолок регистраций
 HERE = os.path.dirname(os.path.abspath(__file__))
 
