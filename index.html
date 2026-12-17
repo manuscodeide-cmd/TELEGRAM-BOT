@@ -283,7 +283,7 @@ body.lg-down .logo-wrap{transform:perspective(420px) translate(-26px,54vh) rotat
 .veh-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:11px 13px;border-bottom:1px solid var(--line2);font-size:14px}
 .veh-item:last-child{border-bottom:0}
 .veh-item:active,.veh-item:hover{background:var(--soft)}
-.veh-mke{width:23px;height:23px;margin-right:0}
+.veh-mke{width:20px;height:20px;margin-right:0}
 .veh-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .plate-prev{position:relative;width:100%;max-width:360px;aspect-ratio:4/1;margin-top:8px;background:var(--plate) center/contain no-repeat}
 .plate-txt{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font:700 clamp(12px,4.6vw,24px)/1 'Courier New',monospace;letter-spacing:.12em;text-transform:uppercase;color:#161616;padding:0 14% 0 6%}
@@ -993,7 +993,7 @@ function tile(a,i){
   const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),like,picCount);
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
-  return h('div',{class:'tile'+(a.status==='sold'?' sold':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
+  return h('div',{class:'tile'+(a.status==='sold'?' sold':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
     h('div',{class:'sub'},h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
 }
 async function toggleFav(a,btn){
@@ -1595,7 +1595,7 @@ const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani
 const MKE_WT=new Set('bugatti dodge gaz noble renault uaz bentley harleydavidson volkswagen'.split(' '));
 const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const tone=MKE_DK.has(sl)?' mke-dk':MKE_WT.has(sl)?' mke-w':'';const im=h('img',{src:u,alt:'',class:'mke veh-mke'+tone+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};
   /* широкие логотипы (Mercedes, Lamborghini) — расширяем рамку, иначе contain их сплющивает */
-  im.onload=()=>{try{const r=im.naturalWidth/im.naturalHeight;if(r>1.5){const hh=parseFloat(getComputedStyle(im).height)||23;im.style.width=Math.min(72,Math.round(hh*Math.min(r,3)))+'px'}}catch(e){}};
+  im.onload=()=>{try{const r=im.naturalWidth/im.naturalHeight;if(r>1.5){const hh=parseFloat(getComputedStyle(im).height)||23;im.style.width=Math.min(44,Math.round(hh*Math.min(r,2.2)))+'px'}}catch(e){}};
   return im};
 /* кириллица в запросе -> латиница: 'бмв' найдёт BMW */
 const CYR2LAT={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'c',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
