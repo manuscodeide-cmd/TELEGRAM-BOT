@@ -1692,7 +1692,7 @@ function openForm(){
     plateFields.style.display=on?'block':'none';
     if(!on)return;
     const f=PLATE_FRAMES[st.subcat]||null;
-    if(!st.plateMode)st.plateMode=f?'frame':'photo';
+    if(!st.platePick)st.plateMode=f?'frame':'photo';
     if(!f)st.plateMode='photo';
     mFrame.disabled=!f;mFrame.style.opacity=f?'':'.4';
     mFrame.classList.toggle('on',st.plateMode==='frame');
@@ -1706,8 +1706,8 @@ function openForm(){
     const w=platePrev.clientWidth||300;
     plateTxt.style.fontSize=Math.max(11,Math.min(26,Math.floor(w*.86/(Math.max(t.length,1)*.68))))+'px';
   }
-  mFrame.onclick=()=>{st.plateMode='frame';syncPlate()};
-  mPhoto.onclick=()=>{st.plateMode='photo';syncPlate()};
+  mFrame.onclick=()=>{st.plateMode='frame';st.platePick=1;syncPlate()};
+  mPhoto.onclick=()=>{st.plateMode='photo';st.platePick=1;syncPlate()};
   plateNum.oninput=()=>{plateNum.value=plateNum.value.toUpperCase().replace(/[^A-ZА-Я0-9 ]/g,'').replace(/\s+/g,' ').trimStart().slice(0,16);syncPlate()};
   drawPlatePv();
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
