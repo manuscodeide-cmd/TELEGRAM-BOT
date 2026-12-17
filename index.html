@@ -1506,7 +1506,7 @@ function openForm(){
   const subEl=h('div',{class:'chips',style:'display:none;padding:0;flex-wrap:wrap;gap:8px;margin-top:12px'});
   const subFree=h('input',{type:'text',maxlength:40,placeholder:'Подкатегория, например: АЗС у метро'});
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
-  subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item=''};
+  subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item='';maybeAuto()};
   const kindRows=[];
   const setKind=k=>{st.kind=k;
     const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;
@@ -1526,12 +1526,12 @@ function openForm(){
     subFreeBox.style.display=subs.length?'none':'block';
     st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();syncPlate();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
-    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subMem[st.cat]=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();syncPlate();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subMem[st.cat]=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();syncPlate();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on');maybeAuto()}},subLabel(s))));
     const want=subs.includes(subMem[c.v])?subMem[c.v]:(S.cat===c.v&&subs.includes(S.sub)?S.sub:''); // подкатегория из памяти или из фильтра ленты
     if(want){st.subcat=want;const pc=[...subEl.children].find(b=>b.textContent===want);if(pc)pc.classList.add('on');syncCar();syncGarden();syncKiosk();syncPlate()}
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':(c.v==='Номера'?'Например: Продам номер А111АА77, Россия':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase())));
     desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
-    [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
+    [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));maybeAuto();
   }},h('span',{class:'cat-l'},c.l))));
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5.200.000'});
   const phint=h('div',{class:'hint'},'Только цифры — можно 350.000.000 или 5кк.');
@@ -1545,14 +1545,18 @@ function openForm(){
      или в нём всё ещё наш сгенерированный текст (lastAuto). */
   let descAuto=true,lastAuto='';
   function autoDescText(){
-    const veh=vehPick?vehPick.input.value.trim():'';
-    const what=veh||(st.cat?catLabel(st.cat):'');
+    const veh=(vehPick?vehPick.input.value.trim():'');
+    /* Конкретная вещь: модель ТС → название из заголовка (без глагола и хвоста
+       после запятой) → подкатегория → категория. «Куплю венок», а не «Куплю Аксессуары». */
+    const ttl=title.value.trim().replace(/^(куплю|продам|сдаю|ищу|продаю|сниму)\s+/i,'').split(',')[0].replace(/[.!?\s]+$/,'').slice(0,60).trim();
+    const sub=st.subcat||'';
+    const what=veh||ttl||(sub?sub.toLowerCase()+' ('+catLabel(st.cat).toLowerCase()+')':catLabel(st.cat));
     if(!what)return '';
     const vb=st.kind==='buy'?'Куплю':st.kind==='rent'?'Сдаю':'Продам';
     const pn2=parsePrice(price.value);
     const parts=[vb+' '+what+'.'];
     if(pn2)parts.push((st.kind==='buy'?'Бюджет':'Цена')+': '+fmt(pn2)+' ₽.');
-    parts.push(st.kind==='buy'?'Рассмотрю предложения — пишите в личные сообщения.':st.kind==='rent'?'Условия и детали — в личных сообщениях.':'По всем вопросам обращайтесь в личные сообщения.');
+    parts.push('По всем вопросам обращайтесь в личные сообщения.');
     return parts.join(' ');
   }
   function maybeAuto(){if(!descAuto)return;const t=autoDescText();if(!desc.value.trim()||desc.value.trim()===lastAuto.trim()){desc.value=t;lastAuto=t;cnt.textContent=desc.value.length+' из 400'}}
@@ -1739,7 +1743,7 @@ function openForm(){
     stockBtn.disabled=false;syncStock()};
   vehPick.input.addEventListener('input',()=>{syncStock();maybeAuto()});
   if(bizPick)bizPick.input.addEventListener('input',syncStock);
-  title.addEventListener('input',syncStock);subFree.addEventListener('input',syncStock);desc.addEventListener('input',syncStock);
+  title.addEventListener('input',()=>{syncStock();maybeAuto()});subFree.addEventListener('input',()=>{syncStock();maybeAuto()});desc.addEventListener('input',syncStock);
   const durRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},DURS.map(([s,l])=>h('button',{type:'button',class:'chip'+(st.ttl===s?' on':''),onclick:e=>{st.ttl=s;[...durRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},l)));
   const prog=h('div',{class:'prog'},h('i'));
   const agreeChk=h('input',{type:'checkbox'});
