@@ -76,7 +76,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .head .chip:hover{border-color:var(--muted)}
 .head .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .head .chips{scroll-padding:0 16px}
-.bar{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:10px 12px 10px;color:var(--muted);font-size:13px}
+.bar{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px}
 .bar #cnt{flex:none;white-space:nowrap}
 .sort{display:flex;align-items:center;gap:6px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .sort::-webkit-scrollbar{display:none}
@@ -471,7 +471,8 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .to-top svg{width:20px;height:20px}
 
 /* недавно просмотренные — полоса с возможностью убрать карточку */
-.recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:10px 12px 0}
+.recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 12px 0}
+.recent:empty{display:none}
 .recent::-webkit-scrollbar{display:none}
 .rc{position:relative;flex:0 0 96px;cursor:pointer}
 .rc-in{display:block;background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:0;text-align:left;color:var(--text);font:inherit;overflow:hidden;box-shadow:var(--sh-card)}
@@ -520,18 +521,25 @@ input.invalid{border-color:var(--danger)!important}
 .card,.line,.lb-row,.pf-xp,.pf-stat,.ach,.mini-row,.stat{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
 
 /* ---------- сплэш ---------- */
-#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .4s ease,visibility .4s;background:var(--bg)}
+#splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .4s ease,visibility .4s;background:#111315}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-.sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-.sp-badge{display:grid;place-items:center;padding:14px}
-.sp-logo-lg{width:44px;height:44px;display:block}
-.sp-title{margin:18px 0 0;font-size:19px;font-weight:700;letter-spacing:-.01em;color:var(--text);animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
-.sp-status{margin-top:10px;min-height:16px;font-size:11.5px;font-weight:500;color:var(--muted);letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
-.sp-status.on{color:var(--accent)}
+.sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:#fff}
+.sp-logo{display:flex;align-items:center;gap:12px;margin-bottom:54px;cursor:pointer}
+.sp-logo-slot{display:inline-flex;flex:none}
+.sp-logo-img{width:44px;height:44px;display:block}
+.sp-name{font-size:23px;font-weight:800;letter-spacing:3px;line-height:1}
+.sp-name span{display:block;font-size:9px;color:#858b90;letter-spacing:3px;margin-top:5px;font-weight:500}
+.sp-car{margin-bottom:26px;color:#e7e9eb;display:grid;place-items:center}
+.sp-car svg{width:44px;height:44px;stroke-width:1.5;animation:spDrive 1.8s ease-in-out infinite}
+@keyframes spDrive{0%,100%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
+.sp-title{font-size:17px;font-weight:600;color:#fff;margin-bottom:9px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
+.sp-status{margin:0 0 28px;min-height:16px;font-size:12px;font-weight:500;color:#858b90;letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
+.sp-status.on{color:#e7e9eb}
 .sp-status::after{content:'';display:inline-block;width:2px;height:11px;margin-left:3px;background:currentColor;vertical-align:-1px;animation:spBlink 1s steps(2) infinite}
 .sp-status:empty{display:none}
-.sp-line{margin-top:26px;width:96px;height:2px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;animation:spUp .5s .34s cubic-bezier(.2,.8,.3,1) both}
-.sp-line i{position:absolute;top:0;bottom:0;left:0;width:40%;border-radius:99px;background:var(--accent);opacity:.7;animation:spSlide 1.6s cubic-bezier(.45,.05,.35,1) infinite}
+.sp-line{width:min(320px,80vw);height:3px;border-radius:10px;background:#303438;overflow:hidden;position:relative;animation:spUp .5s .34s cubic-bezier(.2,.8,.3,1) both}
+.sp-line i{position:absolute;top:0;bottom:0;left:0;width:35%;border-radius:10px;background:#e7e9eb;animation:spSlide 1.6s cubic-bezier(.45,.05,.35,1) infinite}
+.sp-foot{margin-top:52px;font-size:10px;letter-spacing:2px;color:#555b60;text-transform:uppercase;animation:spUp .5s .46s cubic-bezier(.2,.8,.3,1) both}
 .sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(10,12,18,.45);backdrop-filter:blur(4px)}
 .sp-credit.on{display:grid}
 .sp-credit .cc{width:min(300px,86vw);background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:22px 20px 18px;text-align:center;box-shadow:var(--sh-card);animation:spUp .35s cubic-bezier(.2,.8,.3,1) both}
@@ -540,8 +548,7 @@ input.invalid{border-color:var(--danger)!important}
 .sp-credit .cc-sub b{color:var(--text)}
 .sp-credit a{color:var(--accent);text-decoration:none;font-weight:650}
 @keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
-@keyframes spTap{0%{transform:rotate(0)}40%{transform:rotate(-14deg) scale(.92)}100%{transform:none}}
+@keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(310%)}}
 @keyframes spBlink{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
@@ -586,7 +593,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-badge" id="spBadge"></div><h1 class="sp-title">Купи-продай</h1><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-car" id="spCar"></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/make_img.js?v=2"></script>
@@ -606,14 +613,14 @@ function logoEl(cls){
 let tg=null;
 tgReady.then(()=>{tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}});
 const splashEl=document.getElementById('splash');
-try{document.querySelector('.sp-logo')&&document.querySelector('.sp-logo').replaceWith(logoEl('sp-logo'))}catch(e){}
+try{const _sl=document.querySelector('.sp-logo-slot');_sl&&_sl.appendChild(logoEl('sp-logo-img'))}catch(e){}
 const splashStart=Date.now();
 let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
-(function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit');
-try{b&&b.appendChild(logoEl('sp-logo-lg'))}catch(e){}
+(function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit'),car=document.getElementById('spCar');
+try{car&&car.appendChild(svg('car'))}catch(e){}
 if(!b||!cr)return;let n=0,t=0;
 b.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(++n>=3){n=0;cr.classList.add('on')}});
 cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX'))cr.classList.remove('on')})})();
