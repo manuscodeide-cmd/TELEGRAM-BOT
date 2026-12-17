@@ -854,7 +854,7 @@ function drawChips(){
     chips2El.style.display=subs.length?'flex':'none';
     chips2El.replaceChildren(...subs.map(sv=>
       h('button',{class:'chip'+(S.sub===sv?' on':''),onclick:()=>{
-        S.sub=S.sub===sv?'':sv;saved();S.shown=20;drawChips();drawList();
+        S.sub=S.sub===sv?'':sv;S.q='';saved();S.shown=20;drawChips();drawList();
       }},sv)));
   }
   syncHead();
