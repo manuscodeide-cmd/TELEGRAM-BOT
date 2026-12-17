@@ -565,11 +565,10 @@ input.invalid{border-color:var(--danger)!important}
 /* ---------- сплэш ---------- */
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .4s ease,visibility .4s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-.sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text)}
+.sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text);padding-bottom:7vh}
 .sp-big{margin-bottom:22px;cursor:pointer}
 .sp-big-slot{display:inline-flex}
 .sp-big-img{width:84px;height:84px;display:block}
-@keyframes spRot{to{transform:rotate(360deg)}}
 .sp-name{font-size:21px;font-weight:800;letter-spacing:4px;line-height:1;color:var(--text);margin-bottom:26px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
 .sp-line{width:min(280px,70vw);height:5px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .5s .2s cubic-bezier(.2,.8,.3,1) both;box-shadow:inset 0 1px 3px rgba(0,0,0,.12)}
 .sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:999px;background:linear-gradient(90deg,#3b82f6,#1d4ed8);transition:width .18s ease;box-shadow:0 0 10px rgba(59,130,246,.55)}
@@ -582,8 +581,6 @@ input.invalid{border-color:var(--danger)!important}
 .sp-credit .cc-sub b{color:var(--text)}
 .sp-credit a{color:var(--accent);text-decoration:none;font-weight:650}
 @keyframes spUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-@keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(310%)}}
-@keyframes spBlink{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* плашка «вышло обновление» */
@@ -592,11 +589,11 @@ input.invalid{border-color:var(--danger)!important}
 .upd b{font-size:13.5px;color:var(--text)}
 .upd small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 .upd .btn{margin-left:auto;flex:none}
-.mke{width:23px;height:23px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:5px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:2px}
-.mke-w{background:#26272e;border-color:rgba(255,255,255,.14)}
-[data-theme=dark] .mke-w{background:var(--surface2);border-color:var(--line)}
+.mke{width:23px;height:23px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:5px}
+.mke-w{background:#26272e;border-radius:7px;padding:2px;box-sizing:border-box}
+[data-theme=dark] .mke-w{background:none;padding:0;box-sizing:content-box}
 [data-theme=dark] .mke-dk{filter:brightness(0) invert(1)}
-.mke-lg{width:38px;height:38px;object-fit:contain;flex:none;box-sizing:border-box;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:4px}
+.mke-lg{width:38px;height:38px;object-fit:contain;flex:none}
 .cat-wrap{display:flex;gap:10px;height:62vh}
 .cat-makes{width:40%;min-width:120px;overflow-y:auto;border-right:1px solid var(--line);padding-right:8px;display:flex;flex-direction:column;gap:2px}
 .cat-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);border:0;background:none;text-align:left;cursor:pointer;font-size:13px;color:var(--text);-webkit-tap-highlight-color:transparent}
@@ -663,11 +660,6 @@ input.invalid{border-color:var(--danger)!important}
 @media(max-width:380px){.cz-nums .cz-n{font-size:11px;border-radius:7px}.cz-n.bc{font-size:10px}}
 .cz-go{width:100%;margin-top:16px;padding:15px;font-size:16px;font-weight:800}
 .cz-go:disabled{opacity:.45}
-.cz-drum{margin:4px 0 12px;background:linear-gradient(180deg,#17181d,#0d0e12);border:1px solid var(--line);border-radius:14px;padding:10px 14px;display:flex;align-items:center;justify-content:space-between;gap:10px}
-.cz-drum-l{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.cz-drum-n{font-size:34px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1;min-width:64px;text-align:center;color:var(--text);transition:transform .08s}
-.cz-drum-n.roll{color:var(--accent);transform:scale(1.06)}
-.cz-drum-n.win{color:#22c55e;text-shadow:0 0 18px rgba(34,197,94,.5)}
 .cz-hist{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:2px 0 10px;min-height:24px}
 .cz-hist span{width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .cz-hist .r{background:#c0272d}.cz-hist .b{background:#1d2129}.cz-hist .g{background:#0d7a38}
@@ -1599,9 +1591,12 @@ const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boo
 const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
 const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
-const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani skoda zeekr'.split(' '));
-const MKE_WT=new Set('bugatti dodge gaz noble renault uaz bentley cadillac harleydavidson subaru volkswagen'.split(' '));
-const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const tone=MKE_DK.has(sl)?' mke-dk':MKE_WT.has(sl)?' mke-w':'';const im=h('img',{src:u,alt:'',class:'mke veh-mke'+tone+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};return im};
+const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani skoda subaru zeekr'.split(' '));
+const MKE_WT=new Set('bugatti dodge gaz noble renault uaz bentley cadillac harleydavidson volkswagen'.split(' '));
+const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const tone=MKE_DK.has(sl)?' mke-dk':MKE_WT.has(sl)?' mke-w':'';const im=h('img',{src:u,alt:'',class:'mke veh-mke'+tone+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};
+  /* широкие логотипы (Mercedes, Lamborghini) — расширяем рамку, иначе contain их сплющивает */
+  im.onload=()=>{try{const r=im.naturalWidth/im.naturalHeight;if(r>1.5){const hh=parseFloat(getComputedStyle(im).height)||23;im.style.width=Math.min(72,Math.round(hh*Math.min(r,3)))+'px'}}catch(e){}};
+  return im};
 /* кириллица в запросе -> латиница: 'бмв' найдёт BMW */
 const CYR2LAT={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'c',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 const cyrQ=s=>VEH_NORM(s).replace(/[а-яё]/g,c=>CYR2LAT[c]||c).replace(/\s+/g,'');
