@@ -531,7 +531,7 @@ input.invalid{border-color:var(--danger)!important}
 .sp-name{font-size:23px;font-weight:800;letter-spacing:3px;line-height:1;color:var(--text)}
 .sp-name span{display:block;font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:5px;font-weight:500}
 .sp-car{margin-bottom:26px;color:var(--accent);display:grid;place-items:center}
-.sp-car svg{width:44px;height:44px;stroke-width:1.5;animation:spDrive 1.8s ease-in-out infinite}
+.sp-car img{width:230px;max-width:70vw;height:auto;display:block;border-radius:14px}
 @keyframes spDrive{0%,100%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
 .sp-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:9px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
 .sp-status{margin:0 0 28px;min-height:16px;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
@@ -621,7 +621,7 @@ function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.ad
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
 (function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit'),car=document.getElementById('spCar');
-try{car&&car.appendChild(svg('car'))}catch(e){}
+try{car&&car.appendChild(Object.assign(document.createElement('img'),{src:'/loader.gif?v=1',alt:'BMW в снегу',loading:'eager'}))}catch(e){}
 if(!b||!cr)return;let n=0,t=0;
 b.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(++n>=3){n=0;cr.classList.add('on')}});
 cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX'))cr.classList.remove('on')})})();
