@@ -1825,7 +1825,7 @@ async def start(B, bot, port):
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
              tuning, stage, wear, vehicle, kind, qty, unit_price,
-             new_photos if photos_set else ad.get("photos") or "[]", ad["id"]))
+             B.enc(new_photos if photos_set else (ad.get("photos") or "[]")), ad["id"]))
         for name in dropped:
             try:
                 os.remove(os.path.join(UPLOADS, name))
