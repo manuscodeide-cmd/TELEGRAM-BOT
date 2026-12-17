@@ -1356,6 +1356,7 @@ function openForm(){
   const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
     ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
     kindRows.push(r);return label?h('div',{class:'sec',style:'margin-top:14px'},h('label',{},label),r):r};
+  const subMem={}; // запоминаем подкатегорию по категории — не слетает при повторном тапе
   const catEl=h('div',{class:'cats catpick'},CATS.map(c=>h('button',{type:'button',onclick:e=>{
     st.cat=c.v;st.subcat='';st.item='';subFree.value='';subEl.replaceChildren();
     const subs=c.subs||[];
@@ -1363,9 +1364,9 @@ function openForm(){
     subFreeBox.style.display=subs.length?'none':'block';
     st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
-    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
-    const pre=(S.cat===c.v&&subs.includes(S.sub))?S.sub:''; // подставляем подкатегорию из фильтра ленты
-    if(pre){st.subcat=pre;const pc=[...subEl.children].find(b=>b.textContent===pre);if(pc)pc.classList.add('on');syncCar();syncGarden();syncKiosk()}
+    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subMem[st.cat]=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+    const want=subs.includes(subMem[c.v])?subMem[c.v]:(S.cat===c.v&&subs.includes(S.sub)?S.sub:''); // подкатегория из памяти или из фильтра ленты
+    if(want){st.subcat=want;const pc=[...subEl.children].find(b=>b.textContent===want);if(pc)pc.classList.add('on');syncCar();syncGarden();syncKiosk()}
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':(c.v==='Номера'?'Например: Продам номер А111АА77, Россия':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase())));
     desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
@@ -1522,7 +1523,7 @@ function openForm(){
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
-    if(cat==='Недвижимость'&&!st.subcat&&kioskNum.value.trim())st.subcat='Киоски'; // подстраховка: номер киоска заполнен — значит подкатегория Киоски
+    if(cat==='Недвижимость'&&!st.subcat&&(kioskNum.value.trim()||/киоск/i.test(title.value+' '+desc.value))){st.subcat='Киоски';syncKiosk()} // подстраховка: киоск упомянут — подкатегория Киоски
     const needSubs=CAT_SUBS[cat]||[];
     if(needSubs.length&&!needSubs.includes(st.subcat))return toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
     let caseQty=1,caseUnit=0;
