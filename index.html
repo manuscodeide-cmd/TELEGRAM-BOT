@@ -496,10 +496,11 @@ input.invalid{border-color:var(--danger)!important}
 /* ---------- сплэш ---------- */
 #splash{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;transition:opacity .45s ease,visibility .45s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-.sp-glow{position:absolute;inset:0;background:radial-gradient(62% 42% at 50% 32%,var(--accent-soft),transparent 72%);pointer-events:none}
+.sp-glow{position:absolute;inset:0;background:radial-gradient(58% 40% at 50% 34%,var(--accent-soft),transparent 70%);opacity:.65;pointer-events:none}
 .sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
-.sp-badge{display:grid;place-items:center;animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both,spFloat 3.6s 1.4s ease-in-out infinite}
-.sp-logo-lg{width:64px;height:64px;display:block;filter:drop-shadow(0 12px 26px rgba(24,24,27,.16))}
+.sp-badge{display:grid;place-items:center;perspective:700px;animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both}
+.sp-badge svg{animation:sp3d 4.4s ease-in-out infinite;transform-style:preserve-3d}
+.sp-logo-lg{width:56px;height:56px;display:block;filter:drop-shadow(0 10px 22px rgba(24,24,27,.14))}
 .sp-status{margin-top:18px;min-height:18px;font-size:12.5px;font-weight:600;color:var(--accent);letter-spacing:.02em;animation:spUp .5s .45s cubic-bezier(.2,.8,.3,1) both}
 .sp-status:empty{display:none}
 .sp-status::after{content:'';display:inline-block;width:2px;height:12px;margin-left:3px;background:var(--accent);vertical-align:-1px;animation:spBlink 1s steps(2) infinite}
@@ -520,7 +521,7 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
 @keyframes spTap{0%{transform:rotate(0)}40%{transform:rotate(-14deg) scale(.92)}100%{transform:none}}
-@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes sp3d{0%,100%{transform:rotateX(14deg) rotateY(-26deg)}50%{transform:rotateX(-10deg) rotateY(26deg)}}
 @keyframes spBlink{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
