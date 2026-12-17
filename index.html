@@ -2299,7 +2299,11 @@ addEventListener('resize',_kbCheck);
 if(window.visualViewport)visualViewport.addEventListener('resize',_kbCheck);
 /* уведомление об обновлении: версия = mtime index.html на сервере */
 let _appV=null;
-async function checkVer(){try{await tgReady;const j=await (await fetch('/api/version',{cache:'no-store',headers:{'X-Init-Data':tg?tg.initData:''}})).json();if(j.v==null)return;if(_appV===null){_appV=j.v;return}if(j.v!==_appV)showUpd()}catch(e){}}
+async function checkVer(){try{await tgReady;const j=await (await fetch('/api/version',{cache:'no-store',headers:{'X-Init-Data':tg?tg.initData:''}})).json();if(j.v==null)return;
+  if(_appV===null){_appV=j.v;const old=localStorage.getItem('appV');
+    if(old&&old!==j.v)toast('Установлена новая версия');
+    localStorage.setItem('appV',j.v);return}
+  if(j.v!==_appV){_appV=j.v;localStorage.setItem('appV',j.v);showUpd()}}catch(e){}}
 function showUpd(){if(document.getElementById('updBar'))return;document.body.append(h('div',{class:'upd on',id:'updBar'},h('div',{},h('b',{},'Вышло обновление'),h('small',{},'Перезапусти приложение, чтобы получить новую версию')),h('button',{class:'btn sm',onclick:()=>location.reload()},'Обновить')))}
 checkVer();setInterval(checkVer,60000);
 S.loaded=false;shell();drawList();load();

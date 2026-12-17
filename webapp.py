@@ -410,9 +410,10 @@ async def start(B, bot, port):
         return web.json_response({"ok": True, "service": "doska"})
 
     async def app_version(request):
-        # Версия = mtime index.html: меняется при каждом деплое — клиент ловит обновления
+        # Версия = хэш index.html: меняется при каждом деплое — клиент ловит обновления
         try:
-            v = str(int(os.path.getmtime(os.path.join(HERE, "index.html"))))
+            with open(os.path.join(HERE, "index.html"), "rb") as f:
+                v = hashlib.sha1(f.read()).hexdigest()[:12]
         except OSError:
             v = "0"
         resp = web.json_response({"v": v})
