@@ -1609,8 +1609,8 @@ async def start(B, bot, port):
             err = "Подкатегория указана неверно"
         elif not 3 <= len(title) <= 80:
             err = "Заголовок: от 3 до 80 символов"
-        elif not re.fullmatch(r"\d{1,20}", price):
-            err = "Цена: только цифры, например 5200000"
+        elif not re.fullmatch(r"\d{1,20}", price) or int(price) < 1:
+            err = "Цена: только цифры больше нуля, например 5200000"
         elif not 10 <= len(desc) <= 400:
             err = "Описание: от 10 до 400 символов"
         elif phone and not B.CONTACT_RE.match(phone):
@@ -1775,8 +1775,8 @@ async def start(B, bot, port):
             problem = "Подкатегория указана неверно"
         elif not 3 <= len(title) <= 80:
             problem = "Заголовок: от 3 до 80 символов"
-        elif not re.fullmatch(r"\d{1,20}", price):
-            problem = "Цена: только цифры, например 5200000"
+        elif not re.fullmatch(r"\d{1,20}", price) or int(price) < 1:
+            problem = "Цена: только цифры больше нуля, например 5200000"
         elif not 10 <= len(desc) <= 400:
             problem = "Описание: от 10 до 400 символов"
         elif phone and not B.CONTACT_RE.match(phone):

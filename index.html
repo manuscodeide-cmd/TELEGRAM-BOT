@@ -1248,7 +1248,7 @@ function openAd(a,fromMine){
     return h('div',{style:'margin-top:14px'},b,h('div',{class:'hint',style:'text-align:center'},'Игроки — раз в 6 ч, ютуберы и стримеры — раз в 3 ч · в ТОПе 3 места'))})():null;
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},catLabel(a.category))),
     a.photos.length?car:h('div',{class:'car',style:'aspect-ratio:3/1;display:grid;place-items:center;color:var(--muted)'},'Без фото'),a.photos.length>1?dots:'',
-    h('div',{class:'pad ad'},h('div',{class:'d-price'},a.price),h('div',{class:'d-ttl'},a.title),
+    h('div',{class:'pad ad'},h('div',{class:'d-price'},a.kind==='buy'?'Бюджет: '+a.price:a.price),h('div',{class:'d-ttl'},a.title),
       h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
       fromMine?null:h('div',{style:'margin-top:14px'},box),
       h('div',{class:'card'},h('h3',{},'Описание'),h('p',{class:'desc'},a.description)),
@@ -1403,7 +1403,7 @@ function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни ввод�
   return{box:h('div',{class:'veh'},input,list),input};
 }
 const subLabel=c=>c;
-const SUB_CLASS={'Эконом':'Низкий класс','Средний':'Средний класс','Премиум':'Премиум класс'};
+const SUB_CLASS={'Эконом':'Низкий класс','Средний':'Средний класс','Премиум':'Премиум класс','Грузовой':'Грузовой класс'};
 function carCatalog(onPick,pool){
   const s=sheetShell('Каталог авто');s.body.classList.add('f');
   const P=typeof pool==='function'?pool():pool;
@@ -1450,7 +1450,7 @@ function openForm(){
     const buying=k==='buy';
     qtyLab.replaceChildren(buying?'Сколько кейсов ищешь':'Количество кейсов',h('em',{},'шт.'));
     unitLab.replaceChildren(buying?'Цена за штуку, которую готов отдать':'Цена за одну штуку, ₽');
-    kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)));syncGarden();syncKiosk()};
+    kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)));syncGarden();syncKiosk();maybeAuto()};
   const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
     ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
     kindRows.push(r);return label?h('div',{class:'sec',style:'margin-top:14px'},h('label',{},label),r):r};
@@ -1472,10 +1472,28 @@ function openForm(){
   const price=h('input',{type:'text',inputmode:'numeric',maxlength:20,placeholder:'Например: 5.200.000'});
   const phint=h('div',{class:'hint'},'Только цифры — можно 350.000.000 или 5кк.');
   const priceLab=h('label',{},KIND_TEXT.sell.price);
-  price.oninput=()=>{price.value=price.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');const n=parsePrice(price.value);phint.textContent=n?'Получится '+fmt(n)+' ₽':'Можно писать 350.000.000 или 5кк.'};
+  price.oninput=()=>{price.value=price.value.replace(/[^\d.\sa-zA-Zа-яА-Я]/g,'').replace(/\.{2,}/g,'.').replace(/^\./,'').replace(/\s{2,}/g,' ');const n=parsePrice(price.value);phint.textContent=n?'Получится '+fmt(n)+' ₽':'Можно писать 350.000.000 или 5кк.';maybeAuto()};
   livePriceFormat(price);
   const desc=h('textarea',{maxlength:400,placeholder:'Что продаёшь, где находится, основные детали (от 10 символов)'});
   const cnt=h('div',{class:'hint'},'0 из 400');desc.oninput=()=>cnt.textContent=desc.value.length+' из 400';
+  /* Авто-описание: «за меня» генерирует текст из типа/модели/цены.
+     Ручной текст не затираем: перезаписываем только если поле пустое
+     или в нём всё ещё наш сгенерированный текст (lastAuto). */
+  let descAuto=true,lastAuto='';
+  function autoDescText(){
+    const veh=vehPick?vehPick.input.value.trim():'';
+    const what=veh||(st.cat?catLabel(st.cat):'');
+    if(!what)return '';
+    const vb=st.kind==='buy'?'Куплю':st.kind==='rent'?'Сдаю':'Продам';
+    const pn2=parsePrice(price.value),money=pn2?fmt(pn2)+' ₽':'…';
+    if(st.kind==='buy')return vb+' '+what+'. Бюджет: '+money+'. Рассмотрю предложения — пишите в личные сообщения.';
+    if(st.kind==='rent')return vb+' '+what+'. Цена: '+money+'. Условия и детали — в личных сообщениях.';
+    return vb+' '+what+'. Цена: '+money+'. По всем вопросам обращайтесь в личные сообщения.';
+  }
+  function maybeAuto(){if(!descAuto)return;const t=autoDescText();if(!desc.value.trim()||desc.value.trim()===lastAuto.trim()){desc.value=t;lastAuto=t;cnt.textContent=desc.value.length+' из 400'}}
+  const descMode=h('div',{class:'chips',style:'padding:0;gap:8px;margin-bottom:8px'},
+    h('button',{type:'button',class:'chip on',onclick:e=>{descAuto=true;lastAuto=desc.value;[...descMode.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));maybeAuto()}},'Описание за меня'),
+    h('button',{type:'button',class:'chip',onclick:e=>{descAuto=false;[...descMode.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},'Напишу сам'));
   const nick=h('input',{type:'text',maxlength:33,placeholder:'Name_Surname',autocapitalize:'words'});
   nick.oninput=()=>{nick.value=nick.value.replace(/[^A-Za-z_ ]/g,'').replace(/\s+/g,'_')};
   const uname=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.user&&tg.initDataUnsafe.user.username;
@@ -1492,11 +1510,9 @@ function openForm(){
   const vehPick=vehiclePicker('',applyCar,()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(n=>carMake(n)===st.make);return l});
   const makeRow=h('div',{class:'chips',style:'gap:6px;flex-wrap:wrap'});
   const makeBtns=[];
-  const makeVal=m=>{st.make=m;makeBtns.forEach(b=>b.classList.toggle('on',b._m===m));vehPick.input.dispatchEvent(new Event('input'));
-    if(m){const rep=VEHICLE_LIST.find(n=>carMake(n)===m);const ph=rep&&CAR_IMG_DB[carNorm(rep)];if(ph){carPhoto.src=ph;carPhoto.style.display='block'}}};
+  const makeVal=m=>{st.make=m;makeBtns.forEach(b=>b.classList.toggle('on',b._m===m));vehPick.input.dispatchEvent(new Event('input'))};
   [['','Все марки'],...MAKES.map(m=>[m,m])].forEach(([mv,ml])=>{const b=h('button',{type:'button',class:'chip',onclick:()=>makeVal(mv)},ml);b._m=mv;makeBtns.push(b);makeRow.append(b)});
   makeVal('');
-  const carPhoto=h('img',{style:'display:none;width:100%;max-height:190px;object-fit:cover;border-radius:var(--radius);margin-top:8px',alt:'Фото авто'});
   const specIn=(ph,val='')=>h('input',{type:'text',maxlength:60,placeholder:ph,value:val});
   const hpIn=specIn('Лошадиные силы, л.с.');
   const spdIn=specIn('Макс. скорость');
@@ -1510,7 +1526,7 @@ function openForm(){
   const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — появится список моделей.');
   const carFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Марка'),makeRow,
-    h('div',{style:'display:flex;align-items:center;justify-content:space-between'},h('label',{style:'margin:0'},'Модель ТС'),h('button',{type:'button',class:'btn sm sec',onclick:()=>carCatalog(n=>{vehPick.input.value=n;vehPick.input.dispatchEvent(new Event('input'));makeVal(carMake(n)||'');applyCar(n)},()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(x=>carMake(x)===st.make);return l})},'Каталог')),vehPick.box,carPhoto,
+    h('div',{style:'display:flex;align-items:center;justify-content:space-between'},h('label',{style:'margin:0'},'Модель ТС'),h('button',{type:'button',class:'btn sm sec',onclick:()=>carCatalog(n=>{vehPick.input.value=n;vehPick.input.dispatchEvent(new Event('input'));makeVal(carMake(n)||'');applyCar(n)},()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(x=>carMake(x)===st.make);return l})},'Каталог')),vehPick.box,
     specGrid,
     h('label',{},'Тюнинг'),tuning,
     stageBox,
@@ -1529,14 +1545,14 @@ function openForm(){
     const moto=info?!!info.m:/(yamaha|harley|honda cb|bike|скутер|мото|scooter|wolverine|dt-1|bmx|snowboard|mtb|chopper|revo|pcx|cbr|xsr|байк|мотоцикл|vespa|piaggio|kymco|suzuki|kawasaki|ducati|ktm|husqvarna|triumph|indian|victory|bajaj|tvs|hero|cfmoto|qjmotor)/i.test(car);
     stageBox.style.display=moto?'none':'block';
     if(moto)st.stage='';
-    if(!info)return;
+    hpIn.value='';spdIn.value='';drvIn.value='';engIn.value='';fuelIn.value=''; // сброс характеристик прошлой модели
+    if(!info){maybeAuto();return}
     if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;st.item='';subFree.value='';[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
     if(info.p){price.value=fmt(info.p);price.oninput()}
     drvIn.value=info.d||'';spdIn.value=info.s||'';
     engIn.value=info.t?((/%/.test(info.t)||/электро/i.test(info.f||''))?'Батарея '+info.t.replace('%',' кВт·ч'):'Объём '+info.t):'';
     fuelIn.value=({'92':'АИ-92','95':'АИ-95','98':'АИ-98','DT':'Дизель','Электрокар':'Электро','электро':'Электро'}[info.f]||info.f||'');
-    const ph=CAR_IMG_DB[carNorm(car)];if(ph){carPhoto.src=ph;carPhoto.style.display='block'}else carPhoto.style.display='none';
-    syncStock();
+    syncStock();maybeAuto();
   }
   const specLines=()=>{const L=[];const v=x=>x.value.trim();
     if(v(hpIn))L.push('Лошадиные силы: '+v(hpIn)+' л.с.');
@@ -1611,8 +1627,7 @@ function openForm(){
   const imgToJpeg=b=>new Promise((res,rej)=>{const im=new Image(),u=objURL(b);im.onload=()=>{URL.revokeObjectURL(u);const k=Math.min(1,1600/Math.max(im.width,im.height,1));const c=document.createElement('canvas');c.width=Math.max(1,Math.round(im.width*k));c.height=Math.max(1,Math.round(im.height*k));c.getContext('2d').drawImage(im,0,0,c.width,c.height);c.toBlob(x=>x?res(x):rej(),'image/jpeg',.9)};im.onerror=()=>{URL.revokeObjectURL(u);rej()};im.src=u});
   const stockBtn=h('button',{type:'button',class:'btn sm sec',style:'margin-top:8px;display:none'});
   const syncStock=()=>{let url='';
-    if(st.cat==='Транспорт'&&st.subcat)url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
-    else if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
+    if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
     else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'';
     else if(st.subcat)url=SUB_IMG_DB[st.cat+'|'+st.subcat]||'';
     stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото'))};
@@ -1623,7 +1638,7 @@ function openForm(){
       st.files.unshift(blob);drawPh();haptic();toast('Фото модели добавлено — можно заменить своим')}
     catch(e){toast('Не удалось загрузить фото — добавь своё')}
     stockBtn.disabled=false;syncStock()};
-  vehPick.input.addEventListener('input',syncStock);
+  vehPick.input.addEventListener('input',()=>{syncStock();maybeAuto()});
   if(bizPick)bizPick.input.addEventListener('input',syncStock);
   title.addEventListener('input',syncStock);subFree.addEventListener('input',syncStock);desc.addEventListener('input',syncStock);
   const durRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},DURS.map(([s,l])=>h('button',{type:'button',class:'chip'+(st.ttl===s?' on':''),onclick:e=>{st.ttl=s;[...durRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},l)));
@@ -1635,16 +1650,17 @@ function openForm(){
     if(/https?:\/\/|www\.|t\.me\//i.test(cat))return toast('Ссылки в категории запрещены');
     if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');
     const pn=parsePrice(price.value);
-    if(!price.value.trim())return toast('Укажи цену');
+    if(!price.value.trim())return toast('Укажи '+priceLab.textContent.toLowerCase());
     if(pn==null)return toast('Цена не распознана: напиши 350.000.000 или 5кк');
     if(pn>1000000000)return toast('Максимум 1.000.000.000');
+    if(pn<1)return toast('Цена должна быть больше нуля');
     const specTxt=(st.cat==='Транспорт'&&st.subcat)?specLines():'';
     if((desc.value.trim()+' '+specTxt).trim().length<10)return toast('Описание: минимум 10 символов');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
     const isCarF=cat==='Транспорт';
     if(isCarF&&wear.value.trim()&&parseInt(wear.value,10)>100)return toast('Износ: число от 0 до 100');
-    const jfields=[title.value,desc.value,st.subcat||''].concat(isCarF?[vehPick.input.value,tuning.value,stage.value,wear.value]:[]);
+    const jfields=[title.value,desc.value,st.subcat||''].concat(isCarF?[vehPick.input.value,tuning.value,st.stage,wear.value]:[]);
     if(jfields.some(x=>!junkOk(x)))return toast('Убери эмодзи, иероглифы и мусорные символы из текста');
     if(AD_URL_RE.test(title.value+' '+desc.value+' '+(isCarF?vehPick.input.value:'')))return toast('Ссылки в объявлении запрещены');
     if(cat==='Недвижимость'&&!st.subcat&&(kioskNum.value.trim()||/киоск/i.test(title.value+' '+desc.value))){st.subcat='Киоски';syncKiosk()} // подстраховка: киоск упомянут — подкатегория Киоски
@@ -1693,7 +1709,7 @@ function openForm(){
       h('label',{},'Категория'),catEl,subEl,subFreeBox,
       h('label',{},'Заголовок'),title,
       priceLab,price,phint,caseFields,gardenBox,kioskBox,
-      h('label',{},'Описание'),desc,cnt),h('div',{class:'sec'},
+      h('label',{},'Описание'),descMode,desc,cnt),h('div',{class:'sec'},
       h('label',{},'Срок публикации ',h('em',{},'объявление уйдёт из ленты по истечении')),durRow,
       h('label',{},'Контакт для связи ',h('em',{},'username или номер в игре')),contact,
       h('label',{},'Ник в игре ',h('em',{},'обязательно · Name_Username')),nick,
