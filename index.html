@@ -22,6 +22,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --vip:#b45309;--danger:#dc2626;
   --radius:18px;--radius-sm:12px;
   --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-disp:var(--font);
   --sh-card:0 1px 2px rgba(24,24,27,.04),0 8px 24px rgba(24,24,27,.05);
   --sh-pop:0 4px 12px rgba(24,24,27,.10),0 24px 48px rgba(24,24,27,.14);
   --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 6px 14px rgba(24,24,27,.16);
@@ -509,37 +510,81 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes spSpin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
-/* ---------- тема «Radmir» — старый SA-MP HUD (~2020) ----------
-   Палитра снята со скриншотов old HUD: глубокий сине-чёрный фон,
-   плоские панели #1f2631 с тонкой светлой рамкой, зелёные деньги
-   #54884a, оранжевая «шкала голода» как акцент. Без градиентов
-   и тяжёлых теней — минимализм как в HUD. */
-:root[data-theme=dark]{
-  --bg:#0d1017;--surface:#1f2631;--surface2:#151b25;--line:rgba(255,255,255,.11);--line2:rgba(255,255,255,.06);
-  --text:#eef1f7;--muted:#8b95a7;--soft:#262e39;
-  --accent:#faa403;--accent-ink:#241503;--accent-soft:rgba(250,164,3,.15);
-  --vip:#ffc53d;--danger:#ff5040;
-  --sh-card:0 1px 2px rgba(0,0,0,.35);
+/* ---------- темы ----------
+   WHITE — базовая :root, не трогаем.
+   MINIMAL — монохром: белый фон, чернильный акцент, «пилюльные» кнопки.
+   PREMIUM — тёмный люкс: тёплый чёрный, золото, засечки в заголовках.
+   DARK — современная тёмная: холодный графит, индиго-акцент. */
+
+/* MINIMAL */
+:root[data-theme=minimal]{
+  --bg:#fafafa;--surface:#ffffff;--surface2:#f2f2f4;--line:#e9e9ed;--line2:#f0f0f3;
+  --text:#141416;--muted:#8b8b93;--soft:#f2f2f4;
+  --accent:#16161a;--accent-ink:#ffffff;--accent-soft:rgba(20,20,25,.09);
+  --vip:#b45309;--danger:#dc2626;
+  --sh-card:0 1px 2px rgba(20,20,25,.04);
+  --sh-pop:0 8px 24px rgba(20,20,25,.12),0 2px 6px rgba(20,20,25,.08);
+  --sh-btn:0 1px 0 rgba(255,255,255,.4) inset,0 4px 10px rgba(20,20,25,.14);
+}
+:root[data-theme=minimal] .btn{border-radius:999px}
+:root[data-theme=minimal] .tile{box-shadow:var(--sh-card)}
+:root[data-theme=minimal] .nav .plus{background:#16161a;box-shadow:0 4px 10px rgba(20,20,25,.25)}
+:root[data-theme=minimal] .lg-a{stop-color:#16161a}.lg-b{stop-color:#16161a}
+:root[data-theme=minimal] .lg-dot{fill:#16161a}.lg-ln{stroke:#16161a}
+
+/* PREMIUM — тёмный люкс */
+:root[data-theme=premium]{
+  --bg:#0b0d13;--surface:#151926;--surface2:#0f1219;--line:rgba(212,175,55,.18);--line2:rgba(212,175,55,.09);
+  --text:#f2ecdc;--muted:#9c937c;--soft:#1c2231;
+  --accent:#d4af37;--accent-ink:#1c1604;--accent-soft:rgba(212,175,55,.15);
+  --vip:#ffd75e;--danger:#e5484d;
+  --font-disp:Georgia,'Times New Roman',serif;
+  --radius:20px;--radius-sm:14px;
+  --sh-card:0 1px 2px rgba(0,0,0,.4),0 12px 32px rgba(0,0,0,.35);
   --sh-pop:0 10px 30px rgba(0,0,0,.55),0 2px 8px rgba(0,0,0,.4);
-  --sh-btn:0 1px 0 rgba(255,255,255,.06) inset,0 4px 10px rgba(0,0,0,.35);
+  --sh-btn:0 1px 0 rgba(255,255,255,.05) inset,0 6px 14px rgba(0,0,0,.4);
   --lg1:#4f8bff;--lg2:#1b3fb8;--lgdot:#ffc53d;--lgink:#1b3fb8;--lg-tag:#ffffff;
 }
+:root[data-theme=premium] .head,:root[data-theme=premium] .catsbar,:root[data-theme=premium] .top{background:var(--bg)}
+:root[data-theme=premium] .tile{border-color:var(--line)}
+:root[data-theme=premium] .btn{background:linear-gradient(160deg,#e8c96a,#b8901f);color:#241a04}
+:root[data-theme=premium] .btn.sec{background:var(--surface);color:var(--text)}
+:root[data-theme=premium] .nav{border-top:1px solid var(--line)}
+:root[data-theme=premium] .nav .plus{background:linear-gradient(160deg,#e8c96a,#b8901f);color:#241a04;box-shadow:0 5px 14px rgba(184,144,31,.35)}
+:root[data-theme=premium] .pic .n,:root[data-theme=premium] .tag,:root[data-theme=premium] .like{background:rgba(11,13,19,.72);border-color:rgba(212,175,55,.25);color:#f2ecdc;box-shadow:none}
+:root[data-theme=premium] .tag.vip{color:#241a04}
+:root[data-theme=premium] .lg-a{stop-color:#8a6d1f}.lg-b{stop-color:#d4af37}
+:root[data-theme=premium] .lg-dot{fill:#fff3cf}.lg-ln{stroke:#6b5310}.lg-tag{fill:#f2ecdc}
+:root[data-theme=premium] .price,:root[data-theme=premium] .d-price{color:#8fbf6f}
+:root[data-theme=premium] .head.stuck{box-shadow:0 6px 18px rgba(0,0,0,.5)}
+:root[data-theme=premium] .avatar{border-color:var(--surface)}
+
+/* DARK — современная тёмная */
+:root[data-theme=dark]{
+  --bg:#0e1014;--surface:#171a21;--surface2:#12151b;--line:rgba(255,255,255,.09);--line2:rgba(255,255,255,.05);
+  --text:#e8ecf3;--muted:#7d8598;--soft:#1e232c;
+  --accent:#7c8cff;--accent-ink:#ffffff;--accent-soft:rgba(124,140,255,.15);
+  --vip:#ffc53d;--danger:#ff5d5d;
+  --sh-card:0 1px 2px rgba(0,0,0,.4),0 10px 28px rgba(0,0,0,.35);
+  --sh-pop:0 10px 30px rgba(0,0,0,.6),0 2px 8px rgba(0,0,0,.45);
+  --sh-btn:0 1px 0 rgba(255,255,255,.06) inset,0 6px 14px rgba(0,0,0,.4);
+  --lg1:#8ea2ff;--lg2:#3d55c9;--lgdot:#ffc53d;--lgink:#2a3566;--lg-tag:#ffffff;
+}
 :root[data-theme=dark] .head,:root[data-theme=dark] .catsbar,:root[data-theme=dark] .top{background:var(--bg)}
-:root[data-theme=dark] .pic .n,:root[data-theme=dark] .tag,:root[data-theme=dark] .like{background:rgba(13,16,23,.72);border-color:rgba(255,255,255,.16);color:#eef1f7;box-shadow:none}
-:root[data-theme=dark] .tag.vip{color:#241503}
-:root[data-theme=dark] .ph .x,:root[data-theme=dark] .ph .cover{background:rgba(0,0,0,.55)}
-:root[data-theme=dark] .nav .plus{color:#fff;background:linear-gradient(160deg,#ffc233,#e08a00);box-shadow:0 4px 10px rgba(224,138,0,.4),inset 0 1px 0 rgba(255,255,255,.3)}
-:root[data-theme=dark] .lb-crown{background:linear-gradient(160deg,#ffd76a,#e8a400);box-shadow:0 3px 8px rgba(232,164,0,.45)}
-:root[data-theme=dark] .bell-n{color:#241503}
-:root[data-theme=dark] .v-check{color:var(--accent)}
+:root[data-theme=dark] .tile{border-color:var(--line)}
+:root[data-theme=dark] .btn{background:linear-gradient(160deg,#8b9bff,#5a6ef0)}
+:root[data-theme=dark] .btn.sec{background:var(--surface);color:var(--text)}
+:root[data-theme=dark] .nav .plus{background:linear-gradient(160deg,#8b9bff,#5a6ef0);box-shadow:0 5px 14px rgba(90,110,240,.4)}
+:root[data-theme=dark] .pic .n,:root[data-theme=dark] .tag,:root[data-theme=dark] .like{background:rgba(14,16,20,.72);border-color:rgba(255,255,255,.14);color:#e8ecf3;box-shadow:none}
+:root[data-theme=dark] .tag.vip{color:#241a04}
+:root[data-theme=dark] .lg-ln{stroke:#2a3566}
 :root[data-theme=dark] .price,:root[data-theme=dark] .d-price{color:#74b86a}
-:root[data-theme=dark] .head.stuck{box-shadow:0 4px 14px rgba(0,0,0,.45)}
-:root[data-theme=dark] .nav{box-shadow:0 -6px 20px rgba(0,0,0,.5)}
-:root[data-theme=dark] .ib{box-shadow:0 1px 3px rgba(0,0,0,.4)}
-:root[data-theme=dark] .btn.sec{box-shadow:0 2px 0 rgba(0,0,0,.35)}
-:root[data-theme=dark] .pf-stat,:root[data-theme=dark] .pf-xp,:root[data-theme=dark] .stat,:root[data-theme=dark] .ach,:root[data-theme=dark] .empty{box-shadow:0 1px 2px rgba(0,0,0,.3)}
+:root[data-theme=dark] .head.stuck{box-shadow:0 6px 18px rgba(0,0,0,.5)}
+:root[data-theme=dark] .nav{box-shadow:0 -8px 24px rgba(0,0,0,.5)}
 :root[data-theme=dark] .avatar{border-color:var(--surface)}
-@media(hover:hover){:root[data-theme=dark] .tile:hover{box-shadow:0 2px 5px rgba(0,0,0,.35),0 14px 30px rgba(0,0,0,.5)}}
+@media(hover:hover){:root[data-theme=dark] .tile:hover{box-shadow:0 2px 6px rgba(0,0,0,.4),0 16px 36px rgba(0,0,0,.5)}}
+@media(hover:hover){:root[data-theme=premium] .tile:hover{box-shadow:0 2px 6px rgba(0,0,0,.4),0 16px 36px rgba(0,0,0,.5)}}
+
 /* выбор темы */
 .theme-opt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin-bottom:8px;text-align:left;transition:border-color .15s,box-shadow .15s}
 .theme-opt>div{flex:1;min-width:0}
@@ -547,6 +592,13 @@ input.invalid{border-color:var(--danger)!important}
 .theme-opt small{display:block;color:var(--muted);font-size:12px}
 .theme-opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
 .theme-opt>svg{color:var(--accent);width:18px;height:18px}
+.tp{flex:none;width:46px;height:32px;border-radius:9px;border:1px solid var(--line);position:relative;overflow:hidden}
+.tp::before{content:'';position:absolute;left:5px;top:5px;right:5px;height:5px;border-radius:3px;background:var(--tp-a,var(--muted));opacity:.55}
+.tp::after{content:'';position:absolute;left:5px;right:16px;bottom:5px;height:4px;border-radius:2px;background:var(--tp-b,var(--accent))}
+.tp-w{--tp-a:#c9c9cf;--tp-b:#2563eb;background:#fff}
+.tp-min{--tp-a:#c9c9cf;--tp-b:#16161a;background:#fafafa}
+.tp-prem{--tp-a:#8a7c55;--tp-b:#d4af37;background:#0b0d13}
+.tp-dark{--tp-a:#6b7386;--tp-b:#7c8cff;background:#0e1014}
 
 </style>
 </head>
@@ -566,7 +618,7 @@ let _logoN=0;
 function logoEl(cls){
   const uid='lgg'+(++_logoN);
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8bff"/><stop offset="1" stop-color="#1b3fb8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#ffffff"/><circle cx="36" cy="64" r="6" fill="#ffc53d"/><g fill="none" stroke="#1b3fb8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="lg-a" stop-color="#4f8bff"/><stop offset="1" class="lg-b" stop-color="#1b3fb8"/></linearGradient></defs><rect class="lg-card" width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path class="lg-tag" d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#ffffff"/><circle class="lg-dot" cx="36" cy="64" r="6" fill="#ffc53d"/><g class="lg-ln" fill="none" stroke="#1b3fb8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></span>';
   return t.content.firstChild;
 }
 let tg=null;
@@ -578,11 +630,22 @@ let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 setTimeout(hideSplash,6000);
-/* светлая/тёмная/авто тема — выбор в шестерёнке шапки */
+/* ---------- темы оформления ----------
+   '' = WHITE (базовый дизайн), minimal / premium / dark — отдельные темы.
+   Выбор хранится локально и на сервере (users.theme). */
 const THEME_KEY='doska_theme';
-const isDarkUI=()=>{const t=localStorage.getItem(THEME_KEY);return t==='dark'||(t==='auto'&&!!(tg&&tg.colorScheme==='dark'))};
-function applyTheme(){const d=isDarkUI();document.documentElement.dataset.theme=d?'dark':'light';
-  try{tg&&tg.setHeaderColor(d?'#0d1017':'#f4f4f5');tg&&tg.setBackgroundColor(d?'#0d1017':'#f4f4f5')}catch(e){}}
+const THEMES={
+ '':{name:'Белая',desc:'Основной дизайн проекта',dark:false,chrome:'#f4f4f5'},
+ minimal:{name:'Минимал',desc:'Монохром: белый фон, чёрный акцент, кнопки-пилюли',dark:false,chrome:'#fafafa'},
+ premium:{name:'Премиум',desc:'Тёмный люкс: золото, засечки в заголовках',dark:true,chrome:'#0b0d13'},
+ dark:{name:'Тёмная',desc:'Современная тёмная тема с индиго-акцентом',dark:true,chrome:'#0e1014'},
+};
+const curTheme=()=>{const t=localStorage.getItem(THEME_KEY)||'';return THEMES[t]?t:''};
+const isDarkUI=()=>THEMES[curTheme()].dark;
+function applyTheme(){const t=curTheme();document.documentElement.dataset.theme=t||'light';
+  try{const c=(THEMES[t]||THEMES['']).chrome;tg&&tg.setHeaderColor(c);tg&&tg.setBackgroundColor(c)}catch(e){}}
+function setTheme(t){if(!THEMES[t])t='';localStorage.setItem(THEME_KEY,t);applyTheme();
+  try{post('/api/theme',{theme:t})}catch(e){}}
 applyTheme();tgReady.then(()=>{try{applyTheme()}catch(e){}});
 
 /* ---------- мелочи ---------- */
@@ -967,12 +1030,13 @@ function priceSheet(){
 }
 function themeSheet(){
   const s=sheetShell('Оформление');
-  const cur=localStorage.getItem(THEME_KEY)||'';
-  const opt=(v,label,sub)=>{const on=cur===v;
-    return h('button',{class:'theme-opt'+(on?' on':''),onclick:()=>{v?localStorage.setItem(THEME_KEY,v):localStorage.removeItem(THEME_KEY);applyTheme();haptic();s.close()}},
-      h('div',{},h('b',{},label),h('small',{},sub)),on?svg('check'):null)};
+  const cur=curTheme();
+  const tpCls={'':'tp-w',minimal:'tp-min',premium:'tp-prem',dark:'tp-dark'};
+  const opt=(v)=>{const on=cur===v,t=THEMES[v];
+    return h('button',{class:'theme-opt'+(on?' on':''),onclick:()=>{if(on)return;setTheme(v);haptic();s.close()}},
+      h('span',{class:'tp '+tpCls[v]}),h('div',{},h('b',{},t.name),h('small',{},t.desc)),on?svg('check'):null)};
   s.body.append(h('div',{class:'sec'},
-    opt('','Светлая','По умолчанию'),opt('dark','Radmir','Старый HUD — как в игре')));
+    opt(''),opt('minimal'),opt('premium'),opt('dark')));
 }
 function bugSheet(){
   const s=sheetShell('Нашли баг?');s.body.classList.add('f');
@@ -2126,6 +2190,8 @@ async function load(){
   await tgReady;
   try{
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
+    const st=S.me.theme||''; // тема хранится на сервере — применяем, если отличается
+    if(st!==curTheme()){localStorage.setItem(THEME_KEY,st);applyTheme()}
     const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
   }catch(e){
     S.loading=false;

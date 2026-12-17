@@ -163,7 +163,7 @@ async def start(B, bot, port):
         except Exception:
             pass
     for col in ("game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
-                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''"):
+                "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "theme TEXT DEFAULT ''"):
         try:
             B.q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -424,11 +424,13 @@ async def start(B, bot, port):
         role = B.role_name(uid)
         profile = B.public_profile(uid) or {}
         profile["username"] = user.get("username") or ""
+        theme_row = B.q("SELECT theme FROM users WHERE user_id=?", (uid,), "one") or {}
         pending = B.q("SELECT COUNT(*) AS n FROM ads WHERE status='pending'", fetch="one")["n"] if role in ("admin", "owner") else 0
         return web.json_response({"id": uid, "role": role, "mine": mine, "favs": favs_of(uid),
                                   "fav_sellers": fav_sellers_of(uid), "profile": profile,
                                   "pending": pending, "promo_left": B.promote_wait(uid),
-                                  "server": getattr(B, "SERVER_NAME", "")})
+                                  "server": getattr(B, "SERVER_NAME", ""),
+                                  "theme": theme_row.get("theme") or ""})
 
     async def profile_update(request):
         user = request["user"]
@@ -496,6 +498,26 @@ async def start(B, bot, port):
         prof = B.public_profile(uid) or {}
         prof["username"] = user.get("username") or ""
         return web.json_response({"ok": True, "profile": prof})
+
+    THEMES = ("", "minimal", "premium", "dark")
+
+    async def theme_update(request):
+        """Сохранение выбранной темы оформления (per-user, в БД)."""
+        user = request["user"]
+        uid = user["id"]
+        try:
+            d = await request.json()
+        except Exception:
+            return err("Ошибка")
+        t = str(d.get("theme") or "")
+        if t not in THEMES:
+            return err("Неизвестная тема")
+        now = int(time.time())
+        B.q("""INSERT INTO users(user_id, theme, first_seen, last_seen)
+              VALUES(?,?,?,?)
+              ON CONFLICT(user_id) DO UPDATE SET theme=excluded.theme""",
+            (uid, t, now, now))
+        return web.json_response({"ok": True, "theme": t})
 
     async def user_profile(request):
         try:
@@ -2147,7 +2169,7 @@ async def start(B, bot, port):
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list),
-        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
+        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),
