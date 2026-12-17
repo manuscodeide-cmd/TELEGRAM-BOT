@@ -1051,6 +1051,37 @@ async def _deliver(bot, item):
         logging.error("Уведомление потеряно после 5 попыток: %s", text[:120])
 
 
+async def _check_notify_targets(bot):
+    """При старте проверяет, куда бот реально может писать.
+    Результат — в stderr (логи Railway): сразу видно, настроен ли
+    админ-чат и есть ли у бота там права."""
+    targets = _notify_targets()
+    if not targets:
+        logging.error("УВЕДОМЛЕНИЯ: нет чатов-приёмников — журнал и модерация "
+                      "никуда не уйдут. Задай MODERATION_CHAT_ID или LOG_CHANNEL_ID.")
+        return
+    me = await bot.get_me()
+    for t in targets:
+        try:
+            chat = await bot.get_chat(t)
+            try:
+                mem = await bot.get_chat_member(t, me.id)
+                st = mem.status
+            except Exception:
+                st = "не участник?"
+            # В канале писать может только админ; в группе — любой участник.
+            can_post = (chat.type == "channel" and st in ("administrator", "creator")) \
+                or chat.type in ("group", "supergroup")
+            level = "OK" if can_post else "НЕТ ПРАВ"
+            logging.info("УВЕДОМЛЕНИЯ: %s → %s (%s), бот: %s — %s",
+                         t, getattr(chat, "title", "?") or chat.type, chat.type, st, level)
+            if not can_post:
+                logging.error("УВЕДОМЛЕНИЯ: в чат %s бот не может писать — "
+                              "добавь бота в группу/канал и дай права.", t)
+        except Exception as e:
+            logging.error("УВЕДОМЛЕНИЯ: чат %s недоступен боту: %s", t, e)
+
+
 async def _log_worker(bot):
     """Единственный доставщик уведомлений. При наплыве событий держит
     небольшой темп (~12/мин), чтобы не ловить flood-limit Telegram."""
@@ -1658,29 +1689,44 @@ def mod_kb(ad_id):
 
 
 async def send_moderation_card(bot: Bot, ad, author=""):
-    """Карточка для группы модерации: фото + детали + inline-кнопки approve/reject."""
-    if not MODERATION_CHAT_ID:
-        raise RuntimeError("Не задан MODERATION_CHAT_ID")
+    """Карточка для модерации: фото + детали + inline-кнопки approve/reject.
+    Пробует чаты-приёмники по очереди: если в чат модерации писать нельзя
+    (бот не добавлен/нет прав) — карточка уходит в другой настроенный чат,
+    кнопки работают в любом из них."""
     stored = json.loads(ad.get("photos") or "[]")
     photos, _missing = ad_photo_files(ad)
     if stored and not photos:
         raise RuntimeError("Фото объявления не найдены на диске")
     caption = f"<b>#{ad['id']} {esc(ad['title'])}</b>\n{esc(ad['category'])} · {esc(price_label(ad['price']))}"
-    ids = []
-    if photos:
-        if len(photos) == 1:
-            m = await bot.send_photo(MODERATION_CHAT_ID, photos[0], caption=caption)
-            ids.append(m.message_id)
-        else:
-            mg = MediaGroupBuilder(caption=caption)
-            for p in photos:
-                mg.add_photo(media=p)
-            ids.extend(m.message_id for m in await bot.send_media_group(MODERATION_CHAT_ID, mg.build()))
-    details = await bot.send_message(MODERATION_CHAT_ID, moderation_text(ad, author), reply_markup=mod_kb(ad["id"]))
-    ids.append(details.message_id)
-    global _MOD_CHAT_ID
-    _MOD_CHAT_ID = details.chat.id
-    return ids
+    # MODERATION_CHAT_ID первым — там обычно сидят модераторы; дальше остальные чаты.
+    targets = []
+    for t in ([MODERATION_CHAT_ID] if MODERATION_CHAT_ID else []) + _notify_targets():
+        if t and t not in targets:
+            targets.append(t)
+    if not targets:
+        raise RuntimeError("Не задан ни один чат модерации (MODERATION_CHAT_ID/LOG_CHANNEL_ID)")
+    last_err = None
+    for target in targets:
+        ids = []
+        try:
+            if photos:
+                if len(photos) == 1:
+                    m = await bot.send_photo(target, photos[0], caption=caption)
+                    ids.append(m.message_id)
+                else:
+                    mg = MediaGroupBuilder(caption=caption)
+                    for p in photos:
+                        mg.add_photo(media=p)
+                    ids.extend(m.message_id for m in await bot.send_media_group(target, mg.build()))
+            details = await bot.send_message(target, moderation_text(ad, author), reply_markup=mod_kb(ad["id"]))
+            ids.append(details.message_id)
+            global _MOD_CHAT_ID
+            _MOD_CHAT_ID = details.chat.id
+            return ids
+        except Exception as e:
+            last_err = e
+            logging.warning("Карточка модерации не доставлена в %s: %s", target, e)
+    raise RuntimeError(f"Ни один чат модерации недоступен: {last_err}")
 
 
 async def deliver_to_moderation(bot: Bot, ad, author=""):
@@ -2557,6 +2603,7 @@ async def main():
     init_db()
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     asyncio.create_task(_log_worker(bot))
+    asyncio.create_task(_check_notify_targets(bot))
     asyncio.create_task(weekly_digest_loop(bot))
     try:
         await deploy_changelog(bot)
