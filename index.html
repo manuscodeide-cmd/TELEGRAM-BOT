@@ -534,7 +534,7 @@ input.invalid{border-color:var(--danger)!important}
 <div id="splash"><div class="sp-in"><div class="sp-badge"><img class="sp-logo" src="logo.png" alt=""></div><h1 class="sp-name">Купи. Продай.</h1><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Marketplace · Radmir RP · 14</div></div>
 <script src="/car_db.js?v=2"></script>
 <script src="/biz_db.js?v=3"></script>
-<script src="/car_img.js?v=3"></script>
+<script src="/car_img.js?v=4"></script>
 <script>
 /* совместимость со старыми WebView в Telegram: полифиллы базовых API */
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent='';for(var i=0;i<arguments.length;i++){var n=arguments[i];this.append(n&&n.nodeType?n:document.createTextNode(n))}};
@@ -1364,6 +1364,8 @@ function openForm(){
     st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+    const pre=(S.cat===c.v&&subs.includes(S.sub))?S.sub:''; // подставляем подкатегорию из фильтра ленты
+    if(pre){st.subcat=pre;const pc=[...subEl.children].find(b=>b.textContent===pre);if(pc)pc.classList.add('on');syncCar();syncGarden();syncKiosk()}
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':(c.v==='Номера'?'Например: Продам номер А111АА77, Россия':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase())));
     desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
@@ -1473,13 +1475,9 @@ function openForm(){
   function syncGarden(){gardenBox.style.display=(st.cat==='Недвижимость'&&st.subcat==='Огороды'&&st.kind==='rent')?'block':'none'}
   const kioskNum=h('input',{type:'text',inputmode:'numeric',maxlength:4,placeholder:'Например: 15'});
   kioskNum.oninput=()=>{kioskNum.value=kioskNum.value.replace(/\D/g,'').slice(0,4)};
-  const kioskLoc=h('input',{type:'text',maxlength:40,placeholder:'ТЦ «Leka» — можно вписать точку',autocomplete:'off'});
-  const kioskLocChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px;margin-top:6px'},
-    KIOSK_LOCS.map(l=>{const b=h('button',{type:'button',class:'chip'},l);b.onclick=()=>{kioskLoc.value=l;[...kioskLocChips.children].forEach(x=>x.classList.toggle('on',x===b));haptic()};return b}));
   const kioskBox=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Номер киоска ',h('em',{},'например 15')),kioskNum,
-    h('label',{},'Локация'),kioskLocChips,kioskLoc,
-    h('div',{class:'hint',style:'margin-top:6px'},'Киоски находятся в ТЦ «Leka» — укажи номер киоска и точку внутри ТЦ.'));
+    h('div',{class:'hint',style:'margin-top:6px'},'Все киоски находятся в ТЦ «Leka» — укажи только номер киоска.'));
   function syncKiosk(){
     const kis=st.cat==='Недвижимость'&&st.subcat==='Киоски';
     const rentOk=st.cat==='Недвижимость'&&st.subcat==='Огороды'; // «Сдаю» только для огородов
@@ -1524,7 +1522,7 @@ function openForm(){
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
-    if(cat==='Недвижимость'&&!st.subcat&&(kioskNum.value.trim()||kioskLoc.value.trim()))st.subcat='Киоски'; // подстраховка: поля киоска заполнены — значит подкатегория Киоски
+    if(cat==='Недвижимость'&&!st.subcat&&kioskNum.value.trim())st.subcat='Киоски'; // подстраховка: номер киоска заполнен — значит подкатегория Киоски
     const needSubs=CAT_SUBS[cat]||[];
     if(needSubs.length&&!needSubs.includes(st.subcat))return toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
     let caseQty=1,caseUnit=0;
@@ -1543,10 +1541,9 @@ function openForm(){
       descText='Аренда огорода · '+gloc+' · '+ghrs+' ч\n\n'+descText;
     }
     if(cat==='Недвижимость'&&st.subcat==='Киоски'){
-      const kn=parseInt(kioskNum.value,10)||0,kl=kioskLoc.value.trim();
+      const kn=parseInt(kioskNum.value,10)||0;
       if(!kn)return toast('Укажи номер киоска');
-      if(!kl)return toast('Укажи город или локацию киоска');
-      descText='Киоск №'+kn+' · '+kl+'\n\n'+descText;
+      descText='Киоск №'+kn+' · ТЦ «Leka»\n\n'+descText;
     }
     const fd=new FormData();fd.append('kind',st.kind);fd.append('category',cat);fd.append('subcategory',st.subcat||'');
     const isCar=cat==='Транспорт';fd.append('vehicle',isCar?vehPick.input.value.trim():'');fd.append('tuning',isCar?tuning.value.trim():'');fd.append('stage',isCar?st.stage:'');fd.append('wear',isCar?wear.value.trim():'');
