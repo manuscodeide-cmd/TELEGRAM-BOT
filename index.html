@@ -1599,8 +1599,8 @@ const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boo
 const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
 const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
-const MKE_DK=new Set('acura bentley cadillac daewoo harleydavidson hyundai infiniti kia koenigsegg lamborghini lexus mclaren mini peugeot porsche rollsroyce skoda subaru volkswagen volvo yamaha zeekr pagani'.split(' '));
-const MKE_WT=new Set('bugatti dodge gaz noble renault uaz'.split(' '));
+const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani skoda zeekr'.split(' '));
+const MKE_WT=new Set('bugatti dodge gaz noble renault uaz bentley cadillac harleydavidson subaru volkswagen'.split(' '));
 const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const tone=MKE_DK.has(sl)?' mke-dk':MKE_WT.has(sl)?' mke-w':'';const im=h('img',{src:u,alt:'',class:'mke veh-mke'+tone+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};return im};
 /* кириллица в запросе -> латиница: 'бмв' найдёт BMW */
 const CYR2LAT={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'c',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
