@@ -392,7 +392,7 @@ async def start(B, bot, port):
 
     async def mkimg_file(request):
         name = request.match_info["name"]
-        if not re.fullmatch(r"[a-z0-9]+\.svg", name):
+        if not re.fullmatch(r"[a-z0-9]+\.(?:svg|png)", name):
             return web.Response(status=404)
         path = os.path.join(HERE, "mkimg", name)
         if not os.path.isfile(path):
