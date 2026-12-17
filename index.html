@@ -485,7 +485,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .sim{flex:0 0 150px;appearance:none;-webkit-appearance:none;background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:0;text-align:left;color:var(--text);font:inherit;cursor:pointer;overflow:hidden;box-shadow:var(--sh-card)}
 .sim:active{transform:scale(.97)}
 .sim-p{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden}
-.sim-p img{width:100%;height:100%;object-fit:cover;display:block}
+.sim-p img{width:100%;height:100%;object-fit:contain;display:block;background:var(--soft)}
 .sim .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
 .sim-b{padding:9px 11px;display:flex;flex-direction:column;gap:2px;min-width:0}
 .sim-b b{font-size:13px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -502,7 +502,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .rc-in{display:block;background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:0;text-align:left;color:var(--text);font:inherit;overflow:hidden;box-shadow:var(--sh-card)}
 .rc:active .rc-in{transform:scale(.96)}
 .rc-p{aspect-ratio:4/3;background:var(--soft);position:relative;overflow:hidden}
-.rc-p img{width:100%;height:100%;object-fit:cover;display:block}
+.rc-p img{width:100%;height:100%;object-fit:contain;display:block;background:var(--soft)}
 .rc .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
 .rc-l{display:block;font-size:10.5px;color:var(--muted);padding:5px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .rc-x{position:absolute;top:5px;right:5px;z-index:2;width:20px;height:20px;border-radius:50%;background:rgba(24,24,27,.62);color:#fff;display:grid;place-items:center;padding:0}
@@ -555,12 +555,22 @@ input.invalid{border-color:var(--danger)!important}
 .sp-logo-img{width:44px;height:44px;display:block}
 .sp-name{font-size:23px;font-weight:800;letter-spacing:3px;line-height:1;color:var(--text)}
 .sp-name span{display:block;font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:5px;font-weight:500}
-.sp-car{color:var(--accent);display:grid;place-items:center;margin-bottom:16px}
-.sp-car svg{width:56px;height:56px;stroke-width:1.4;display:block;filter:drop-shadow(0 6px 10px rgba(24,24,27,.16));animation:spDrive 1.8s ease-in-out infinite}
-.sp-road{display:flex;gap:22px;justify-content:center;margin-bottom:30px;height:4px;overflow:hidden;width:210px}
-.sp-road i{width:26px;height:4px;border-radius:2px;background:var(--line);flex:none;animation:spRoad .9s linear infinite}
-.sp-road i:nth-child(2){animation-delay:.3s}.sp-road i:nth-child(3){animation-delay:.6s}
-@keyframes spRoad{0%{transform:translateX(120px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(-160px);opacity:0}}
+.sp-stage{position:relative;width:min(280px,80vw);height:112px;margin-bottom:26px;overflow:hidden}
+.sp-lines{position:absolute;inset:0}
+.sp-lines i{position:absolute;height:3px;border-radius:2px;background:var(--accent);opacity:0;animation:spLine 1.2s linear infinite}
+.sp-lines i:nth-child(1){top:34px;left:6%;width:46px}
+.sp-lines i:nth-child(2){top:52px;left:2%;width:30px;animation-delay:.4s}
+.sp-lines i:nth-child(3){top:68px;left:10%;width:56px;animation-delay:.8s}
+@keyframes spLine{0%{transform:translateX(0);opacity:0}12%{opacity:.5}100%{transform:translateX(260px);opacity:0}}
+.sp-car{position:absolute;top:20px;left:-45%;width:190px;animation:spCarGo 3.6s cubic-bezier(.5,.05,.5,.95) infinite}
+.sp-car svg{width:100%;height:auto;display:block;animation:spBounce .5s ease-in-out infinite alternate}
+.sp-car .body{fill:var(--accent)}
+.sp-car .wg{fill:var(--bg)}
+.sp-car .hub{fill:var(--muted)}
+@keyframes spCarGo{from{left:-46%}to{left:108%}}
+@keyframes spBounce{from{transform:translateY(0)}to{transform:translateY(-4px)}}
+.sp-road{position:absolute;left:0;right:0;bottom:8px;height:3px;border-radius:2px;background:repeating-linear-gradient(90deg,var(--line) 0 16px,transparent 16px 30px);animation:spRoadMove .7s linear infinite}
+@keyframes spRoadMove{to{background-position-x:-30px}}
 @keyframes spDrive{0%,100%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
 .sp-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:9px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
 .sp-status{margin:0 0 28px;min-height:16px;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
@@ -625,7 +635,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-car" id="spCar"></div><div class="sp-road"><i></i><i></i><i></i></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-stage"><div class="sp-lines"><i></i><i></i><i></i></div><div class="sp-car"><svg viewBox="0 0 240 96" aria-hidden="true"><path class="body" d="M16 64C16 56 22 51 34 49L48 46C56 34 70 26 90 24L102 12C105 7 111 4 118 4L160 4C168 4 174 9 176 17L184 35C206 39 222 50 226 62L228 68C228 74 224 78 218 78H32C24 78 16 73 16 64Z"/><circle class="wg" cx="54" cy="76" r="15"/><circle class="wg" cx="186" cy="76" r="15"/><circle class="hub" cx="54" cy="76" r="5.5"/><circle class="hub" cx="186" cy="76" r="5.5"/></svg></div><div class="sp-road"></div></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=2"></script>
@@ -640,7 +650,7 @@ let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lgh'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><rect width="128" height="128" rx="30" fill="url(#lgh'+n+')"/><g transform="translate(64 68) skewX(-10)"><text x="0" y="0" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="72" font-weight="900" font-style="italic" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5" paint-order="stroke" letter-spacing="-4">14</text></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lgh'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><rect width="128" height="128" rx="30" fill="url(#lgh'+n+')"/><rect x="7" y="7" width="114" height="114" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="2"/><g transform="translate(64 68) skewX(-10)"><text x="0" y="0" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="72" font-weight="900" font-style="italic" fill="#ffffff" stroke="#1e3a8a" stroke-width="2.5" paint-order="stroke" letter-spacing="-4">14</text></g></svg></span>';
   return t.content.firstChild;
 }
 /* наклон телефона: логотип виляет; тряска: падает к стенке, ещё раз — встаёт */
