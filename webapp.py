@@ -910,7 +910,7 @@ async def start(B, bot, port):
             "// <b>жалоба</b>\n━━━━━━━━━━━━━━━\n\n"
             f"<b>объявление #{ad['id']}</b>\n"
             f"{B.esc(ad['title'])}\n"
-            f"{B.esc(ad['category'])} · {B.esc(ad['price'])}\n\n"
+            f"{B.esc(ad['category'])} · {B.esc(B.price_label(ad['price']) or 'без цены')}\n\n"
             f"автор: id {ad['user_id']}\n"
             f"пожаловался: id {uid}\n"
             f"причина: {B.esc(reason) or '—'}\n"
