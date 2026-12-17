@@ -556,7 +556,7 @@ setTimeout(hideSplash,6000);
 /* ---------- мелочи ---------- */
 const CATS=[
  {v:'Транспорт',l:'Транспорт',subs:['Эконом','Средний','Премиум','Грузовой','Водный','Воздушный','Мото-Вело','Автодом','Редкие','Эксклюзив']},
- {v:'Недвижимость',l:'Недвижимость',subs:['Дома','Квартиры','Гаражи','Огороды']},
+ {v:'Недвижимость',l:'Недвижимость',subs:['Дома','Квартиры','Гаражи','Огороды','Киоски']},
  {v:'Бизнесы',l:'Бизнесы',subs:[]},
  {v:'Номера',l:'Номера',subs:['Беларусь','Россия','Украина','Казахстан','Кастомные']},
  {v:'Аксессуары',l:'Аксессуары',subs:['Шапки и головные уборы','Сумки и рюкзаки','Часы и украшения','Автомобильные']},
@@ -574,6 +574,7 @@ const KIND_TEXT={
 };
 const COND_CATS=['Транспорт','Недвижимость'];
 const GARDEN_LOCS=['Простоквасино','Батырево','Армейское','Шахтёрское','Гарель','Корякино','Эдово','Бусаево','Лесное','Барвиха','Лыткарино'];
+const KIOSK_LOCS=['Арзамас','Батырево','Лыткарино','Эдово','Южный','Бусаево','Алексеевка','Гарель','Армейское','Шахтёрское','Корякино','Лесное','Барвиха','Простоквасино'];
 const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
 const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
@@ -1344,7 +1345,7 @@ function openForm(){
     const buying=k==='buy';
     qtyLab.replaceChildren(buying?'Сколько кейсов ищешь':'Количество кейсов',h('em',{},'шт.'));
     unitLab.replaceChildren(buying?'Цена за штуку, которую готов отдать':'Цена за одну штуку, ₽');
-    kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)));syncGarden()};
+    kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)));syncGarden();syncKiosk()};
   const kindRow=(label)=>{const r=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},
     ...KIND.map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},l);b._k=k;return b}));
     kindRows.push(r);return label?h('div',{class:'sec',style:'margin-top:14px'},h('label',{},label),r):r};
@@ -1353,9 +1354,9 @@ function openForm(){
     const subs=c.subs||[];
     subEl.style.display=subs.length?'flex':'none';
     subFreeBox.style.display=subs.length?'none':'block';
-    st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();
+    st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
-    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
+    subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':(c.v==='Номера'?'Например: Продам номер А111АА77, Россия':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase())));
     desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
     [...catEl.children].forEach(b=>b.classList.toggle('on',b===e.currentTarget));
@@ -1462,6 +1463,15 @@ function openForm(){
     h('label',{},'Срок аренды, часов ',h('em',{},'2–168')),gardenHours,
     h('div',{class:'hint',style:'margin-top:6px'},'В игре аренда огорода — от 2 до 168 часов, 5.000–10.000 ₽/час. Укажи, где находится огород и на сколько часов сдаёшь.'));
   function syncGarden(){gardenBox.style.display=(st.cat==='Недвижимость'&&st.subcat==='Огороды'&&st.kind==='rent')?'block':'none'}
+  const kioskNum=h('input',{type:'text',inputmode:'numeric',maxlength:4,placeholder:'Например: 15'});
+  kioskNum.oninput=()=>{kioskNum.value=kioskNum.value.replace(/\D/g,'').slice(0,4)};
+  const kioskLoc=h('input',{type:'text',maxlength:40,placeholder:'Город или локация',list:'kioskLocs'});
+  const kioskLocDl=h('datalist',{id:'kioskLocs'},KIOSK_LOCS.map(l=>h('option',{value:l})));
+  const kioskBox=h('div',{class:'sec',style:'display:none'},
+    h('label',{},'Номер киоска ',h('em',{},'например 15')),kioskNum,
+    h('label',{},'Город / локация'),kioskLoc,kioskLocDl,
+    h('div',{class:'hint',style:'margin-top:6px'},'В игре киоски продаются и сдаются по номерам — укажи номер киоска и город, чтобы покупатель сразу нашёл его.'));
+  function syncKiosk(){kioskBox.style.display=(st.cat==='Недвижимость'&&st.subcat==='Киоски')?'block':'none'}
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
   file.onchange=async()=>{const list=[...file.files];file.value='';for(const f of list){if(st.files.length>=5)break;try{const b=await shrink(f);st.files.push(b||f);drawPh()}catch(e){st.files.push(f);drawPh()}}};drawPh();
@@ -1516,6 +1526,12 @@ function openForm(){
       if(ghrs<2||ghrs>168)return toast('Срок аренды огорода: от 2 до 168 часов');
       descText='Аренда огорода · '+gloc+' · '+ghrs+' ч\n\n'+descText;
     }
+    if(cat==='Недвижимость'&&st.subcat==='Киоски'){
+      const kn=parseInt(kioskNum.value,10)||0,kl=kioskLoc.value.trim();
+      if(!kn)return toast('Укажи номер киоска');
+      if(!kl)return toast('Укажи город или локацию киоска');
+      descText='Киоск №'+kn+' · '+kl+'\n\n'+descText;
+    }
     const fd=new FormData();fd.append('kind',st.kind);fd.append('category',cat);fd.append('subcategory',st.subcat||'');
     const isCar=cat==='Транспорт';fd.append('vehicle',isCar?vehPick.input.value.trim():'');fd.append('tuning',isCar?tuning.value.trim():'');fd.append('stage',isCar?st.stage:'');fd.append('wear',isCar?wear.value.trim():'');
     fd.append('title',title.value);fd.append('price',String(pn));fd.append('description',descText);
@@ -1537,7 +1553,7 @@ function openForm(){
       h('label',{},'Тип объявления'),kindRow(),
       h('label',{},'Категория'),catEl,subEl,subFreeBox,
       h('label',{},'Заголовок'),title,
-      priceLab,price,phint,caseFields,gardenBox,
+      priceLab,price,phint,caseFields,gardenBox,kioskBox,
       h('label',{},'Описание'),desc,cnt),h('div',{class:'sec'},
       h('label',{},'Срок публикации ',h('em',{},'объявление уйдёт из ленты по истечении')),durRow,
       h('label',{},'Контакт для связи ',h('em',{},'username или номер в игре')),contact,
