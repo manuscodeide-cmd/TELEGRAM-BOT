@@ -294,6 +294,14 @@ body.lg-down .logo-wrap{transform:perspective(420px) translate(-26px,54vh) rotat
 .chips{display:flex;gap:6px;overflow-x:auto;padding:10px 0;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .sheet .chips,.f .chips{overflow:visible}
+.chip.on.ub1{border-color:#3b82f6;color:#3b82f6;background:rgba(59,130,246,.1)}
+.chip.on.ub2{border-color:#8b5cf6;color:#8b5cf6;background:rgba(139,92,246,.1)}
+.chip.on.ub3{border-color:#f59e0b;color:#b45309;background:rgba(245,158,11,.12)}
+.chip.on.ub4{border-color:#22c55e;color:#15803d;background:rgba(34,197,94,.1)}
+[data-theme=dark] .chip.on.ub1{color:#60a5fa}
+[data-theme=dark] .chip.on.ub2{color:#a78bfa}
+[data-theme=dark] .chip.on.ub3{color:#fbbf24}
+[data-theme=dark] .chip.on.ub4{color:#4ade80}
 .chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--text);transition:all .15s}
 .catsbar .chip{display:inline-flex;align-items:center;gap:6px}
 .catsbar .chip svg{width:15px;height:15px;display:block;flex:none}
@@ -635,7 +643,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-stage"><div class="sp-lines"><i></i><i></i><i></i></div><div class="sp-car"><svg viewBox="0 0 240 96" aria-hidden="true"><path class="body" d="M16 64C16 56 22 51 34 49L48 46C56 34 70 26 90 24L102 12C105 7 111 4 118 4L160 4C168 4 174 9 176 17L184 35C206 39 222 50 226 62L228 68C228 74 224 78 218 78H32C24 78 16 73 16 64Z"/><circle class="wg" cx="54" cy="76" r="15"/><circle class="wg" cx="186" cy="76" r="15"/><circle class="hub" cx="54" cy="76" r="5.5"/><circle class="hub" cx="186" cy="76" r="5.5"/></svg></div><div class="sp-road"></div></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=2"></script>
@@ -650,7 +658,7 @@ let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lgh'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><rect width="128" height="128" rx="30" fill="url(#lgh'+n+')"/><rect x="7" y="7" width="114" height="114" rx="24" fill="none" stroke="#ffffff" stroke-opacity=".3" stroke-width="2"/><g transform="translate(64 68)"><text x="0" y="0" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="68" font-weight="900" font-style="italic" fill="#ffffff" stroke="#1e3a8a" stroke-width="2" paint-order="stroke" letter-spacing="-3">14</text></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="#ffffff" stroke="#e2e4ea" stroke-width="2"/><rect x="7" y="7" width="114" height="114" rx="24" fill="none" stroke="#eef0f5" stroke-width="2"/><g transform="translate(64 68)"><text x="0" y="0" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="68" font-weight="900" font-style="italic" fill="url(#lgg'+n+')" letter-spacing="-3">14</text></g></svg></span>';
   return t.content.firstChild;
 }
 /* наклон телефона: логотип виляет; тряска: падает к стенке, ещё раз — встаёт */
@@ -926,7 +934,7 @@ function tile(a,i){
   let picInner,picCount=null,swiped=false,curIdx=0;
   if(photos.length){
     const strip=h('div',{class:'ps'}),track=h('div',{class:'ps-t'});
-    photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p));track.append(w)});
+    photos.forEach((p,i)=>{const w=h('div',{class:'ps-i'});w.append(lazyImg((a.thumbs&&a.thumbs[i])||p,'',p,i===0?im=>{const r=im.naturalWidth/im.naturalHeight;if(r>0.62&&r<1.75)pic.style.aspectRatio=r}:null));track.append(w)});
     strip.append(track);
     strip.addEventListener('pointerdown',()=>{swiped=false});
     dragStrip(strip,track,photos.length,i=>{curIdx=i;if(picCount)picCount.textContent=(i+1)+'/'+photos.length},m=>{if(m)swiped=true});
@@ -2009,7 +2017,7 @@ function editProfile(){
   gId.oninput=()=>{gId.value=gId.value.replace(/[^\d\-]/g,'').replace(/(\d{3})-(\d{4})[^\d]/,'$1-$2');if(gId.value.replace(/\D/g,'').length>7)gId.value=gId.value.slice(0,-1);gIdErr.classList.remove('show');gId.classList.remove('invalid')};
   let badgeVal=p.badge||'';
   const badgeRow=h('div',{class:'chips',style:'flex-wrap:wrap;gap:6px;padding:0;display:flex'},
-    USER_BADGE_LABELS.map(v=>h('button',{type:'button',class:'chip'+(badgeVal===v?' on':''),onclick:e=>{badgeVal=v;badgeRow.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},v||'Без статуса')));
+    USER_BADGE_LABELS.map((v,i)=>h('button',{type:'button',class:'chip'+(badgeVal===v?' on':'')+' ub'+i,onclick:e=>{badgeVal=v;badgeRow.querySelectorAll('.chip').forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},v||'Без статуса')));
   const save=h('button',{class:'btn',type:'button'},'Сохранить');
   save.onclick=async()=>{
     const gn=gNick.value.trim().replace(/ /g,'_');
