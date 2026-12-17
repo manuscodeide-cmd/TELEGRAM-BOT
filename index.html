@@ -1680,7 +1680,7 @@ function openForm(){
   const plateNum=h('input',{type:'text',maxlength:16,placeholder:'Введите номер, который продаёте',autocomplete:'off'});
   const plateTxt=h('span',{class:'plate-txt'},'А 000 АА 77');
   const platePrev=h('div',{class:'plate-prev',style:'display:none'},plateTxt);
-  const plateFile=h('input',{type:'file',accept:'image/*',style:'display:none'});
+  const plateFile=h('input',{type:'file',accept:'image/*',style:'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0'});
   const platePv=h('div',{class:'pv'});
   const drawPlatePv=()=>{platePv.replaceChildren(
     st.platePhoto?h('img',{src:objURL(st.platePhoto),alt:''}):h('div',{class:'none'},svg('img'),'Загрузить фото номера'),
@@ -1744,76 +1744,64 @@ function openForm(){
   const prog=h('div',{class:'prog'},h('i'));
   const agreeChk=h('input',{type:'checkbox'});
   const confirmBody=h('div');
-  let publishFn=null;
   const confirmBox=h('div',{class:'card',style:'display:none;padding:14px;margin-top:4px'});
-  confirmBox.append(h('div',{style:'font-weight:700;margin-bottom:6px'},'Проверь перед публикацией'),confirmBody,
-    h('div',{style:'display:flex;gap:8px;margin-top:12px'},
-      h('button',{class:'btn sec',type:'button',onclick:()=>{confirmBox.style.display='none'}},'Назад к редактированию'),
-      h('button',{class:'btn',type:'button',onclick:()=>{if(!agreeChk.checked)return toast('Подтверди, что проверил объявление');agreeChk.checked=false;confirmBox.style.display='none';publishFn&&publishFn()}},'Опубликовать')));
   const send=h('button',{class:'btn',type:'button'},'Отправить на проверку');
-  send.onclick=async()=>{
+  /* Валидация формы: возвращает снимок данных или null (с toast-ошибкой).
+     Вызывается и при показе подтверждения, и прямо перед публикацией —
+     чтобы в объявление ушли актуальные значения, а не устаревший снимок. */
+  const validateForm=()=>{
     const cat=st.cat||'';
-    if(cat.length<2)return toast('Выбери категорию и что продаёшь или покупаешь');
-    if(/https?:\/\/|www\.|t\.me\//i.test(cat))return toast('Ссылки в категории запрещены');
-    if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');
+    if(cat.length<2){toast('Выбери категорию и что продаёшь или покупаешь');return null}
+    if(/https?:\/\/|www\.|t\.me\//i.test(cat)){toast('Ссылки в категории запрещены');return null}
+    if(title.value.trim().length<3){toast('Заголовок: от 3 символов');return null}
     const pn=parsePrice(price.value);
-    if(!price.value.trim())return toast('Укажи '+priceLab.textContent.toLowerCase());
-    if(pn==null)return toast('Цена не распознана: напиши 350.000.000 или 5кк');
-    if(pn>1000000000)return toast('Максимум 1.000.000.000');
-    if(pn<1)return toast('Цена должна быть больше нуля');
+    if(!price.value.trim()){toast('Укажи '+priceLab.textContent.toLowerCase());return null}
+    if(pn==null){toast('Цена не распознана: напиши 350.000.000 или 5кк');return null}
+    if(pn>1000000000){toast('Максимум 1.000.000.000');return null}
+    if(pn<1){toast('Цена должна быть больше нуля');return null}
     const specTxt=(st.cat==='Транспорт'&&st.subcat)?specLines():'';
-    if((desc.value.trim()+' '+specTxt).trim().length<10)return toast('Описание: минимум 10 символов');
-    const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
-    if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
+    if((desc.value.trim()+' '+specTxt).trim().length<10){toast('Описание: минимум 10 символов');return null}
+    const c=readContact(contact.value);if(!c){toast('Контакт: @username или номер в игре (22-22-88)');return null}
+    if(!nickOk(nick.value)){toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');return null}
     const isCarF=cat==='Транспорт';
-    if(isCarF&&wear.value.trim()&&parseInt(wear.value,10)>100)return toast('Износ: число от 0 до 100');
+    if(isCarF&&wear.value.trim()&&parseInt(wear.value,10)>100){toast('Износ: число от 0 до 100');return null}
     const jfields=[title.value,desc.value,st.subcat||''].concat(isCarF?[vehPick.input.value,tuning.value,st.stage,wear.value]:(cat==='Номера'?[plateNum.value]:[]));
-    if(jfields.some(x=>!junkOk(x)))return toast('Убери эмодзи, иероглифы и мусорные символы из текста');
-    if(AD_URL_RE.test(title.value+' '+desc.value+' '+(isCarF?vehPick.input.value:'')))return toast('Ссылки в объявлении запрещены');
+    if(jfields.some(x=>!junkOk(x))){toast('Убери эмодзи, иероглифы и мусорные символы из текста');return null}
+    if(AD_URL_RE.test(title.value+' '+desc.value+' '+(isCarF?vehPick.input.value:''))){toast('Ссылки в объявлении запрещены');return null}
     if(cat==='Недвижимость'&&!st.subcat&&(kioskNum.value.trim()||/киоск/i.test(title.value+' '+desc.value))){st.subcat='Киоски';syncKiosk()} // подстраховка: киоск упомянут — подкатегория Киоски
     const needSubs=CAT_SUBS[cat]||[];
-    if(needSubs.length&&!needSubs.includes(st.subcat))return toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
-    if(cat==='Номера'&&!plateNum.value.trim())return toast('Впиши номер, который продаёшь');
-    if(cat==='Номера'&&st.plateMode==='photo'&&!st.platePhoto)return toast('Загрузи фото номера');
+    if(needSubs.length&&!needSubs.includes(st.subcat)){toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');return null}
+    if(cat==='Номера'&&!plateNum.value.trim()){toast('Впиши номер, который продаёшь');return null}
+    if(cat==='Номера'&&st.plateMode==='photo'&&!st.platePhoto){toast('Загрузи фото номера');return null}
     let caseQty=1,caseUnit=0;
     if(cat==='Кейсы'){
       caseQty=parseInt(qtyIn.value,10)||0;
       caseUnit=parsePrice(unitIn.value)||0;
-      if(!caseQty||caseQty>999)return toast('Количество: от 1 до 999');
-      if(!caseUnit||caseUnit<1)return toast('Укажи цену за одну штуку');
-      if(caseQty*caseUnit>1000000000)return toast('Итого больше 1.000.000.000');
+      if(!caseQty||caseQty>999){toast('Количество: от 1 до 999');return null}
+      if(!caseUnit||caseUnit<1){toast('Укажи цену за одну штуку');return null}
+      if(caseQty*caseUnit>1000000000){toast('Итого больше 1.000.000.000');return null}
     }
     let descText=desc.value;
     if(cat==='Недвижимость'&&st.subcat==='Огороды'&&st.kind==='rent'){
       const gloc=gardenLoc.value.trim(),ghrs=parseInt(gardenHours.value,10)||0;
-      if(!gloc)return toast('Укажи локацию огорода');
-      if(ghrs<2||ghrs>168)return toast('Срок аренды огорода: от 2 до 168 часов');
+      if(!gloc){toast('Укажи локацию огорода');return null}
+      if(ghrs<2||ghrs>168){toast('Срок аренды огорода: от 2 до 168 часов');return null}
       descText='Аренда огорода · '+gloc+' · '+ghrs+' ч\n\n'+descText;
     }
     if(cat==='Недвижимость'&&st.subcat==='Киоски'){
       const kn=parseInt(kioskNum.value,10)||0;
-      if(!kn)return toast('Укажи номер киоска');
+      if(!kn){toast('Укажи номер киоска');return null}
       descText='Киоск №'+kn+' · ТЦ «Leka»\n\n'+descText;
     }
     if(cat==='Номера'&&plateNum.value.trim()){
       descText='Номер: '+plateNum.value.trim()+' · '+st.subcat+'\n\n'+descText;
     }
     if(specTxt)descText=(descText?descText.replace(/\s+$/,'')+'\n':'')+specTxt;
-    /* Подтверждение: пользователь видит сводку объявления и только потом публикует */
-    const filesN=Math.min(5,(cat==='Номера'?(st.plateMode==='photo'&&st.platePhoto?1:(st.plateMode==='frame'&&PLATE_FRAMES[st.subcat]?1:0)):0)+st.files.length);
-    confirmBody.replaceChildren(
-      gpCard([
-        gpRow('Заголовок',title.value.trim()),
-        gpRow('Цена',fmt(pn)),
-        gpRow('Категория',(st.subcat?st.subcat+' · ':'')+cat),
-        gpRow('Фото',filesN?filesN+' шт.':'без фото'),
-        gpRow('Контакт',contact.value.trim()),
-        gpRow('Ник в игре',nick.value.trim())]),
-      h('label',{style:'display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:13.5px;color:var(--muted);cursor:pointer'},
-        agreeChk,h('span',{},'Я проверил объявление — данные верны, согласен с правилами публикации')));
-    confirmBox.style.display='block';confirmBox.scrollIntoView({behavior:'smooth',block:'center'});haptic();
-    publishFn=async()=>{
-    send.disabled=true;
+    return {cat,pn,c,descText,caseQty,caseUnit};
+  };
+  const submitForm=async(v)=>{
+    const {cat,pn,c,descText,caseQty,caseUnit}=v;
+    send.disabled=true;pubBtn.disabled=true;
     let extraFiles=[];
     if(cat==='Номера'){
       if(st.plateMode==='photo'&&st.platePhoto)extraFiles=[st.platePhoto];
@@ -1828,12 +1816,34 @@ function openForm(){
     prog.style.display='block';
     const x=new XMLHttpRequest();x.open('POST','/api/ads');x.setRequestHeader('X-Init-Data',tg?tg.initData:'');
     x.upload.onprogress=e=>{if(e.lengthComputable)prog.firstChild.style.width=(e.loaded/e.total*100)+'%'};
+    const fail=m=>{toast(m||'Не удалось отправить');loadNotifs();send.disabled=false;pubBtn.disabled=false;prog.style.display='none'};
     x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}
-      if(x.status>=200&&x.status<300){haptic('medium');sh.replaceChildren(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Готово')),h('div',{class:'pad'},h('div',{class:'empty'},h('b',{},'Объявление на проверке'),'Модератор проверит его — после одобрения объявление появится в ленте. Сообщение придёт в Telegram.'),h('div',{class:'acts'},h('button',{class:'btn',onclick:()=>{close();go('mine')}},'В профиль'))))}
-      else{toast(j.error||'Не удалось отправить');loadNotifs();send.disabled=false;prog.style.display='none'}};
-    x.onerror=()=>{toast('Нет связи, попробуй ещё раз');send.disabled=false;prog.style.display='none'};
+      if(x.status>=200&&x.status<300){haptic('medium');sh.replaceChildren(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Готово')),h('div',{class:'pad'},h('div',{class:'empty'},h('b',{},'Объявление на проверке'),'Модератор проверит его — после одобрения объявление появится в ленте. Сообщение придёт в Telegram.'),h('div',{class:'acts'},h('button',{class:'btn',onclick:()=>{close();go('mine');load()}},'В профиль'))))}
+      else fail(j.error)};
+    x.onerror=()=>fail('Нет связи, попробуй ещё раз');
     x.send(fd);
-    };
+  };
+  const pubBtn=h('button',{class:'btn',type:'button'},'Опубликовать');
+  pubBtn.onclick=()=>{if(!agreeChk.checked)return toast('Подтверди, что проверил объявление');const v=validateForm();if(!v){confirmBox.style.display='none';return}agreeChk.checked=false;confirmBox.style.display='none';submitForm(v)};
+  confirmBox.append(h('div',{style:'font-weight:700;margin-bottom:6px'},'Проверь перед публикацией'),confirmBody,
+    h('div',{style:'display:flex;gap:8px;margin-top:12px'},
+      h('button',{class:'btn sec',type:'button',onclick:()=>{confirmBox.style.display='none'}},'Назад к редактированию'),pubBtn));
+  send.onclick=()=>{
+    const v=validateForm();if(!v)return;
+    /* Подтверждение: пользователь видит сводку объявления и только потом публикует */
+    const {cat,pn}=v;
+    const filesN=Math.min(5,(cat==='Номера'?(st.plateMode==='photo'&&st.platePhoto?1:(st.plateMode==='frame'&&PLATE_FRAMES[st.subcat]?1:0)):0)+st.files.length);
+    confirmBody.replaceChildren(
+      gpCard([
+        gpRow('Заголовок',title.value.trim()),
+        gpRow('Цена',fmt(pn)),
+        gpRow('Категория',(st.subcat?st.subcat+' · ':'')+cat),
+        gpRow('Фото',filesN?filesN+' шт.':'без фото'),
+        gpRow('Контакт',contact.value.trim()),
+        gpRow('Ник в игре',nick.value.trim())]),
+      h('label',{style:'display:flex;align-items:flex-start;gap:9px;margin-top:12px;font-size:13.5px;color:var(--muted);cursor:pointer'},
+        agreeChk,h('span',{},'Я проверил объявление — данные верны, согласен с правилами публикации')));
+    confirmBox.style.display='block';confirmBox.scrollIntoView({behavior:'smooth',block:'center'});haptic();
   };
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Новое объявление')),
     h('div',{class:'pad f'},h('div',{class:'sec'},
@@ -1886,7 +1896,7 @@ function editProfile(){
   const avPrev=h('div');
   const drawAv=u=>avPrev.replaceChildren(avatarEl({avatar:u,name:p.name||p.game_nick},'avatar'));
   drawAv(p.avatar);
-  const file=h('input',{type:'file',accept:'image/*',style:'display:none'});
+  const file=h('input',{type:'file',accept:'image/*',style:'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0'});
   const upAv=h('button',{class:'btn sm',type:'button',onclick:()=>file.click()},'Загрузить');
   file.onchange=async()=>{const f=file.files[0];file.value='';if(!f)return;upAv.disabled=true;
     try{let blob=f;try{blob=await shrink(f)||f}catch(e){}
@@ -2058,7 +2068,7 @@ function editAd(a){
   /* Фото: можно убрать, добавить новые, порядок = порядок в списке (первое — обложка) */
   const phList=(a.photos||[]).map((u,i)=>({src:(a.thumbs&&a.thumbs[i])||u,name:(/\/u\/([^/?]+)/.exec(u)||[])[1]||null,file:null}));
   const phRow=h('div',{style:'display:flex;gap:8px;flex-wrap:wrap;margin-top:6px'});
-  const phFile=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
+  const phFile=h('input',{type:'file',accept:'image/*',multiple:true,style:'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0'});
   const drawPh=()=>{
     phRow.replaceChildren(...phList.map((p,i)=>{
       const im=h('img',{src:p.src,alt:'',style:'width:64px;height:64px;object-fit:cover;border-radius:10px;border:1px solid var(--line);display:block'});
