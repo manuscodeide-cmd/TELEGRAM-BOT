@@ -1481,9 +1481,11 @@ function openForm(){
     h('div',{class:'hint',style:'margin-top:6px'},'Киоски находятся в ТЦ «Leka» — укажи номер киоска и точку внутри ТЦ.'));
   function syncKiosk(){
     const kis=st.cat==='Недвижимость'&&st.subcat==='Киоски';
+    const rentOk=st.cat==='Недвижимость'&&st.subcat==='Огороды'; // «Сдаю» только для огородов
     kioskBox.style.display=kis?'block':'none';
     if(kis&&st.kind!=='sell')setKind('sell'); // киоски только продаются — сдачи нет
-    kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=kis&&b._k&&b._k!=='sell';b.disabled=dis;b.style.opacity=dis?.4:''}));
+    else if(st.kind==='rent'&&!rentOk)setKind('sell');
+    kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=(kis&&b._k&&b._k!=='sell')||(!rentOk&&b._k==='rent');b.disabled=dis;b.style.opacity=dis?.4:''}));
   }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
