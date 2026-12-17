@@ -1558,6 +1558,8 @@ async def start(B, bot, port):
             err = f"Категория: от 2 до {B.MAX_CATEGORY} символов. Аккаунты продавать нельзя"
         elif subs and subcat not in subs:
             err = "Выбери подкатегорию из списка"
+        elif kind == "rent" and not (cat == "Недвижимость" and subcat == "Огороды"):
+            err = "Сдача в аренду доступна только для огородов"
         elif case_err:
             err = case_err
         elif not subs and (len(subcat) > B.MAX_CATEGORY or B.URL_RE.search(subcat)):
@@ -1697,6 +1699,8 @@ async def start(B, bot, port):
             problem = "Категория: от 2 до 40 символов. Аккаунты продавать нельзя"
         elif subs and subcat not in subs:
             problem = "Выбери подкатегорию из списка"
+        elif kind == "rent" and not (cat == "Недвижимость" and subcat == "Огороды"):
+            problem = "Сдача в аренду доступна только для огородов"
         elif case_err:
             problem = case_err
         elif not subs and (len(subcat) > B.MAX_CATEGORY or B.URL_RE.search(subcat)):
