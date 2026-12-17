@@ -597,6 +597,7 @@ input.invalid{border-color:var(--danger)!important}
 <div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-car" id="spCar"></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
+<script src="/car_img.js?v=2"></script>
 <script src="/make_img.js?v=2"></script>
 <script>
 /* совместимость со старыми WebView в Telegram: полифиллы базовых API */
@@ -606,9 +607,8 @@ if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.l
 /* логотип: фирменная эмблема (вектор, в стиле меню) */
 let _logoN=0;
 function logoEl(cls){
-  const uid='lgg'+(++_logoN);
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="'+uid+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="lg-a" stop-color="#4f8bff"/><stop offset="1" class="lg-b" stop-color="#1b3fb8"/></linearGradient></defs><rect class="lg-card" width="128" height="128" rx="30" fill="url(#'+uid+')"/><g transform="rotate(-10 64 64)"><path class="lg-tag" d="M22 52 46 30h52a9 9 0 0 1 9 9v50a9 9 0 0 1-9 9H46L22 76q-10-12 0-24z" fill="#ffffff"/><circle class="lg-dot" cx="36" cy="64" r="6" fill="#ffc53d"/><g class="lg-ln" fill="none" stroke="#1b3fb8" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"><path d="M52 52l9-7v38"/><path d="M89 83V45L69 71h29"/></g></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><rect width="128" height="128" rx="32" fill="#1b1b1f"/><text x="64" y="91" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif" font-size="76" font-weight="800" fill="#ffffff" letter-spacing="-3">R</text><rect x="88" y="90" width="15" height="15" rx="4.5" fill="#4f8bff"/></svg></span>';
   return t.content.firstChild;
 }
 let tg=null;
@@ -1424,6 +1424,7 @@ const VEHICLES=[
 const VEH_NORM=s=>(s||'').toLowerCase().replace(/ё/g,'е');
 const carNorm=s=>VEH_NORM(s).replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ').trim();
 const CAR_INDEX=(typeof CAR_DB==='object'&&CAR_DB)?CAR_DB:{};
+const CAR_IMG_DB=(typeof CAR_IMG==='object'&&CAR_IMG)?CAR_IMG:{};
 const CASE_IMG_DB=(typeof CASE_IMG==='object'&&CASE_IMG)?CASE_IMG:{};
 const BIZ_IMG_DB=(typeof BIZ_IMG==='object'&&BIZ_IMG)?BIZ_IMG:{};
 const SUB_IMG_DB=(typeof SUB_IMG==='object'&&SUB_IMG)?SUB_IMG:{};
@@ -1732,6 +1733,7 @@ function openForm(){
   const syncStock=()=>{let url='';
     if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
     else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'';
+    else if(st.cat==='Транспорт'&&vehPick.input.value.trim())url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
     else if(st.subcat)url=SUB_IMG_DB[st.cat+'|'+st.subcat]||'';
     stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото'))};
   stockBtn.onclick=async()=>{const url=stockBtn._url;if(!url)return;
