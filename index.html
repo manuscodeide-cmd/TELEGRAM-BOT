@@ -1344,6 +1344,14 @@ function openForm(){
   const subFree=h('input',{type:'text',maxlength:40,placeholder:'Подкатегория, например: АЗС у метро'});
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
   subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item='';syncKiosk()};
+  /* Бизнесы: переключатель «Бизнес / Киоск» — киоск это разновидность бизнеса,
+     но с собственными полями (номер + город) вместо выбора бизнеса */
+  const bizMode=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px;display:none;margin-top:10px'});
+  const bizChip=(label,val)=>{const b=h('button',{type:'button',class:'chip'},label);b._bv=val;b.onclick=()=>{
+    st.subcat=val==='Киоски'?'Киоски':((bizPick&&bizInfo(bizPick.input.value.trim())||{}).t||subFree.value.trim());
+    [...bizMode.children].forEach(x=>x.classList.toggle('on',x===b));syncKiosk();haptic()};return b};
+  bizMode.append(bizChip('Бизнес',''),bizChip('Киоск','Киоски'));
+  bizMode.children[0].classList.add('on');
   const kindRows=[];
   const setKind=k=>{st.kind=k;
     const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;
@@ -1358,10 +1366,12 @@ function openForm(){
   const catEl=h('div',{class:'cats catpick'},CATS.map(c=>h('button',{type:'button',onclick:e=>{
     st.cat=c.v;st.subcat='';st.item='';subFree.value='';subEl.replaceChildren();
     const subs=c.subs||[];
-    subEl.style.display=subs.length?'flex':'none';
-    subFreeBox.style.display=(subs.length&&c.v!=='Бизнесы')?'none':'block'; // у Бизнесов свой список + свободная подкатегория
+    subEl.style.display=(subs.length&&c.v!=='Бизнесы')?'flex':'none'; // у Бизнесов свой переключатель Бизнес/Киоск
+    subFreeBox.style.display=(subs.length&&c.v!=='Бизнесы')?'none':'block';
     st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
+    bizMode.style.display=c.v==='Бизнесы'?'flex':'none';
+    bizMode.children[0].classList.add('on');bizMode.children[1].classList.remove('on');
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on')}},subLabel(s))));
     title.placeholder=c.v==='Транспорт'?'Например: Продам BMW M5 F90, 2020, пробег 90 000':(c.v==='Бизнесы'?'Например: Продаю АЗС у метро':(c.v==='Недвижимость'?'Например: Продаю дом в Графе, 3 комнаты, все документы':(c.v==='Номера'?'Например: Продам номер А111АА77, Россия':'Например: '+verb().toLowerCase()+' '+c.l.toLowerCase())));
     desc.placeholder=(st.kind==='buy'&&COND_CATS.includes(c.v))?KIND_TEXT.buy.descCond:KIND_TEXT[st.kind].desc;
@@ -1500,6 +1510,8 @@ function openForm(){
     stockBtn.disabled=false;syncStock()};
   vehPick.input.addEventListener('input',syncStock);
   if(bizPick)bizPick.input.addEventListener('input',syncStock);
+  if(bizPick)bizPick.input.addEventListener('input',()=>{ // «киоск» в поиске бизнеса = режим киоска
+    if(/киоск/i.test(bizPick.input.value)&&st.subcat!=='Киоски'){st.subcat='Киоски';bizMode.children[1].classList.add('on');bizMode.children[0].classList.remove('on');syncKiosk()}});
   title.addEventListener('input',syncStock);subFree.addEventListener('input',syncStock);desc.addEventListener('input',syncStock);
   const durRow=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px'},DURS.map(([s,l])=>h('button',{type:'button',class:'chip'+(st.ttl===s?' on':''),onclick:e=>{st.ttl=s;[...durRow.children].forEach(b=>b.classList.remove('on'));e.currentTarget.classList.add('on')}},l)));
   const prog=h('div',{class:'prog'},h('i'));
@@ -1558,7 +1570,7 @@ function openForm(){
     h('div',{class:'pad f'},h('div',{class:'sec'},
       h('label',{},'Фото ',h('em',{},'до 5, первое будет обложкой')),ph,file,stockBtn),h('div',{class:'sec'},
       h('label',{},'Тип объявления'),kindRow(),
-      h('label',{},'Категория'),catEl,subEl,subFreeBox,
+      h('label',{},'Категория'),catEl,subEl,subFreeBox,bizMode,
       h('label',{},'Заголовок'),title,
       priceLab,price,phint,caseFields,gardenBox,kioskBox,
       h('label',{},'Описание'),desc,cnt),h('div',{class:'sec'},
