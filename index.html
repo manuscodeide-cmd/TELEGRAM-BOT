@@ -499,10 +499,10 @@ input.invalid{border-color:var(--danger)!important}
 .sp-glow{position:absolute;inset:0;background:radial-gradient(62% 42% at 50% 32%,var(--accent-soft),transparent 72%);pointer-events:none}
 .sp-in{position:relative;margin:auto;display:flex;flex-direction:column;align-items:center;text-align:center}
 .sp-badge{display:grid;place-items:center;animation:spLogo .7s cubic-bezier(.2,.8,.3,1) both,spFloat 3.6s 1.4s ease-in-out infinite}
-.sp-logo-lg{width:88px;height:88px;display:block;filter:drop-shadow(0 12px 26px rgba(24,24,27,.16))}
-.sp-corner{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;width:46px;height:46px;border:0;padding:0;border-radius:15px;display:grid;place-items:center;background:var(--surface);box-shadow:0 2px 4px rgba(24,24,27,.08),0 10px 24px rgba(24,24,27,.14);cursor:pointer;animation:spUp .6s cubic-bezier(.2,.8,.3,1) both;-webkit-tap-highlight-color:transparent}
-.sp-corner svg{width:30px;height:30px;display:block}
-.sp-corner:active .logo-wrap{animation:spTap .4s ease}
+.sp-logo-lg{width:64px;height:64px;display:block;filter:drop-shadow(0 12px 26px rgba(24,24,27,.16))}
+.sp-status{margin-top:18px;min-height:18px;font-size:12.5px;font-weight:600;color:var(--accent);letter-spacing:.02em;animation:spUp .5s .45s cubic-bezier(.2,.8,.3,1) both}
+.sp-status:empty{display:none}
+.sp-status::after{content:'';display:inline-block;width:2px;height:12px;margin-left:3px;background:var(--accent);vertical-align:-1px;animation:spBlink 1s steps(2) infinite}
 .sp-hello{margin:26px 0 0;font-size:34px;font-weight:800;letter-spacing:-.03em;color:var(--text);animation:spUp .6s .18s cubic-bezier(.2,.8,.3,1) both}
 .sp-name{margin-top:10px;font-size:15px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--accent);animation:spUp .6s .3s cubic-bezier(.2,.8,.3,1) both}
 .sp-sub{margin-top:10px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .4s cubic-bezier(.2,.8,.3,1) both}
@@ -521,6 +521,7 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
 @keyframes spTap{0%{transform:rotate(0)}40%{transform:rotate(-14deg) scale(.92)}100%{transform:none}}
 @keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes spBlink{50%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* экран входа по ключу */
@@ -544,7 +545,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-glow"></div><button class="sp-corner" id="spCorner" type="button" aria-label="Логотип"></button><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-badge" id="spBadge"></div><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
+<div id="splash"><div class="sp-glow"></div><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-badge" id="spBadge"></div><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
 <script src="/car_db.js?v=2"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=5"></script>
@@ -570,11 +571,12 @@ let splashDone=false;
 function hideSplash(){if(splashDone)return;splashDone=true;splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),600)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
-(function(){const c=document.getElementById('spCorner'),cr=document.getElementById('spCredit'),b=document.getElementById('spBadge');
-try{c&&c.appendChild(logoEl('sp-corner-logo'));b&&b.appendChild(logoEl('sp-logo-lg'))}catch(e){}
-if(!c||!cr)return;let n=0,t=0;
-c.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(++n>=3){n=0;cr.classList.add('on')}});
+(function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit');
+try{b&&b.appendChild(logoEl('sp-logo-lg'))}catch(e){}
+if(!b||!cr)return;let n=0,t=0;
+b.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(++n>=3){n=0;cr.classList.add('on')}});
 cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX'))cr.classList.remove('on')})})();
+function spStatus(t){const el=document.getElementById('spStatus');if(el)el.textContent=t}
 setTimeout(hideSplash,6000);
 /* Единая белая тема — без переключателя оформления. */
 
@@ -2206,12 +2208,14 @@ function keyGate(){
 /* ---------- запуск ---------- */
 async function load(){
   if(S.loading)return;S.loading=true;
+  spStatus('Подключение к серверу…');
   await tgReady;
   try{
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
-    if(!S.me.access){S.loading=false;splashReady();keyGate();return} // нет ключа — только экран входа
-    if(!S.me.rules_accepted){S.loading=false;splashReady();rulesGate(()=>load());return} // правила — один раз
-    const feed=await api('/api/ads');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);S.dataV=(S.dataV||0)+1;if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
+    spStatus('Загрузка объявлений…');
+    if(!S.me.access){S.loading=false;spStatus('Введите ключ доступа');splashReady();keyGate();return} // нет ключа — только экран входа
+    if(!S.me.rules_accepted){S.loading=false;spStatus('Примите правила');splashReady();rulesGate(()=>load());return} // правила — один раз
+    const feed=await api('/api/ads');spStatus('Готово');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);S.dataV=(S.dataV||0)+1;if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
     const _sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,_am=_sp&&/^ad_(\d+)$/.exec(_sp); // deep-link ?startapp=ad_ID
     if(_am&&!S._adOpened){S._adOpened=1;const _aid=+_am[1],_ad=S.ads.find(x=>x.id===_aid);
       if(_ad)setTimeout(()=>openAd(_ad),300);
@@ -2219,6 +2223,7 @@ async function load(){
   }catch(e){
     S.loading=false;
     root.replaceChildren(h('div',{class:'empty'},h('b',{},'Не открывается'),e.message,h('button',{class:'btn',style:'margin-top:14px',onclick:()=>{root.replaceChildren();S.loaded=false;shell();drawList();load()}},'Попробовать ещё раз')));
+    spStatus('Нет соединения — повторяем…');
     splashReady();
     if((S._retries||0)<2){S._retries=(S._retries||0)+1;setTimeout(()=>{if(!S.loaded){root.replaceChildren();shell();drawList();load()}},2500)}
     return}
