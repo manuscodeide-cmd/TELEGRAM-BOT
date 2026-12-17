@@ -620,6 +620,7 @@ input.invalid{border-color:var(--danger)!important}
 .upd small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 .upd .btn{margin-left:auto;flex:none}
 .mke{width:23px;height:23px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:5px;box-sizing:border-box;background:var(--surface2);border:1px solid var(--line);border-radius:7px;padding:2px}
+.mke-dk{background:#eef0f4;border-color:#dde1e8}
 .mke-w{background:#26272e;border-color:rgba(255,255,255,.14)}
 .mke-lg{width:38px;height:38px;object-fit:contain;flex:none;box-sizing:border-box;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:4px}
 .cat-wrap{display:flex;gap:10px;height:62vh}
@@ -1431,7 +1432,7 @@ function reviewWizard(adId,onDone){
 /* ---------- объявление ---------- */
 function openAd(a,fromMine){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
-  if(!fromMine){post('/api/view',{id:a.id}).then(()=>{if(!a._v){a._v=1;a.views++}}).catch(()=>{});
+  if(!fromMine){post('/api/view',{id:a.id}).then(r=>{if(r&&r.new&&!a._v){a._v=1;a.views++}}).catch(()=>{});
     try{const r=JSON.parse(localStorage.recent_ads||'[]');const i=r.indexOf(a.id);if(i>-1)r.splice(i,1);r.unshift(a.id);localStorage.recent_ads=JSON.stringify(r.slice(0,12))}catch(e){}}
   const sh=h('div',{class:'sheet col'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
@@ -1624,8 +1625,9 @@ const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boo
 const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
 const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
-const WLOGO=new Set(['daewoo','noble','pagani']);
-const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const im=h('img',{src:u,alt:'',class:'mke veh-mke'+(WLOGO.has(sl)?' mke-w':'')+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};return im};
+const MKE_DK=new Set('acura bentley cadillac daewoo harleydavidson hyundai infiniti kia koenigsegg lamborghini lexus mclaren mini peugeot porsche rollsroyce skoda subaru volkswagen volvo yamaha zeekr pagani'.split(' '));
+const MKE_WT=new Set('bugatti dodge gaz noble renault uaz'.split(' '));
+const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const tone=MKE_DK.has(sl)?' mke-dk':MKE_WT.has(sl)?' mke-w':'';const im=h('img',{src:u,alt:'',class:'mke veh-mke'+tone+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};return im};
 /* кириллица в запросе -> латиница: 'бмв' найдёт BMW */
 const CYR2LAT={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'c',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
 const cyrQ=s=>VEH_NORM(s).replace(/[а-яё]/g,c=>CYR2LAT[c]||c).replace(/\s+/g,'');

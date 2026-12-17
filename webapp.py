@@ -948,8 +948,11 @@ async def start(B, bot, port):
             return err("Ошибка")
         if not B.q("SELECT 1 FROM ads WHERE id=?", (i,), "one"):
             return err("Объявление не найдено", 404)
-        B.q("INSERT OR IGNORE INTO views (user_id, ad_id) VALUES (?,?)", (request["user"]["id"], i))
-        return web.json_response({"ok": True})
+        uid = request["user"]["id"]
+        seen = B.q("SELECT 1 FROM views WHERE user_id=? AND ad_id=?", (uid, i), "one")
+        if not seen:
+            B.q("INSERT INTO views (user_id, ad_id) VALUES (?,?)", (uid, i))
+        return web.json_response({"ok": True, "new": 0 if seen else 1})
 
     async def report(request):
         uid = request["user"]["id"]
