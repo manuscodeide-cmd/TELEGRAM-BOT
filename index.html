@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
 <title>Купи-продай</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20128%20128%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22lg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%234f8bff%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231b3fb8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22128%22%20height%3D%22128%22%20rx%3D%2230%22%20fill%3D%22url%28%23lg%29%22/%3E%3Cg%20transform%3D%22rotate%28-10%2064%2064%29%22%3E%3Cpath%20d%3D%22M22%2052%2046%2030h52a9%209%200%200%201%209%209v50a9%209%200%200%201-9%209H46L22%2076q-10-12%200-24z%22%20fill%3D%22%23fff%22/%3E%3Ccircle%20cx%3D%2236%22%20cy%3D%2264%22%20r%3D%226%22%20fill%3D%22%23ffc53d%22/%3E%3Cg%20fill%3D%22none%22%20stroke%3D%22%231b3fb8%22%20stroke-width%3D%229%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M52%2052l9-7v38%22/%3E%3Cpath%20d%3D%22M89%2083V45L69%2071h29%22/%3E%3C/g%3E%3C/g%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20128%20128%22%20width%3D%22512%22%20height%3D%22512%22%3E%3Cdefs%3E%3ClinearGradient%20id%3D%22lg%22%20x1%3D%220%22%20y1%3D%220%22%20x2%3D%221%22%20y2%3D%221%22%3E%3Cstop%20stop-color%3D%22%233b82f6%22/%3E%3Cstop%20offset%3D%221%22%20stop-color%3D%22%231d4ed8%22/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect%20width%3D%22128%22%20height%3D%22128%22%20rx%3D%2230%22%20fill%3D%22url(%23lg)%22/%3E%3Ctext%20x%3D%2264%22%20y%3D%2290%22%20text-anchor%3D%22middle%22%20font-family%3D%22Arial%2Csans-serif%22%20font-size%3D%2262%22%20font-weight%3D%22800%22%20fill%3D%22%23fff%22%3E14%3C/text%3E%3C/svg%3E">
 <script>
 /* Telegram WebApp грузим неблокирующе: вне Telegram (локальный запуск) скрипт может быть недоступен */
 const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';const t=setTimeout(res,2000);s.onload=s.onerror=()=>{clearTimeout(t);res()};document.head.appendChild(s)});
@@ -27,6 +27,18 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --sh-pop:0 4px 12px rgba(24,24,27,.10),0 24px 48px rgba(24,24,27,.14);
   --sh-btn:0 1px 0 rgba(255,255,255,.35) inset,0 6px 14px rgba(24,24,27,.16);
   --lg1:#4f8bff;--lg2:#1b3fb8;--lgdot:#ffc53d;--lgink:#1b3fb8;--lg-tag:#ffffff;
+}
+html{color-scheme:light}
+html[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0d0e11;--surface:#16171b;--surface2:#1e2025;--line:#27292f;--line2:#212329;
+  --text:#ececf1;--muted:#9b9ba6;--soft:#22242a;
+  --accent:#5b93ff;--accent-ink:#ffffff;--accent-soft:rgba(91,147,255,.16);
+  --vip:#f0b35c;--danger:#f26d6d;
+  --sh-card:0 1px 2px rgba(0,0,0,.35),0 10px 26px rgba(0,0,0,.3);
+  --sh-pop:0 4px 12px rgba(0,0,0,.45),0 24px 48px rgba(0,0,0,.5);
+  --sh-btn:0 1px 0 rgba(255,255,255,.08) inset,0 6px 14px rgba(0,0,0,.4);
+  --lg1:#5b9bff;--lg2:#1c50d0;--lgdot:#ffc53d;--lgink:#a9c6ff;--lg-tag:#dbe7ff;
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
@@ -451,6 +463,16 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .pf-link .pf-lt b{display:block;font-size:14px;font-weight:650}
 .pf-link .pf-lt small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
 .pf-link>svg{width:16px;height:16px;color:var(--muted);flex:none}
+.th-opts{display:flex;flex-direction:column;gap:10px}
+.th-opt{display:flex;align-items:center;gap:12px;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:14px;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.th-opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.th-opt .th-ic{width:40px;height:40px;border-radius:13px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.th-opt .th-ic svg{width:20px;height:20px}
+.th-opt .th-t{flex:1;min-width:0}
+.th-opt .th-t b{display:block;font-size:14.5px}
+.th-opt .th-t small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
+.th-opt>svg{width:18px;height:18px;color:var(--accent);opacity:0;flex:none}
+.th-opt.on>svg{opacity:1}
 .ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .ach{border:1px solid var(--line2);border-radius:var(--radius);padding:11px 13px;background:var(--surface);box-shadow:var(--sh-card)}
 .ach .ach-t{display:flex;align-items:center;gap:7px;font-weight:650;font-size:13px}
@@ -533,8 +555,12 @@ input.invalid{border-color:var(--danger)!important}
 .sp-logo-img{width:44px;height:44px;display:block}
 .sp-name{font-size:23px;font-weight:800;letter-spacing:3px;line-height:1;color:var(--text)}
 .sp-name span{display:block;font-size:9px;color:var(--muted);letter-spacing:3px;margin-top:5px;font-weight:500}
-.sp-car{margin-bottom:26px;color:var(--accent);display:grid;place-items:center}
+.sp-car{color:var(--accent);display:grid;place-items:center;margin-bottom:16px}
 .sp-car svg{width:56px;height:56px;stroke-width:1.4;display:block;filter:drop-shadow(0 6px 10px rgba(24,24,27,.16));animation:spDrive 1.8s ease-in-out infinite}
+.sp-road{display:flex;gap:22px;justify-content:center;margin-bottom:30px;height:4px;overflow:hidden;width:210px}
+.sp-road i{width:26px;height:4px;border-radius:2px;background:var(--line);flex:none;animation:spRoad .9s linear infinite}
+.sp-road i:nth-child(2){animation-delay:.3s}.sp-road i:nth-child(3){animation-delay:.6s}
+@keyframes spRoad{0%{transform:translateX(120px);opacity:0}15%{opacity:1}85%{opacity:1}100%{transform:translateX(-160px);opacity:0}}
 @keyframes spDrive{0%,100%{transform:translateX(-8px)}50%{transform:translateX(8px)}}
 .sp-title{font-size:17px;font-weight:600;color:var(--text);margin-bottom:9px;animation:spUp .5s .1s cubic-bezier(.2,.8,.3,1) both}
 .sp-status{margin:0 0 28px;min-height:16px;font-size:12px;font-weight:500;color:var(--muted);letter-spacing:.02em;animation:spUp .5s .22s cubic-bezier(.2,.8,.3,1) both}
@@ -595,10 +621,11 @@ input.invalid{border-color:var(--danger)!important}
 .kg .btn:disabled{opacity:.5}
 
 </style>
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('rps_theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-car" id="spCar"></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-logo" id="spBadge"><span class="sp-logo-slot"></span><div class="sp-name">Купи-продай<span>RADMIR RP · BUY &amp; SELL</span></div></div><div class="sp-car" id="spCar"></div><div class="sp-road"><i></i><i></i><i></i></div><div class="sp-title">Подготавливаем площадку</div><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div><div class="sp-foot">RADMIR MARKETPLACE</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=2"></script>
@@ -613,7 +640,7 @@ let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><text x="64" y="90" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif" font-size="62" font-weight="800" fill="#ffffff" letter-spacing="-2">14</text></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient><linearGradient id="lgh'+n+'" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".22"/><stop offset=".55" stop-color="#ffffff" stop-opacity="0"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><rect width="128" height="128" rx="30" fill="url(#lgh'+n+')"/><text x="64" y="90" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif" font-size="62" font-weight="800" fill="#ffffff" letter-spacing="-2">14</text></svg></span>';
   return t.content.firstChild;
 }
 /* наклон телефона: логотип виляет; тряска: падает к стенке, ещё раз — встаёт */
@@ -651,7 +678,7 @@ b.addEventListener('click',()=>{const now=Date.now();if(now-t>1600)n=0;t=now;if(
 cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX'))cr.classList.remove('on')})})();
 function spStatus(t){const el=document.getElementById('spStatus');if(el){el.textContent=t;el.classList.toggle('on',t==='Готово')}}
 setTimeout(hideSplash,6000);
-/* Единая белая тема — без переключателя оформления. */
+/* Тема светлая/тёмная — переключатель в шапке и в профиле → «Оформление». */
 
 /* ---------- мелочи ---------- */
 const CATS=[
@@ -723,7 +750,10 @@ Object.assign(ICON,{
   bell:'<path d="M12 3a6 6 0 0 0-6 6v4l-1.5 3h15L18 13V9a6 6 0 0 0-6-6z"/><path d="M10 18a2 2 0 0 0 4 0"/>',
   video:'<rect x="2.5" y="6" width="13" height="12" rx="2.5"/><path d="M15.5 10.5l6-3v9l-6-3"/>',
   phone:'<path d="M5 4h4l1.5 4.5-2 1.5a12.5 12.5 0 0 0 5.5 5.5l1.5-2L20 15v4a2 2 0 0 1-2 2A16.5 16.5 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
-  crown:'<path d="M4 8.5 7.2 12 12 5.5 16.8 12 20 8.5 18.6 20H5.4z"/><path d="M5.4 20h13.2"/>'
+  crown:'<path d="M4 8.5 7.2 12 12 5.5 16.8 12 20 8.5 18.6 20H5.4z"/><path d="M5.4 20h13.2"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M19.1 4.9l-1.8 1.8M6.7 17.3l-1.8 1.8"/>',
+  moon:'<path d="M20 14.5A8.5 8.5 0 0 1 9.5 4 8.5 8.5 0 1 0 20 14.5z"/>',
+  contrast:'<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/>'
 });
 const catIcon=v=>({'':'all','Транспорт':'car','Недвижимость':'building','Бизнесы':'biz','Номера':'hash','Аксессуары':'bag','Скины':'gem','Кейсы':'box','Прочее':'box'})[v]||'tag';
 /* иконки категорий — линейные SVG в общем стиле интерфейса */
@@ -1094,11 +1124,28 @@ function bellBtn(){
   return h('button',{class:'ib bell','aria-label':'Уведомления',onclick:notifSheet},
     svg('bell'),h('span',{class:'bell-n'},(S.notifUnread>99?'99+':S.notifUnread)||''));
 }
+const THEME_KEY='rps_theme';
+const curTheme=()=>document.documentElement.dataset.theme||'light';
+function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME_KEY,t)}catch(e){}
+  document.querySelectorAll('.theme-btn').forEach(b=>{b.innerHTML='';b.append(svg(curTheme()==='dark'?'sun':'moon'))});
+  const lbl=document.querySelector('.theme-lbl');if(lbl)lbl.textContent=curTheme()==='dark'?'Тёмная':'Светлая'}
+function themeBtn(){return h('button',{type:'button',class:'ib theme-btn','aria-label':'Сменить тему',onclick:()=>{haptic();setTheme(curTheme()==='dark'?'light':'dark')}},svg(curTheme()==='dark'?'sun':'moon'))}
+function themeSheet(){
+  const s=sheetShell('Оформление');s.body.classList.add('f');
+  const opt=(t,ic,t1,d1)=>{const b=h('button',{type:'button',class:'th-opt'+(curTheme()===t?' on':''),onclick:()=>{setTheme(t);[...s.body.querySelectorAll('.th-opt')].forEach(x=>x.classList.remove('on'));b.classList.add('on');haptic()}},
+    h('span',{class:'th-ic'},svg(ic)),h('span',{class:'th-t'},h('b',{},t1),h('small',{},d1)),svg('check'));
+    return b};
+  s.body.append(h('div',{class:'th-opts'},
+    opt('light','sun','Светлая','Белый фон, синий акцент'),
+    opt('dark','moon','Тёмная','Графитовый фон, мягкий синий')),
+    h('p',{class:'hint',style:'margin:12px 0 0'},'Тема сохраняется на этом устройстве.'));
+}
 function mountBell(){
-  if(!headEl||headEl.querySelector('.bell'))return;
+  if(!headEl)return;
   let br=headEl.querySelector('.brand-r');
   if(!br){const b=headEl.querySelector('.brand');if(!b)return;br=h('div',{class:'brand-r'});b.append(br)}
-  br.prepend(bellBtn());
+  if(!headEl.querySelector('.bell'))br.prepend(bellBtn());
+  if(!headEl.querySelector('.theme-btn'))br.append(themeBtn());
 }
 async function loadNotifs(){
   try{const r=await api('/api/notify');S.notifUnread=r.unread||0}catch(e){return}
@@ -1975,6 +2022,7 @@ function profileMenu(){
     row('trophy','Достижения',got+' из '+all.length+' открыто',achSheet),
     row('flame','Активность',st.ads_total?st.ads_total+' '+plural(st.ads_total,['объявление','объявления','объявлений'])+' · '+st.ads_sold+' продано':'пока нет объявлений',activitySheet),
     row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Telegram включён',tgPrefsSheet),
+    row('contrast','Оформление',h('span',{class:'theme-lbl'},curTheme()==='dark'?'Тёмная':'Светлая'),themeSheet),
     row('check','Статусы','роль, привилегия и верификация',statusSheet),
     row('help','Нашли баг?','написать в поддержку',bugSheet));
 }
