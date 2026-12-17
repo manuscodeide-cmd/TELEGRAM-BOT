@@ -747,21 +747,9 @@ async def start(B, bot, port):
         return web.json_response({"error": msg}, status=code)
 
     async def notify_mod(text, keep=False):
-        """Уведомление в группу модерации. Молча пропускаем, если чат не настроен.
-        Через 10 минут сообщение удаляется — чат не засоряется.
-        keep=True — важное событие, остаётся в чате."""
-        targets = []
-        for t in (B.MODERATION_CHAT_ID, B.LOG_CHANNEL_ID):
-            if t and t not in targets:
-                targets.append(t)
-        for target in targets:
-            try:
-                m = await bot.send_message(target, text)
-                if m is not None and not keep:
-                    asyncio.create_task(B._log_delete_later(bot, target, m.message_id))
-                return
-            except Exception as e:
-                logging.warning("Не удалось отправить уведомление в %s: %s", target, e)
+        """Уведомление модераторам через общую очередь bot.py: ретраи при сбое,
+        удаление рутинных через 10 минут (keep=True — остаётся)."""
+        B.log_raw(text, keep=keep)
 
     def favs_of(uid):
         return [r["ad_id"] for r in B.q("SELECT ad_id FROM favs WHERE user_id=?", (uid,), "all")]
@@ -2092,12 +2080,7 @@ async def start(B, bot, port):
         kb = B.InlineKeyboardMarkup(inline_keyboard=[[
             B.InlineKeyboardButton(text="Одобрить", callback_data=f"modrev:ok:{rid}"),
             B.InlineKeyboardButton(text="Отклонить", callback_data=f"modrev:no:{rid}")]])
-        for target in (t for t in (B.MODERATION_CHAT_ID, B.LOG_CHANNEL_ID) if t):
-            try:
-                await bot.send_message(target, card, reply_markup=kb)
-                break
-            except Exception as e:
-                logging.warning("Не удалось отправить отзыв на модерацию в %s: %s", target, e)
+        B.log_card(card, kb)
         await B.mod_log(bot, B.log_block("Отзыв на проверке",
                                          ("отзыв", f"#{rid}"), ("объявление", f"#{ad_id}"),
                                          ("оценка", f"{rating}/5"), ("автор отзыва", f"id {uid}"),

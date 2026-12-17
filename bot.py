@@ -960,32 +960,62 @@ async def actor_name(bot, uid) -> str:
     return f"id {uid}"
 
 
-# ---------- Центральный журнал: очередь + worker с повторами ----------
-_log_q = queue.Queue(maxsize=1000)
+# ---------- Уведомления и журнал: единая очередь + worker ----------
+# Все служебные сообщения (журнал, модерация, карточки с кнопками) идут через
+# одну очередь и один worker. Приёмники — ТОЛЬКО чаты: LOG_CHANNEL_ID и
+# MODERATION_CHAT_ID. В личку админам система не пишет никогда: ID
+# пользователя в *_CHAT_ID отклоняется ещё при чтении env (_chat_id).
+# Каждое событие уходит во ВСЕ настроенные чаты (не «первый успешный» —
+# иначе при двух чатах один оставался пустым). Полный провал — возврат
+# в очередь с паузой, до 5 кругов, потом событие уходит в stderr.
+
+_log_q = queue.Queue(maxsize=2000)
 LOG_TTL = 600  # рутинные уведомления живут в чате 10 минут, потом удаляются
 
 
-def log_event(text: str, keep: bool = False):
-    """Ставит событие в очередь журнала. Безопасно вызывать из любого места,
-    включая синхронный код. При переполнении — пишем в stderr, работу не ломаем.
-    keep=True — сообщение не удаляется (важные события: роли, баны, права)."""
-    try:
-        _log_q.put_nowait((f"// <b>лог</b> · {fmt_msk()}\n{DIV}\n\n{text}", keep))
-    except queue.Full:
-        logging.error("Очередь логов переполнена, событие потеряно: %s", text[:120])
+def _notify_targets():
+    """Чаты-приёмники. MODERATION_CHAT_ID первым — админ-группа важнее канала."""
+    out = []
+    for t in (MODERATION_CHAT_ID, LOG_CHANNEL_ID):
+        if t and t not in out:
+            out.append(t)
+    return out
 
 
-def log_notice(text: str):
-    """Важное событие в журнал без служебной шапки «лог» — для старта/остановки бота.
-    Не удаляется автоматически."""
+def _enqueue(item) -> bool:
+    """item = (text, keep, markup, tries). False — очередь переполнена."""
     try:
-        _log_q.put_nowait((text, True))
+        _log_q.put_nowait(item)
+        return True
     except queue.Full:
-        logging.error("Очередь логов переполнена, событие потеряно: %s", text[:120])
+        logging.error("Очередь уведомлений переполнена, событие потеряно: %s",
+                      str(item[0])[:120])
+        return False
+
+
+def log_event(text: str, keep: bool = False) -> bool:
+    """Событие журнала: шапка «лог · время» + текст. keep=True — не удалять.
+    Безопасно вызывать из любого места, включая синхронный код."""
+    return _enqueue((f"// <b>лог</b> · {fmt_msk()}\n{DIV}\n\n{text}", bool(keep), None, 0))
+
+
+def log_notice(text: str) -> bool:
+    """Важное служебное уведомление без шапки «лог» (старт/стоп бота, деплой)."""
+    return _enqueue((text, True, None, 0))
+
+
+def log_raw(text: str, keep: bool = False) -> bool:
+    """Текст уведомления с собственным оформлением — без шапки «лог»."""
+    return _enqueue((text, bool(keep), None, 0))
+
+
+def log_card(text: str, markup=None) -> bool:
+    """Сообщение с inline-кнопками (карточка модерации). Не удаляется."""
+    return _enqueue((text, True, markup, 0))
 
 
 async def _log_delete_later(bot, chat_id, message_id, delay=LOG_TTL):
-    """Удаляет рутинное уведомление из журнала через delay секунд."""
+    """Удаляет рутинное уведомление из чата журнала через delay секунд."""
     try:
         await asyncio.sleep(delay)
         await bot.delete_message(chat_id, message_id)
@@ -993,52 +1023,42 @@ async def _log_delete_later(bot, chat_id, message_id, delay=LOG_TTL):
         pass  # сообщение уже удалено/слишком старое — не страшно
 
 
-async def _log_worker(bot):
-    """Доставляет журнал в LOG_CHANNEL_ID (или в чат модерации, если канал не задан).
-    До 3 попыток с backoff; ошибка доставки не влияет на пользовательские операции.
-    Рутинные сообщения (keep=False) удаляются из чата через LOG_TTL секунд."""
-    targets = []
-    for t in (LOG_CHANNEL_ID, MODERATION_CHAT_ID):
-        if t and t not in targets:
-            targets.append(t)
+async def _deliver(bot, item):
+    text, keep = item[0], item[1]
+    markup = item[2] if len(item) > 2 else None
+    tries = item[3] if len(item) > 3 else 0
+    targets = _notify_targets()
     if not targets:
+        logging.error("Уведомление без чатов-приёмников (задайте LOG_CHANNEL_ID "
+                      "или MODERATION_CHAT_ID): %s", text[:120])
         return
+    delivered = False
+    for target in targets:
+        try:
+            m = await bot.send_message(target, text, reply_markup=markup)
+            if m is not None and not keep:
+                asyncio.create_task(_log_delete_later(bot, target, m.message_id))
+            delivered = True
+        except Exception as e:
+            logging.warning("Уведомление не доставлено в %s: %s", target, e)
+    if delivered:
+        return
+    # Ни один чат не принял — временный сбой? Возвращаем в очередь (до 5 кругов).
+    if tries < 5:
+        await asyncio.sleep(30)
+        _enqueue((text, keep, markup, tries + 1))
+    else:
+        logging.error("Уведомление потеряно после 5 попыток: %s", text[:120])
+
+
+async def _log_worker(bot):
+    """Единственный доставщик уведомлений. При наплыве событий держит
+    небольшой темп (~12/мин), чтобы не ловить flood-limit Telegram."""
     while True:
         item = await asyncio.to_thread(_log_q.get)
-        if isinstance(item, tuple):
-            text, keep = item[0], item[1]
-            tries = item[2] if len(item) > 2 else 0
-        else:
-            text, keep, tries = item, True, 0
-        delivered = False
-        for attempt in range(3):
-            # Пробуем все приёмники: если канал журнала недоступен боту,
-            # событие всё равно уйдёт в чат модерации.
-            for target in targets:
-                try:
-                    m = await bot.send_message(target, text)
-                    if not keep and m is not None:
-                        asyncio.create_task(_log_delete_later(bot, target, m.message_id))
-                    delivered = True
-                    break
-                except Exception as e:
-                    logging.warning("Журнал не доставлен в %s (попытка %s): %s", target, attempt + 1, e)
-            if delivered:
-                break
-            await asyncio.sleep(2 ** attempt)
-        # Временный сбой Telegram/сети — не теряем событие: возвращаем в очередь
-        # с паузой, до 5 кругов. Если чат модерации удалён/бота кикнули —
-        # после кругов сдаёмся и пишем в stderr.
-        if not delivered and tries < 5:
-            await asyncio.sleep(30)
-            try:
-                _log_q.put_nowait((text, keep, tries + 1))
-            except queue.Full:
-                pass
-        # Наплыв событий (много объявлений/отзывов разом) — журнал уходит
-        # примерно раз в минуту, админ-чат не забивается. В тишине — мгновенно.
+        await _deliver(bot, item)
         if _log_q.qsize() > 3:
-            await asyncio.sleep(55)
+            await asyncio.sleep(5)
 
 
 def log_block(title, *pairs):
@@ -2376,45 +2396,16 @@ async def deploy_changelog(bot):
         out.append("")
     out += ["Приятной игры на Radmir RP!"]
     text = f"{BRAND}\n{DIV}\n\n" + "\n".join(out)
-    # Шлём во ВСЕ настроенные приёмники: если LOG_CHANNEL_ID задан, но бот
-    # там не может писать (нет прав/канал закрыт) — журнал всё равно дойдёт
-    # до чата модерации. Читается только после хотя бы одной успешной доставки.
-    # Сначала шлём в чаты (канал журнала / чат модерации). Личку админов
-    # дёргаем только если ни один чат недоступен — иначе все логи
-    # дублируются в личку и забивают её.
-    chat_targets = []
-    for t in (LOG_CHANNEL_ID, MODERATION_CHAT_ID):
-        if t and t not in chat_targets:
-            chat_targets.append(t)
-    dm_targets = [t for t in sorted(OWNER_IDS | ADMIN_IDS) if t not in chat_targets]
-    async def _send(target):
-        for attempt in range(3):
-            try:
-                await bot.send_message(target, text)
-                return True
-            except Exception as e:
-                logging.warning("Журнал обновлений не доставлен в %s (попытка %s): %s",
-                                target, attempt + 1, e)
-                await asyncio.sleep(2 * (attempt + 1))
-        return False
-    sent = False
-    for target in chat_targets:
-        if await _send(target):
-            sent = True
-            break
-    if not sent:
-        for target in dm_targets:  # чаты недоступны — дублируем в личку админов
-            if await _send(target):
-                sent = True
-                break
-    if not sent:
+    # Доставка — через общую очередь уведомлений: сообщение уйдёт во ВСЕ
+    # чаты-приёмники (канал журнала + чат модерации) с ретраями при сбое.
+    # В личку админам журнал не дублируется — только если совсем нет чатов.
+    if not log_notice(text) and not _notify_targets():
+        logging.error("Журнал обновлений не доставлен: нет чатов-приёмников")
         return
     seen.update(hashlib.sha1(l.encode()).hexdigest() for l in lines)
     seen = set(list(seen)[-2000:]) if len(seen) > 2000 else seen
     q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))
-    if not chat_targets and not dm_targets:
-        log_notice(text)
 
 
 # ======================= БЭКАП НА GITHUB =======================
