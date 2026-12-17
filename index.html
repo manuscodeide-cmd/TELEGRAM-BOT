@@ -500,10 +500,11 @@ input.invalid{border-color:var(--danger)!important}
 .sp-corner{position:absolute;top:calc(16px + env(safe-area-inset-top));left:16px;width:46px;height:46px;border:0;padding:0;border-radius:15px;overflow:hidden;background:var(--surface);box-shadow:0 2px 4px rgba(24,24,27,.08),0 10px 24px rgba(24,24,27,.14);cursor:pointer;animation:spUp .6s cubic-bezier(.2,.8,.3,1) both;-webkit-tap-highlight-color:transparent}
 .sp-corner img{width:100%;height:100%;object-fit:cover;display:block}
 .sp-corner:active img{animation:spTap .4s ease}
-.sp-hello{margin:0;font-size:36px;font-weight:800;letter-spacing:-.03em;color:var(--text);animation:spUp .6s .08s cubic-bezier(.2,.8,.3,1) both}
+.sp-anim{width:228px;height:auto;display:block;margin-bottom:20px;animation:spUp .7s cubic-bezier(.2,.8,.3,1) both,spFloat 3.2s 1s ease-in-out infinite}
+.sp-hello{margin:0;font-size:30px;font-weight:800;letter-spacing:-.03em;color:var(--text);animation:spUp .6s .15s cubic-bezier(.2,.8,.3,1) both}
 .sp-name{margin-top:12px;font-size:15px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);animation:spUp .6s .2s cubic-bezier(.2,.8,.3,1) both}
-.sp-sub{margin-top:10px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .32s cubic-bezier(.2,.8,.3,1) both}
-.sp-line{margin-top:34px;width:110px;height:3px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .44s cubic-bezier(.2,.8,.3,1) both}
+.sp-sub{margin-top:10px;font-size:13px;color:var(--muted);font-weight:400;letter-spacing:.01em;animation:spUp .6s .38s cubic-bezier(.2,.8,.3,1) both}
+.sp-line{margin-top:34px;width:110px;height:3px;border-radius:99px;background:var(--line);overflow:hidden;position:relative;animation:spUp .6s .5s cubic-bezier(.2,.8,.3,1) both}
 .sp-line i{position:absolute;top:0;bottom:0;left:0;width:38%;border-radius:99px;background:var(--accent);animation:spSlide 1.5s cubic-bezier(.45,.05,.35,1) infinite}
 .sp-foot{padding-bottom:calc(30px + env(safe-area-inset-bottom));text-align:center;font-size:10px;letter-spacing:1.8px;text-transform:uppercase;color:var(--muted);opacity:.45;animation:spUp .6s .56s cubic-bezier(.2,.8,.3,1) both}
 .sp-credit{position:absolute;inset:0;z-index:3;display:none;place-items:center;background:rgba(10,12,18,.45);backdrop-filter:blur(4px)}
@@ -516,6 +517,7 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes spUp{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 @keyframes spSlide{0%{transform:translateX(-110%)}55%{transform:translateX(180%)}100%{transform:translateX(360%)}}
 @keyframes spTap{0%{transform:rotate(0)}40%{transform:rotate(-14deg) scale(.92)}100%{transform:none}}
+@keyframes spFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-7px)}}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 
 /* экран входа по ключу */
@@ -539,7 +541,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><button class="sp-corner" id="spCorner" type="button" aria-label="Логотип"><img src="logo.png" alt=""></button><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
+<div id="splash"><button class="sp-corner" id="spCorner" type="button" aria-label="Логотип"><img src="logo.png" alt=""></button><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><img class="sp-anim" src="/splash.gif" alt=""><h1 class="sp-hello">Привет!</h1><p class="sp-name">Купи. Продай.</p><p class="sp-sub">Пространство выгодных сделок.</p><div class="sp-line"><i></i></div></div><div class="sp-foot">Radmir RP · marketplace</div></div>
 <script src="/car_db.js?v=2"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=5"></script>
