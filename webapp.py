@@ -409,6 +409,16 @@ async def start(B, bot, port):
     async def health(request):
         return web.json_response({"ok": True, "service": "doska"})
 
+    async def app_version(request):
+        # Версия = mtime index.html: меняется при каждом деплое — клиент ловит обновления
+        try:
+            v = str(int(os.path.getmtime(os.path.join(HERE, "index.html"))))
+        except OSError:
+            v = "0"
+        resp = web.json_response({"v": v})
+        resp.headers["Cache-Control"] = "no-store"
+        return resp
+
     async def photo(request):
         name = request.match_info["name"]
         if not NAME_RE.match(name):
@@ -2345,7 +2355,7 @@ async def start(B, bot, port):
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one),
+        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/carimg/{name}", carimg_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
