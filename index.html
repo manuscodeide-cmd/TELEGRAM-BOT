@@ -92,7 +92,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .tile .pic{aspect-ratio:4/3}
 .tile .tb{padding:11px 12px 12px}
 .pic{position:relative;aspect-ratio:4/3;background:var(--soft);overflow:hidden}
-.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity .2s}
+.pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;opacity:0;transition:opacity .2s}
 .pic img.in{opacity:1}
 .pic .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .pic .none svg{width:44px;height:44px;stroke-width:1.2;opacity:.5}
@@ -164,7 +164,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .car{overflow:hidden;background:var(--soft);aspect-ratio:4/3;max-height:78vh;touch-action:pan-y;border-radius:var(--radius)}
 .car-t{display:flex;height:100%;will-change:transform}
 .car .s{flex:0 0 100%;width:100%;height:100%;position:relative}
-.car img{width:100%;height:100%;object-fit:cover;display:block}
+.car img{width:100%;height:100%;object-fit:contain;display:block}
 .dots{display:flex;justify-content:center;gap:5px;margin-top:10px}
 .dots i{width:6px;height:6px;border-radius:99px;background:var(--line);transition:width .2s,background .2s}
 .dots i.on{width:16px;background:var(--accent)}
