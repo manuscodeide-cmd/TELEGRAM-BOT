@@ -2568,7 +2568,7 @@ function casinoView(){
   updBet();updGo();
   const wrap=h('div',{class:'cz-wrap'},bal,rules,
     h('div',{class:'cz-sec'},'Фишки — нажимай, чтобы добавить к ставке'),chips,betLine,
-    h('div',{class:'cz-sec'},'Число — нажми на него (0 — джекпот-шанс)',grid,result,goBtn);
+    h('div',{class:'cz-sec'},'Число — нажми на него (0 — джекпот-шанс)'),grid,result,goBtn);
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Казино'),h('span',{},'Фан-игра · койны')));
   root.replaceChildren(headEl,wrap);
 }
@@ -2771,6 +2771,9 @@ if(['localhost','127.0.0.1'].includes(location.hostname)){
   const tick=async()=>{try{const t=await(await fetch('/',{cache:'no-store'})).text();let x=0;for(let i=0;i<t.length;i+=89)x=(x*31+t.charCodeAt(i))>>>0;if(sig&&x!==sig)location.reload();sig=x}catch(e){}};
   tick();setInterval(tick,3000);
 }
+</script>
+<script>/* страховка: если основной скрипт упал — сплэш не висит вечно */
+setTimeout(()=>{const s=document.getElementById('splash');if(s){s.classList.add('out');setTimeout(()=>s.remove(),700)}},9000);
 </script>
 </body>
 </html>
