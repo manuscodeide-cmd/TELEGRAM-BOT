@@ -694,6 +694,9 @@ input.invalid{border-color:var(--danger)!important}
 .cz-wheel-in svg{width:100%;display:block;border-radius:50%;box-shadow:0 10px 26px rgba(0,0,0,.35),0 0 0 5px #2a2013,0 0 0 7px #f5b73d}
 .cz-ball{position:absolute;left:50%;top:50%;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#ffffff,#c9cedb 70%,#8f96a8);box-shadow:0 2px 5px rgba(0,0,0,.5);z-index:3;pointer-events:none}
 .cz-pointer{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:10px solid transparent;border-right:10px solid transparent;border-top:15px solid #f5b73d;filter:drop-shadow(0 2px 2px rgba(0,0,0,.4));z-index:4}
+.cz-hist{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin:2px 0 10px;min-height:24px}
+.cz-hist span{width:26px;height:26px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.cz-hist .r{background:#c0272d}.cz-hist .b{background:#1d2129}.cz-hist .g{background:#0d7a38}
 .cz-result{margin-top:12px;text-align:center;font-weight:750;font-size:15px;min-height:22px}
 .cz-result.win{color:#15803d}
 .cz-result.lose{color:var(--muted)}
@@ -2536,7 +2539,7 @@ function lbRow(x,metric){
 /* ---------- казино: фан-игра на койны ---------- */
 const CZ_DENOMS=[1,5,10,25,50];
 const CZ_RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
-const _cz={denom:10,bets:{},rolling:false,wrot:0,bA:0};
+const _cz={denom:10,bets:{},rolling:false,wrot:0,bA:0,hist:[]};
 const czSave=()=>{localStorage.kpd_coins=''+S.coins};
 const czTotal=()=>Object.values(_cz.bets).reduce((a,b)=>a+b,0);
 /* звуки казино — синтезируем через WebAudio, файлов не надо */
@@ -2546,19 +2549,19 @@ const czTick=()=>czTone(1300+Math.random()*500,.045,.028,'square');
 const czWin=()=>{[523,659,784,1047].forEach((f,i)=>czTone(f,.22,.07,'triangle',i*.11));czTone(1319,.32,.05,'triangle',.5)};
 const czLose=()=>{czTone(220,.25,.05,'sawtooth');czTone(150,.32,.05,'sawtooth',.16)};
 /* колесо рулетки: европейская последовательность чисел, как в настоящем казино */
-const WHEEL_SEQ=[0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
-const WHEEL_SEG=360/37;
+const WHEEL_SEQ=[0,'00',32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
+const WHEEL_SEG=360/38;
 function czWheelSVG(){
-  const CX=100,CY=100,R=91,IN=77;
+  const CX=100,CY=100,R=91,IN=75;
   const pt=(a,r)=>{const t=(a-90)*Math.PI/180;return[CX+r*Math.cos(t),CY+r*Math.sin(t)]};
   let s='<svg viewBox="0 0 200 200"><circle cx="100" cy="100" r="97" fill="#3a2c17"/><circle cx="100" cy="100" r="93" fill="none" stroke="#f5b73d" stroke-width="2.5"/><g>';
   WHEEL_SEQ.forEach((n,i)=>{
     const a0=i*WHEEL_SEG,a1=(i+1)*WHEEL_SEG;
     const[x0,y0]=pt(a0,R),[x1,y1]=pt(a1,R),[x2,y2]=pt(a1,IN),[x3,y3]=pt(a0,IN);
-    const col=n===0?'#0d7a38':CZ_RED.has(n)?'#c0272d':'#1d2129';
+    const col=n===0?'#0d7a38':n==='00'?'#0d7a38':CZ_RED.has(n)?'#c0272d':'#1d2129';
     s+=`<path d="M100 100L${x0.toFixed(1)} ${y0.toFixed(1)}A${R} ${R} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}A${IN} ${IN} 0 0 0 ${x3.toFixed(1)} ${y3.toFixed(1)}Z" fill="${col}" stroke="rgba(255,255,255,.13)" stroke-width=".5"/>`;
     const am=(a0+a1)/2,[tx,ty]=pt(am,(R+IN)/2+1);
-    s+=`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="9" font-weight="800" fill="#ffffff" text-anchor="middle" dominant-baseline="central">${n}</text>`;
+    s+=`<text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" font-size="8" font-weight="800" fill="#ffffff" text-anchor="middle" dominant-baseline="central">${n}</text>`;
   });
   s+='</g><circle cx="100" cy="100" r="13" fill="#f5b73d"/><circle cx="100" cy="100" r="8.5" fill="#3a2c17"/><text x="100" y="101" font-size="9" font-weight="900" fill="#f5b73d" text-anchor="middle" dominant-baseline="central">K</text></svg>';
   return s;
@@ -2608,6 +2611,9 @@ function casinoView(){
   const wheelIn=h('div',{class:'cz-wheel-in'});wheelIn.innerHTML=czWheelSVG();
   const ball=h('div',{class:'cz-ball'});
   const wheel=h('div',{class:'cz-wheel'},wheelIn,ball,h('div',{class:'cz-pointer'}));
+  const histEl=h('div',{class:'cz-hist'});
+  const drawHist=()=>{histEl.replaceChildren(...(_cz.hist.length?_cz.hist.map(n=>h('span',{class:n===0||n==='00'?'g':CZ_RED.has(n)?'r':'b'},n)):[]))};
+  drawHist();
   const result=h('div',{class:'cz-result'});
   const goBtn=h('button',{class:'btn cz-go',type:'button',disabled:true},'Сделай ставку');
   const updGo=()=>{const t=czTotal();goBtn.disabled=_cz.rolling||t<1||t>S.coins;
@@ -2620,16 +2626,16 @@ function casinoView(){
     const placed={};Object.keys(_cz.bets).forEach(k=>placed[k]=_cz.bets[k]);
     _cz.bets={};Object.keys(cells).forEach(updCell);updTot();
     S.coins-=total;czSave();coinN.textContent=S.coins+' ';
-    const win=(Math.random()*37)|0;
+    const winIdx=(Math.random()*38)|0,win=WHEEL_SEQ[winIdx];
     /* колесо: доводим нужный сектор под указатель */
-    const wi=WHEEL_SEQ.indexOf(win),center=(wi+0.5)*WHEEL_SEG,cur=_cz.wrot;
+    const center=(winIdx+0.5)*WHEEL_SEG,cur=_cz.wrot;
     const delta=((((-center-(cur%360))%360)+360)%360)+360*6;
     _cz.wrot=cur+delta;
     wheelIn.style.transition='none';wheelIn.style.transform='rotate('+cur+'deg)';
     requestAnimationFrame(()=>{wheelIn.style.transition='transform 3.6s cubic-bezier(.12,.85,.18,1)';wheelIn.style.transform='rotate('+_cz.wrot+'deg)'});
-    /* шарик: несколько оборотов и остановка наверху */
+    /* шарик: крутится ПРОТИВ колеса, несколько оборотов и остановка наверху */
     const rad=Math.max(60,wheel.clientWidth*0.42),bA=_cz.bA;
-    _cz.bA=bA+360*7;
+    _cz.bA=bA-360*7;
     ball.style.transition='none';ball.style.transform='rotate('+bA+'deg) translateY('+(-rad)+'px)';
     requestAnimationFrame(()=>{ball.style.transition='transform 3.6s cubic-bezier(.18,.75,.2,1)';ball.style.transform='rotate('+_cz.bA+'deg) translateY('+(-rad)+'px)'});
     const tickIv=setInterval(czTick,300);setTimeout(()=>clearInterval(tickIv),3600);
@@ -2637,10 +2643,11 @@ function casinoView(){
     let ticks=0;const total2=40;
     const iv=setInterval(()=>{
       ticks++;
-      const show=(Math.random()*37)|0;
-      clearFlash();const sc=cells['n'+show];if(sc)sc.classList.add('flash');
+      const show=(Math.random()*38)|0,showNum=WHEEL_SEQ[show];
+      clearFlash();const sc=cells['n'+showNum];if(sc)sc.classList.add('flash');
       if(ticks<total2)return;
       clearInterval(iv);
+      _cz.hist.unshift(win);_cz.hist=_cz.hist.slice(0,10);drawHist();
       const hits=Object.keys(placed).filter(k=>czWins(k,win));
       const back=hits.reduce((a,k)=>a+placed[k]*2,0);
       hits.forEach(k=>cells[k]&&cells[k].classList.add('flash'));
@@ -2658,7 +2665,7 @@ function casinoView(){
   };
   updTot();updGo();
   const wrap=h('div',{class:'cz-wrap'},bal,rules,
-    h('div',{class:'cz-sec'},'Фишка — выбери номинал'),denWrap,betLine,wheel,
+    h('div',{class:'cz-sec'},'Фишка — выбери номинал'),denWrap,betLine,wheel,histEl,
     grid,result,goBtn);
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Казино'),h('span',{},'Фан-игра · койны')));
   root.replaceChildren(headEl,wrap);
