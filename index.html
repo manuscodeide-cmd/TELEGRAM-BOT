@@ -1332,7 +1332,7 @@ function reviewWizard(adId,onDone){
     const tx=txt.value.trim(),tp=tips.value.trim();
     if(!tx&&!tp)return toast('Напиши хотя бы пару слов — пустой отзыв не опубликуется');
     send.disabled=true;
-    try{await post('/api/review',{id:adId,rating:ratingVal,text:tx,tips:tp});toast('Отзыв опубликован');onDone()}catch(e){toast(e.message);send.disabled=false}
+    try{await post('/api/review',{id:adId,rating:ratingVal,text:tx,tips:tp});toast('Отзыв отправлен на проверку');onDone()}catch(e){toast(e.message);send.disabled=false}
   };
   function paint(){
     const s=steps[step];

@@ -475,9 +475,15 @@ def init_db():
         rating INTEGER NOT NULL CHECK (rating BETWEEN 1 AND 5),
         text TEXT DEFAULT '',
         ts INTEGER NOT NULL,
+        status TEXT DEFAULT 'active',
         UNIQUE (ad_id, user_id)
     )""")
     q("CREATE INDEX IF NOT EXISTS idx_reviews_seller ON reviews(seller_id)")
+    try:
+        q("ALTER TABLE reviews ADD COLUMN status TEXT DEFAULT 'active'")
+    except Exception:
+        pass
+    q("UPDATE reviews SET status='active' WHERE status IS NULL OR status=''")
     q("CREATE TABLE IF NOT EXISTS favs (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
     q("""CREATE TABLE IF NOT EXISTS fav_sellers (
         user_id INTEGER NOT NULL, seller_id INTEGER NOT NULL,
@@ -1114,8 +1120,8 @@ def profile_stats(uid):
                SUM(status='pending') AS pending,
                COALESCE(SUM(COALESCE(tears,0)),0) AS tears
              FROM ads WHERE user_id=?""", (now, uid), "one") or {}
-    rev = q("SELECT ROUND(AVG(rating),1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=?", (uid,), "one") or {}
-    given = q("SELECT COUNT(*) AS n FROM reviews WHERE user_id=?", (uid,), "one") or {}
+    rev = q("SELECT ROUND(AVG(rating),1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=? AND status='active'", (uid,), "one") or {}
+    given = q("SELECT COUNT(*) AS n FROM reviews WHERE user_id=? AND status='active'", (uid,), "one") or {}
     favs = q("SELECT COUNT(*) AS n FROM favs WHERE user_id=?", (uid,), "one") or {}
     unlocks = q("SELECT COUNT(*) AS n FROM contact_unlocks WHERE user_id=?", (uid,), "one") or {}
     return {
@@ -1237,7 +1243,7 @@ def seller_rating(uid):
     """Средняя оценка продавца по всем его объявлениям."""
     if not uid:
         return None, 0
-    r = q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=?", (uid,), "one")
+    r = q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=? AND status='active'", (uid,), "one")
     return (r["av"], r["n"]) if r else (None, 0)
 
 
@@ -2182,6 +2188,66 @@ async def moderate(c: CallbackQuery, bot: Bot):
             await c.answer(msg, show_alert=True)
         return
 
+    await c.answer("Неизвестная команда", show_alert=True)
+
+
+@router.callback_query(F.data.startswith("modrev:"))
+async def moderate_review(c: CallbackQuery, bot: Bot):
+    """Модерация отзывов из группы: modrev:ok:{id} / modrev:no:{id}."""
+    if not MODERATION_CHAT_ID or c.message is None or not is_moderation_chat(c.message.chat):
+        await c.answer("Это решается в группе модерации", show_alert=True)
+        return
+    if not await can_moderate_chat(bot, c.from_user.id, c.message.chat.id):
+        await c.answer("Нет доступа. Добавь бота в группу модерации.", show_alert=True)
+        return
+    parts = c.data.split(":")
+    try:
+        action, rid = parts[1], int(parts[2])
+    except (IndexError, ValueError):
+        await c.answer("Не понял команду", show_alert=True)
+        return
+    rev = q("SELECT * FROM reviews WHERE id=?", (rid,), "one")
+    if not rev:
+        await c.answer("Отзыв не найден", show_alert=True)
+        return
+    if rev["status"] != "pending":
+        await c.answer("Уже обработано другим модератором", show_alert=True)
+        return
+    ad = get_ad(rev["ad_id"])
+    title = ad["title"] if ad else "объявление"
+    who = esc(await actor_name(bot, c.from_user.id))
+    if action == "ok":
+        q("UPDATE reviews SET status='active' WHERE id=? AND status='pending'", (rid,))
+        award_xp(rev["seller_id"], f"review_seller:{rid}", 5, title)
+        award_xp(rev["user_id"], f"review_given:{rid}", 2, title)
+        note = (f"{BRAND}\n{DIV}\n\n// <b>новый отзыв</b>\n\n"
+                f"По объявлению #{rev['ad_id']} — оценка {rev['rating']} из 5")
+        rt = dec(rev["text"] or "")
+        tips = dec(rev["tips"] or "")
+        if rt:
+            note += "\n«" + esc(rt) + "»"
+        if tips:
+            note += "\n\nСовет покупателям: " + esc(tips)
+        try:
+            await bot.send_message(rev["seller_id"], note)
+        except Exception:
+            pass
+        await c.message.edit_text(f"Отзыв #{rid} одобрен и опубликован.\nРешил: {who} · {fmt_msk()}")
+        log_moderation(rev["ad_id"], c.from_user.id, "review_ok", "", 0)
+        await c.answer("Опубликован")
+        return
+    if action == "no":
+        q("DELETE FROM reviews WHERE id=? AND status='pending'", (rid,))
+        try:
+            await bot.send_message(rev["user_id"],
+                                   f"{BRAND}\n{DIV}\n\n// <b>отзыв отклонён</b>\n\n"
+                                   f"Твой отзыв к объявлению #{rev['ad_id']} не прошёл проверку и не опубликован.")
+        except Exception:
+            pass
+        await c.message.edit_text(f"Отзыв #{rid} отклонён.\nРешил: {who} · {fmt_msk()}")
+        log_moderation(rev["ad_id"], c.from_user.id, "review_no", "", 0)
+        await c.answer("Отклонён")
+        return
     await c.answer("Неизвестная команда", show_alert=True)
 
 

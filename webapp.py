@@ -208,6 +208,11 @@ async def start(B, bot, port):
         B.q("ALTER TABLE reviews ADD COLUMN tips TEXT DEFAULT ''")
     except Exception:
         pass
+    try:
+        B.q("ALTER TABLE reviews ADD COLUMN status TEXT DEFAULT 'active'")
+    except Exception:
+        pass
+    B.q("UPDATE reviews SET status='active' WHERE status IS NULL OR status=''")
     # Система варнов для штаба
     B.q("""CREATE TABLE IF NOT EXISTS user_warns (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -340,8 +345,8 @@ async def start(B, bot, port):
 
     AD_SQL = ("SELECT ads.*, (SELECT COUNT(*) FROM favs WHERE ad_id=ads.id) AS likes, "
               "(SELECT COUNT(*) FROM views WHERE ad_id=ads.id) AS views_n, "
-              "(SELECT ROUND(AVG(rating), 1) FROM reviews WHERE seller_id=ads.user_id) AS rating, "
-              "(SELECT COUNT(*) FROM reviews WHERE seller_id=ads.user_id) AS reviews_n, "
+              "(SELECT ROUND(AVG(rating), 1) FROM reviews WHERE seller_id=ads.user_id AND status='active') AS rating, "
+              "(SELECT COUNT(*) FROM reviews WHERE seller_id=ads.user_id AND status='active') AS reviews_n, "
               "(SELECT display_name FROM users WHERE user_id=ads.user_id) AS seller_name, "
               "(SELECT game_nick FROM users WHERE user_id=ads.user_id) AS seller_gnick FROM ads ")
 
@@ -857,12 +862,12 @@ async def start(B, bot, port):
         if kind == "sellers":
             rows = B.q("""SELECT u.user_id, u.display_name, u.avatar_url, u.game_nick, u.game_id, u.xp, u.level,
                            (SELECT COUNT(*) FROM ads a WHERE a.user_id=u.user_id AND a.status='sold') AS sold,
-                           (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.seller_id=u.user_id) AS rating,
-                           (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id) AS reviews,
-                           (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id AND r.rating>=4) AS pos
+                           (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active') AS rating,
+                           (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active') AS reviews,
+                           (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active' AND r.rating>=4) AS pos
                          FROM users u
                          WHERE (SELECT COUNT(*) FROM ads a WHERE a.user_id=u.user_id AND a.status='sold')>0
-                            OR (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id)>0
+                            OR (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active')>0
                          ORDER BY sold DESC, rating DESC, reviews DESC, u.xp DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
                 gn = pubtxt(B.dec(r["game_nick"]))
@@ -876,8 +881,8 @@ async def start(B, bot, port):
         else:
             rows = B.q("""SELECT u.user_id, u.display_name, u.avatar_url, u.game_nick, u.game_id, u.xp, u.level,
                            (SELECT COUNT(*) FROM ads a WHERE a.user_id=u.user_id AND a.status='sold') AS sold,
-                           (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.seller_id=u.user_id) AS rating,
-                           (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id) AS reviews
+                           (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active') AS rating,
+                           (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active') AS reviews
                          FROM users u WHERE u.xp>0 OR u.level>1
                          ORDER BY u.xp DESC, sold DESC, u.last_seen DESC LIMIT 100""", fetch="all")
             for i, r in enumerate(rows, 1):
@@ -1293,8 +1298,8 @@ async def start(B, bot, port):
                        (SELECT COUNT(*) FROM ads a WHERE a.user_id=u.user_id) AS ads_total,
                        (SELECT COUNT(*) FROM ads a WHERE a.user_id=u.user_id AND a.status='active') AS ads_active,
                        (SELECT COUNT(*) FROM ads a WHERE a.user_id=u.user_id AND a.status='sold') AS ads_sold,
-                       (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id) AS reviews,
-                       (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.seller_id=u.user_id) AS rating
+                       (SELECT COUNT(*) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active') AS reviews,
+                       (SELECT ROUND(AVG(r.rating),1) FROM reviews r WHERE r.seller_id=u.user_id AND r.status='active') AS rating
                      FROM users u WHERE {where} ORDER BY u.last_seen DESC LIMIT 50""", args, "all")
         now = int(time.time())
         for r in rows:
@@ -1511,6 +1516,7 @@ async def start(B, bot, port):
         return web.json_response({"ok": True})
 
     MOD_ACTIONS = {"approve": "одобрил", "reject": "отклонил", "remove": "удалил",
+                   "review_ok": "одобрил отзыв", "review_no": "отклонил отзыв",
                    "approve_recovered": "одобрил (восстановлено)", "ban_author": "забанил автора",
                    "auto_pending_reports": "жалоб стало много — на проверку",
                    "self_remove": "продавец снял сам", "edit": "отредактировал"}
@@ -1963,7 +1969,7 @@ async def start(B, bot, port):
         uid = request["user"]["id"]
         seller_id = ad["user_id"]
         # Отзывы уровня продавца — как рейтинг в ленте (seller_id), а не только по этому объявлению.
-        stat = B.q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=?",
+        stat = B.q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=? AND status='active'",
                    (seller_id,), "one")
         rows = B.q("""SELECT rv.id, rv.ad_id, rv.rating, rv.text, rv.tips, rv.ts, rv.user_id,
                             u.display_name, u.game_nick, u.level, a.title AS ad_title,
@@ -1972,14 +1978,16 @@ async def start(B, bot, port):
                       FROM reviews rv
                       LEFT JOIN users u ON u.user_id=rv.user_id
                       LEFT JOIN ads a ON a.id=rv.ad_id
-                      WHERE rv.seller_id=? ORDER BY rv.ts DESC LIMIT 50""", (uid, seller_id), "all")
+                      WHERE rv.seller_id=? AND rv.status='active' ORDER BY rv.ts DESC LIMIT 50""", (uid, seller_id), "all")
         unlocked = B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one") is not None
         own = seller_id == uid
-        already = B.q("SELECT 1 FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, uid), "one") is not None
+        prev_rev = B.q("SELECT status FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, uid), "one")
+        already = prev_rev is not None
         return web.json_response({
             "rating": stat["av"], "count": stat["n"],
             "can": unlocked and not own and not already,
             "reason": ("Это твоё объявление" if own else
+                       "Отзыв уже на проверке" if prev_rev and prev_rev["status"] == "pending" else
                        "Ты уже оставил отзыв" if already else
                        "" if unlocked else "Отзыв могут оставить покупатели, открывшие контакты"),
             "items": [{"id": r["id"], "ad_id": r["ad_id"], "ad": B.dec(r["ad_title"] or ""),
@@ -2012,29 +2020,36 @@ async def start(B, bot, port):
             return err("Своё объявление оценить нельзя")
         if not B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one"):
             return err("Сначала открой контакты продавца")
-        written = B.q("""INSERT OR IGNORE INTO reviews (ad_id, seller_id, user_id, rating, text, tips, ts)
-                         VALUES (?,?,?,?,?,?,?)""",
+        written = B.q("""INSERT OR IGNORE INTO reviews (ad_id, seller_id, user_id, rating, text, tips, ts, status)
+                         VALUES (?,?,?,?,?,?,?,'pending')""",
                       (ad_id, ad["user_id"], uid, rating, B.enc(text), B.enc(tips), int(time.time())), "rows")
         if not written:
-            return err("Ты уже оставил отзыв", 409)
+            prev = B.q("SELECT status FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, uid), "one")
+            return err("Отзыв уже на проверке" if prev and prev["status"] == "pending" else "Ты уже оставил отзыв", 409)
         rev = B.q("SELECT id FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, uid), "one")
-        if rev:
-            B.award_xp(ad["user_id"], f"review_seller:{rev['id']}", 5, ad["title"])
-            B.award_xp(uid, f"review_given:{rev['id']}", 2, ad["title"])
-        note = (f"{B.BRAND}\n{B.DIV}\n\n// <b>новый отзыв</b>\n\n"
-                f"По объявлению #{ad_id} — оценка {rating} из 5")
+        rid = rev["id"] if rev else 0
+        author = B.q("SELECT display_name, game_nick FROM users WHERE user_id=?", (uid,), "one") or {}
+        aname = pubtxt(B.dec(author.get("game_nick") or "")) or pubtxt(B.dec(author.get("display_name") or "")) or f"id {uid}"
+        card = (f"{B.BRAND}\n{B.DIV}\n\n// <b>отзыв на проверке</b>\n\n"
+                f"#{rid} · объявление #{ad_id} «{B.esc(B.dec(ad['title']))}»\n"
+                f"Оценка: {rating} из 5\nАвтор: {B.esc(aname)} (id {uid})")
         if text:
-            note += "\n«" + B.esc(text) + "»"
+            card += "\n«" + B.esc(text) + "»"
         if tips:
-            note += "\n\nСовет покупателям: " + B.esc(tips)
-        try:
-            await bot.send_message(ad["user_id"], note)
-        except Exception:
-            pass
-        await B.mod_log(bot, B.log_block("Новый отзыв",
-                                         ("объявление", f"#{ad_id}"), ("оценка", f"{rating}/5"),
-                                         ("автор отзыва", f"id {uid}"), ("когда", B.fmt_msk())))
-        return web.json_response({"ok": True})
+            card += "\n\nСовет покупателям: " + B.esc(tips)
+        if B.MODERATION_CHAT_ID:
+            try:
+                kb = B.InlineKeyboardMarkup(inline_keyboard=[[
+                    B.InlineKeyboardButton(text="Одобрить", callback_data=f"modrev:ok:{rid}"),
+                    B.InlineKeyboardButton(text="Отклонить", callback_data=f"modrev:no:{rid}")]])
+                await bot.send_message(B.MODERATION_CHAT_ID, card, reply_markup=kb)
+            except Exception as e:
+                logging.warning("Не удалось отправить отзыв на модерацию: %s", e)
+        await B.mod_log(bot, B.log_block("Отзыв на проверке",
+                                         ("отзыв", f"#{rid}"), ("объявление", f"#{ad_id}"),
+                                         ("оценка", f"{rating}/5"), ("автор отзыва", f"id {uid}"),
+                                         ("когда", B.fmt_msk())))
+        return web.json_response({"ok": True, "pending": True})
 
     async def review_report(request):
         uid = request["user"]["id"]

@@ -178,6 +178,14 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
                                       json={"id": ad_id, "rating": 5,
                                             "text": "Всё отлично, быстро", "tips": "Отвечает сразу"})
         self.assertEqual(status, 200, data)
+        # отзыв ушёл на модерацию: публично его ещё нет, повторно оставить нельзя
+        status, rv = await self.api("get", f"/api/reviews?ad_id={ad_id}", uid=6000)
+        self.assertEqual(rv["count"], 0)
+        self.assertFalse(rv["can"])
+        self.assertIn("проверке", rv["reason"])
+        rid = bot.q("SELECT id FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, 6000), "one")["id"]
+        # модератор одобряет
+        bot.q("UPDATE reviews SET status='active' WHERE id=?", (rid,))
         status, rv = await self.api("get", f"/api/reviews?ad_id={ad_id}", uid=6000)
         self.assertEqual(rv["count"], 1)
         self.assertEqual(rv["items"][0]["rating"], 5)
