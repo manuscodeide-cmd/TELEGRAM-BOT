@@ -1415,8 +1415,8 @@ function openForm(){
     const lines=[];
     if(info.d)lines.push('Привод: '+info.d);
     if(info.s)lines.push('Максимальная скорость: '+info.s);
-    if(info.t){const ev=/%/.test(info.t)||/электро/i.test(info.f||'');lines.push((ev?'Аккумулятор: ':'Объём: ')+info.t)}
-    if(info.f)lines.push('Тип топлива: '+info.f);
+    if(info.t){const ev=/%/.test(info.t)||/электро/i.test(info.f||'');lines.push(ev?('Батарея: '+info.t.replace('%',' кВт·ч')):('Объём: '+info.t))}
+    if(info.f)lines.push('Топливо: '+({'92':'АИ-92','95':'АИ-95','98':'АИ-98','DT':'Дизель','Электрокар':'Электро','электро':'Электро'}[info.f]||info.f));
     /* Не затираем текст пользователя: характеристики добавляем, только если описание пустое
        или в нём уже лежат автоподставленные характеристики этой же модели. */
     const spec=lines.join('\n');
@@ -1461,12 +1461,13 @@ function openForm(){
     if(q>0&&u>0){price.value=fmt(q*u);phint.textContent=totWord+': '+q+' '+plural(q,['кейс','кейса','кейсов'])+' × '+fmt(u)+' ₽ = '+fmt(q*u)+' ₽';caseTotal.textContent=''}
     else{price.value='';phint.textContent=(buying?'Укажи, сколько кейсов ищешь и цену за штуку':'Укажи количество и цену за штуку')+' — итог посчитается сам';caseTotal.textContent=''}
   }
-  const gardenLoc=h('input',{type:'text',maxlength:40,placeholder:'Выбери локацию или впиши свою',list:'gardenLocs'});
-  const gardenLocDl=h('datalist',{id:'gardenLocs'},GARDEN_LOCS.map(l=>h('option',{value:l})));
+  const gardenLoc=h('input',{type:'text',maxlength:40,placeholder:'Выбери локацию или впиши свою',autocomplete:'off'});
+  const gardenLocChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px;margin-top:6px'},
+    GARDEN_LOCS.map(l=>{const b=h('button',{type:'button',class:'chip'},l);b.onclick=()=>{gardenLoc.value=l;[...gardenLocChips.children].forEach(x=>x.classList.toggle('on',x===b));haptic()};return b}));
   const gardenHours=h('input',{type:'text',inputmode:'numeric',maxlength:3,placeholder:'2–168'});
   gardenHours.oninput=()=>{gardenHours.value=gardenHours.value.replace(/\D/g,'').slice(0,3)};
   const gardenBox=h('div',{class:'sec',style:'display:none'},
-    h('label',{},'Локация огорода'),gardenLoc,gardenLocDl,
+    h('label',{},'Локация огорода'),gardenLocChips,gardenLoc,
     h('label',{},'Срок аренды, часов ',h('em',{},'2–168')),gardenHours,
     h('div',{class:'hint',style:'margin-top:6px'},'В игре аренда огорода — от 2 до 168 часов, 5.000–10.000 ₽/час. Укажи, где находится огород и на сколько часов сдаёшь.'));
   function syncGarden(){gardenBox.style.display=(st.cat==='Недвижимость'&&st.subcat==='Огороды'&&st.kind==='rent')?'block':'none'}
