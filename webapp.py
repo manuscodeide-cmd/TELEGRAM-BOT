@@ -362,7 +362,9 @@ async def start(B, bot, port):
         }
 
     async def index(request):
-        return web.FileResponse(os.path.join(HERE, "index.html"))
+        resp = web.FileResponse(os.path.join(HERE, "index.html"))
+        resp.headers["Cache-Control"] = "no-cache"   # WebView не должен держать старую вёрстку
+        return resp
 
     async def car_db(request):
         resp = web.FileResponse(CAR_DB_PATH)

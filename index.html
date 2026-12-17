@@ -1525,6 +1525,7 @@ function openForm(){
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
+    if(cat==='Недвижимость'&&!st.subcat&&kioskNum.value.trim())st.subcat='Киоски'; // подстраховка: номер киоска указан — значит подкатегория Киоски
     const needSubs=CAT_SUBS[cat]||[];
     if(needSubs.length&&!needSubs.includes(st.subcat))return toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
     let caseQty=1,caseUnit=0;
