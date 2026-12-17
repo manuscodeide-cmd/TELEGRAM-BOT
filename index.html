@@ -30,7 +30,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
 }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
-body{padding-bottom:calc(84px + env(safe-area-inset-bottom));min-height:100vh;overflow-x:hidden}
+body{padding-bottom:calc(74px + env(safe-area-inset-bottom));min-height:100vh;overflow-x:hidden}
 body.kb{padding-bottom:16px}
 body.kb .nav{display:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -55,8 +55,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .logo{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;flex:1}
 .head .brand .srv{flex:none}
 .logo b{font-size:18px;font-weight:750;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.logo-wrap{position:relative;display:inline-flex;flex:none}
-.logo-img{width:40px;height:40px;flex:none;display:block;border-radius:23%;object-fit:cover;box-shadow:0 2px 6px rgba(24,24,27,.14)}
+.logo-wrap{position:relative;display:inline-flex;flex:none;transition:transform .65s cubic-bezier(.3,1.35,.4,1);transform:perspective(420px) rotateY(var(--lgy,0deg)) rotateZ(var(--lgx,0deg));will-change:transform}
+body.lg-down .logo-wrap{transform:perspective(420px) translate(-26px,54vh) rotateZ(-80deg)}
+.logo-img{width:34px;height:34px;flex:none;display:block;border-radius:23%;object-fit:cover;box-shadow:0 2px 6px rgba(24,24,27,.14)}
 .brand-r{display:flex;align-items:center;gap:8px;flex:none}
 .brand-fav{display:inline-flex;color:#d64545}
 .brand-fav svg{width:16px;height:16px;fill:currentColor;stroke:none}
@@ -135,16 +136,16 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .credit{text-align:center;font-size:11px;color:var(--muted);opacity:.6;padding:18px 0 8px;letter-spacing:.03em}
 
 /* ---------- нижняя навигация ---------- */
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:stretch;padding:10px 12px calc(10px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(24,24,27,.08)}
-.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;color:var(--muted);padding:8px 2px;position:relative;min-width:0;border-radius:14px;transition:color .15s;white-space:nowrap}
-.nav button svg{width:23px;height:23px;display:block;flex:none}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;display:flex;align-items:stretch;padding:7px 12px calc(7px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--surface) 92%,transparent);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);border-top:1px solid var(--line);box-shadow:0 -8px 24px rgba(24,24,27,.08)}
+.nav button{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);padding:5px 2px;position:relative;min-width:0;border-radius:12px;transition:color .15s;white-space:nowrap}
+.nav button svg{width:22px;height:22px;display:block;flex:none}
 .nav button.on{color:var(--accent);font-weight:700}
-.nav .add{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;color:var(--muted);padding:8px 2px;min-width:0;border-radius:14px;line-height:1.15}
-.nav .plus{width:42px;height:42px;border-radius:14px;border:0;background:linear-gradient(160deg,var(--lg1),var(--lg2));display:grid;place-items:center;color:#fff;box-shadow:0 5px 12px color-mix(in srgb,var(--lg2) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .12s ease}
+.nav .add{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11px;color:var(--muted);padding:5px 2px;min-width:0;border-radius:12px;line-height:1.15}
+.nav .plus{width:38px;height:38px;border-radius:13px;border:0;background:linear-gradient(160deg,var(--lg1),var(--lg2));display:grid;place-items:center;color:#fff;box-shadow:0 5px 12px color-mix(in srgb,var(--lg2) 40%,transparent),inset 0 1px 0 rgba(255,255,255,.28);transition:transform .12s ease}
 .nav .plus svg{width:21px;height:21px;stroke-width:2.4}
 .nav .plus:active{transform:scale(.9)}
 .nav .dot{position:absolute;top:2px;left:calc(50% + 6px);background:var(--danger);color:#fff;font-size:10px;min-width:16px;height:16px;line-height:16px;text-align:center;padding:0 4px;border-radius:8px}
-@media(max-width:380px){.nav button{font-size:10.5px;gap:3px}.nav button svg{width:21px;height:21px}.nav .plus{width:36px;height:36px;border-radius:12px}.nav .plus svg{width:18px;height:18px}}
+@media(max-width:380px){.nav button{font-size:10.5px;gap:2px;padding:4px 2px}.nav button svg{width:20px;height:20px}.nav .plus{width:34px;height:34px;border-radius:12px}.nav .plus svg{width:17px;height:17px}}
 
 /* ---------- экраны ---------- */
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -609,9 +610,28 @@ let _logoN=0;
 function logoEl(cls){
   const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="#ffffff" stroke="#e4e4e8" stroke-width="2"/><rect x="15" y="15" width="98" height="98" rx="24" fill="url(#lgg'+n+')"/><g transform="translate(24 32) scale(0.125)" fill="#ffffff"><path d="M171.3 96H224v96H111.3l30.4-75.9C146.5 104 158.2 96 171.3 96zM272 192V96h81.2c9.7 0 18.9 4.4 25 12l67.2 84H272zm256.2 1L428.2 68c-18.2-22.8-45.8-36-75-36H171.3c-39.3 0-74.6 23.9-89.1 60.3L40.6 196.4C16.8 205.8 0 228.9 0 256V368c0 17.7 14.3 32 32 32H65.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H385.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H608c17.7 0 32-14.3 32-32V320c0-65.2-48.8-119-111.8-127zM434.7 368a48 48 0 1 1 90.5 32 48 48 0 1 1 -90.5-32zM160 336a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></g></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><g transform="translate(24 32) scale(0.125)" fill="#ffffff"><path d="M171.3 96H224v96H111.3l30.4-75.9C146.5 104 158.2 96 171.3 96zM272 192V96h81.2c9.7 0 18.9 4.4 25 12l67.2 84H272zm256.2 1L428.2 68c-18.2-22.8-45.8-36-75-36H171.3c-39.3 0-74.6 23.9-89.1 60.3L40.6 196.4C16.8 205.8 0 228.9 0 256V368c0 17.7 14.3 32 32 32H65.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H385.3c7.6 45.4 47.1 80 94.7 80s87.1-34.6 94.7-80H608c17.7 0 32-14.3 32-32V320c0-65.2-48.8-119-111.8-127zM434.7 368a48 48 0 1 1 90.5 32 48 48 0 1 1 -90.5-32zM160 336a48 48 0 1 1 0 96 48 48 0 1 1 0-96z"/></g><circle cx="103" cy="103" r="16" fill="#0f172a" stroke="#ffffff" stroke-width="3"/><text x="103" y="109.5" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,\'Segoe UI\',Roboto,Arial,sans-serif" font-size="17" font-weight="800" fill="#ffffff">14</text></svg></span>';
   return t.content.firstChild;
 }
+/* наклон телефона: логотип виляет; тряска: падает к стенке, ещё раз — встаёт */
+(function(){
+  let _lgDown=false,_lastA=null,_shakeN=0;
+  function _perm(){try{if(window.DeviceMotionEvent&&DeviceMotionEvent.requestPermission){DeviceMotionEvent.requestPermission().catch(function(){})}}catch(e){}}
+  document.addEventListener('pointerdown',_perm,{once:true});
+  window.addEventListener('deviceorientation',function(e){
+    if(_lgDown)return;
+    const g=e.gamma||0,b=e.beta||0;
+    const r=Math.max(-10,Math.min(10,g*0.7));
+    document.documentElement.style.setProperty('--lgy',r.toFixed(1)+'deg');
+    document.documentElement.style.setProperty('--lgx',(r*0.35).toFixed(1)+'deg');
+  });
+  window.addEventListener('devicemotion',function(e){
+    const a=e.accelerationIncludingGravity;if(!a)return;
+    const m=Math.sqrt((a.x||0)*(a.x||0)+(a.y||0)*(a.y||0)+(a.z||0)*(a.z||0));
+    if(_lastA!=null){const d=Math.abs(m-_lastA);if(d>14){_shakeN++;document.body.classList.toggle('lg-down',_shakeN%2===1)}}
+    _lastA=m;
+  });
+})();
 let tg=null;
 tgReady.then(()=>{tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}});
 const splashEl=document.getElementById('splash');
