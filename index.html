@@ -923,7 +923,7 @@ function drawList(){
   const key=[S.tab,S.favTab,S.cat,S.sub,S.kind,S.q,S.pmin,S.pmax,S.sort,(S.me.favs||[]).length,S.dataV||0].join('|');
   if(!S.loaded){listEl.replaceChildren(h('div',{class:'grid'},[1,2,3,4].map(()=>h('div',{class:'tile sk'},h('div',{class:'pic'}),h('div',{class:'tb'},h('div',{class:'l',style:'width:60%'}),h('div',{class:'l'}))))));renderKey='';rendered=0;gridEl=null;return}
   if(!r.length){drawRecent();listEl.replaceChildren(h('div',{class:'empty'},h('b',{},S.tab==='favs'?'В избранном пусто':'Ничего не найдено'),S.tab==='favs'?'Нажми на сердечко у объявления, чтобы сохранить его.':(S.ads.length?'Попробуй другое слово или категорию.':'Объявлений пока нет. Нажми «+» внизу и подай первое.')));renderKey=key;rendered=0;gridEl=null;return}
-  if(key!==renderKey||!gridEl){ // фильтры/данные сменились — полная перерисовка
+  if(key!==renderKey||!gridEl||!listEl.contains(gridEl)){ // фильтры/данные сменились или грид отсоединили (возврат из карточки) — полная перерисовка
     drawRecent();
     gridEl=h('div',{class:'grid'});
     const n=Math.min(S.shown,r.length);
