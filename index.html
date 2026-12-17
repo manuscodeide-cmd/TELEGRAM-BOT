@@ -1448,13 +1448,26 @@ function openForm(){
   const vehPick=vehiclePicker('',applyCar,()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(n=>carMake(n)===st.make);return l});
   const makeRow=h('div',{class:'chips',style:'gap:6px;flex-wrap:wrap'});
   const makeBtns=[];
-  const makeVal=m=>{st.make=m;makeBtns.forEach(b=>b.classList.toggle('on',b._m===m));vehPick.input.dispatchEvent(new Event('input'))};
+  const makeVal=m=>{st.make=m;makeBtns.forEach(b=>b.classList.toggle('on',b._m===m));vehPick.input.dispatchEvent(new Event('input'));
+    if(m){const rep=VEHICLE_LIST.find(n=>carMake(n)===m);const ph=rep&&CAR_IMG_DB[carNorm(rep)];if(ph){carPhoto.src=ph;carPhoto.style.display='block'}}};
   [['','Все марки'],...MAKES.map(m=>[m,m])].forEach(([mv,ml])=>{const b=h('button',{type:'button',class:'chip',onclick:()=>makeVal(mv)},ml);b._m=mv;makeBtns.push(b);makeRow.append(b)});
   makeVal('');
+  const carPhoto=h('img',{style:'display:none;width:100%;max-height:190px;object-fit:cover;border-radius:var(--radius);margin-top:8px',alt:'Фото авто'});
+  const specIn=(ph,val='')=>h('input',{type:'text',maxlength:60,placeholder:ph,value:val});
+  const hpIn=specIn('Лошадиные силы, л.с.');
+  const spdIn=specIn('Макс. скорость');
+  const drvIn=specIn('Привод');
+  const engIn=specIn('Объём / батарея');
+  const fuelIn=specIn('Топливо');
+  const specGrid=h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px'},
+    h('div',{},h('label',{},'Лошадиные силы'),hpIn),h('div',{},h('label',{},'Макс. скорость'),spdIn),
+    h('div',{},h('label',{},'Привод'),drvIn),h('div',{},h('label',{},'Объём / батарея'),engIn),
+    h('div',{style:'grid-column:1/-1'},h('label',{},'Топливо'),fuelIn));
   const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — появится список моделей.');
   const carFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Марка'),makeRow,
-    h('label',{},'Модель ТС'),vehPick.box,
+    h('label',{},'Модель ТС'),vehPick.box,carPhoto,
+    specGrid,
     h('label',{},'Тюнинг'),tuning,
     stageBox,
     h('label',{},'Износ'),wear,
@@ -1475,18 +1488,19 @@ function openForm(){
     if(!info)return;
     if(info.c){const ns=CLASS_MAP[info.c]||info.c;if((CAT_SUBS['Транспорт']||[]).includes(ns)){st.subcat=ns;st.item='';subFree.value='';[...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===ns))}}
     if(info.p){price.value=fmt(info.p);price.oninput()}
-    const lines=[];
-    if(info.d)lines.push('Привод: '+info.d);
-    if(info.s)lines.push('Максимальная скорость: '+info.s);
-    if(info.t){const ev=/%/.test(info.t)||/электро/i.test(info.f||'');lines.push(ev?('Батарея: '+info.t.replace('%',' кВт·ч')):('Объём: '+info.t))}
-    if(info.f)lines.push('Топливо: '+({'92':'АИ-92','95':'АИ-95','98':'АИ-98','DT':'Дизель','Электрокар':'Электро','электро':'Электро'}[info.f]||info.f));
-    /* Не затираем текст пользователя: характеристики добавляем, только если описание пустое
-       или в нём уже лежат автоподставленные характеристики этой же модели. */
-    const spec=lines.join('\n');
-    if(!desc.value.trim()||desc.value.includes('Привод:')||desc.value.includes('Максимальная скорость:'))desc.value=spec;
-    else if(spec&&!desc.value.includes(spec))desc.value=desc.value.replace(/\s+$/,'')+'\n'+spec;
+    drvIn.value=info.d||'';spdIn.value=info.s||'';
+    engIn.value=info.t?((/%/.test(info.t)||/электро/i.test(info.f||''))?'Батарея '+info.t.replace('%',' кВт·ч'):'Объём '+info.t):'';
+    fuelIn.value=({'92':'АИ-92','95':'АИ-95','98':'АИ-98','DT':'Дизель','Электрокар':'Электро','электро':'Электро'}[info.f]||info.f||'');
+    const ph=CAR_IMG_DB[carNorm(car)];if(ph){carPhoto.src=ph;carPhoto.style.display='block'}else carPhoto.style.display='none';
     syncStock();
   }
+  const specLines=()=>{const L=[];const v=x=>x.value.trim();
+    if(v(hpIn))L.push('Лошадиные силы: '+v(hpIn)+' л.с.');
+    if(v(spdIn))L.push('Максимальная скорость: '+v(spdIn));
+    if(v(drvIn))L.push('Привод: '+v(drvIn));
+    if(v(engIn))L.push(v(engIn));
+    if(v(fuelIn))L.push('Топливо: '+v(fuelIn));
+    return L.join('\n')};
   const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес');
   const bizFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Бизнес'),bizPick.box,
@@ -1580,7 +1594,8 @@ function openForm(){
     if(!price.value.trim())return toast('Укажи цену');
     if(pn==null)return toast('Цена не распознана: напиши 350.000.000 или 5кк');
     if(pn>1000000000)return toast('Максимум 1.000.000.000');
-    if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
+    const specTxt=(st.cat==='Транспорт'&&st.subcat)?specLines():'';
+    if((desc.value.trim()+' '+specTxt).trim().length<10)return toast('Описание: минимум 10 символов');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
     const isCarF=cat==='Транспорт';
@@ -1611,6 +1626,7 @@ function openForm(){
       if(!kn)return toast('Укажи номер киоска');
       descText='Киоск №'+kn+' · ТЦ «Leka»\n\n'+descText;
     }
+    if(specTxt)descText=(descText?descText.replace(/\s+$/,'')+'\n':'')+specTxt;
     const fd=new FormData();fd.append('kind',st.kind);fd.append('category',cat);fd.append('subcategory',st.subcat||'');
     const isCar=cat==='Транспорт';fd.append('vehicle',isCar?vehPick.input.value.trim():'');fd.append('tuning',isCar?tuning.value.trim():'');fd.append('stage',isCar?st.stage:'');fd.append('wear',isCar?wear.value.trim():'');
     fd.append('title',title.value);fd.append('price',String(pn));fd.append('description',descText);
