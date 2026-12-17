@@ -252,9 +252,11 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .f textarea{min-height:120px;resize:vertical}
 .veh{position:relative}
 .veh-list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);max-height:220px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--sh-pop)}
-.veh-item{display:block;width:100%;text-align:left;padding:11px 13px;border-bottom:1px solid var(--line2);font-size:14px}
+.veh-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:11px 13px;border-bottom:1px solid var(--line2);font-size:14px}
 .veh-item:last-child{border-bottom:0}
 .veh-item:active,.veh-item:hover{background:var(--soft)}
+.veh-mke{width:22px;height:22px;margin-right:0}
+.veh-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .veh-empty{padding:11px 13px;color:var(--muted);font-size:13px}
 .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
 .sec{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:4px 16px 16px;margin-bottom:12px;box-shadow:var(--sh-card)}
@@ -1387,14 +1389,20 @@ const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boo
 const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
 const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
-const mkImgEl=m=>{const u=mkSrc(m);return u?h('img',{src:u,alt:'',class:'mke',loading:'lazy',draggable:'false'}):null};
+const mkImgEl=m=>{const u=mkSrc(m);return u?h('img',{src:u,alt:'',class:'mke veh-mke',loading:'lazy',draggable:'false'}):null};
+/* кириллица в запросе -> латиница: 'бмв' найдёт BMW */
+const CYR2LAT={а:'a',б:'b',в:'v',г:'g',д:'d',е:'e',ё:'e',ж:'zh',з:'z',и:'i',й:'y',к:'k',л:'l',м:'m',н:'n',о:'o',п:'p',р:'r',с:'c',т:'t',у:'u',ф:'f',х:'h',ц:'c',ч:'ch',ш:'sh',щ:'sch',ъ:'',ы:'y',ь:'',э:'e',ю:'yu',я:'ya'};
+const cyrQ=s=>VEH_NORM(s).replace(/[а-яё]/g,c=>CYR2LAT[c]||c).replace(/\s+/g,'');
+const vehQueries=s=>{const a=cyrQ(s);const b=a.replace(/v/g,'w');return b===a?[a]:[a,b]}; // 'бмв'->'bmw' тоже
+const vehQuery=s=>cyrQ(s);
 function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни вводить модель'){
   const input=h('input',{type:'text',maxlength:120,placeholder:ph,autocomplete:'off',value});
   const list=h('div',{class:'veh-list',style:'display:none'});
   const show=()=>{
-    const q=VEH_NORM(input.value.trim());
-    const P=typeof pool==='function'?pool():pool;const items=q?P.filter(v=>VEH_NORM(v).includes(q)):P.slice(0,80);
-    list.replaceChildren(...(items.length?items.slice(0,100).map(v=>h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},v)):h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')));
+    const qs=vehQueries(input.value);const q=qs[0];
+    const P=typeof pool==='function'?pool():pool;
+    const items=q?P.filter(v=>{const n=vehQuery(v);return qs.some(x=>n.includes(x))}):P.slice(0,80);
+    list.replaceChildren(...(items.length?items.slice(0,100).map(v=>{const mk=CAR_INDEX[carNorm(v)]?carMake(v):'';return h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},mkImgEl(mk),h('span',{class:'veh-nm'},v))}):h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')));
     list.style.display='block';
   };
   input.addEventListener('focus',show);
@@ -1507,12 +1515,7 @@ function openForm(){
   ['Нет','Stage 1','Stage 2','Stage 3'].forEach(sv=>{const b=h('button',{type:'button',onclick:()=>stageVal(sv==='Нет'?'':sv)},sv);b._v=sv==='Нет'?'':sv;stageBtns.push(b);stageRow.append(b)});
   stageVal('');
   const stageBox=h('div',{},h('label',{},'Стейдж'),stageRow);
-  const vehPick=vehiclePicker('',applyCar,()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(n=>carMake(n)===st.make);return l});
-  const makeRow=h('div',{class:'chips',style:'gap:6px;flex-wrap:wrap'});
-  const makeBtns=[];
-  const makeVal=m=>{st.make=m;makeBtns.forEach(b=>b.classList.toggle('on',b._m===m));vehPick.input.dispatchEvent(new Event('input'))};
-  [['','Все марки'],...MAKES.map(m=>[m,m])].forEach(([mv,ml])=>{const b=h('button',{type:'button',class:'chip',onclick:()=>makeVal(mv)},ml);b._m=mv;makeBtns.push(b);makeRow.append(b)});
-  makeVal('');
+  const vehPick=vehiclePicker('',applyCar,()=>{let l=vehiclesForSub(st.subcat);const mk=carMake(vehPick.input.value);if(MAKES.includes(mk))l=l.filter(n=>carMake(n)===mk);return l});
   const specIn=(ph,val='')=>h('input',{type:'text',maxlength:60,placeholder:ph,value:val});
   const hpIn=specIn('Лошадиные силы, л.с.');
   const spdIn=specIn('Макс. скорость');
@@ -1525,13 +1528,12 @@ function openForm(){
     h('div',{style:'grid-column:1/-1'},h('label',{},'Топливо'),fuelIn));
   const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — появится список моделей.');
   const carFields=h('div',{class:'sec',style:'display:none'},
-    h('label',{},'Марка'),makeRow,
-    h('div',{style:'display:flex;align-items:center;justify-content:space-between'},h('label',{style:'margin:0'},'Модель ТС'),h('button',{type:'button',class:'btn sm sec',onclick:()=>carCatalog(n=>{vehPick.input.value=n;vehPick.input.dispatchEvent(new Event('input'));makeVal(carMake(n)||'');applyCar(n)},()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(x=>carMake(x)===st.make);return l})},'Каталог')),vehPick.box,
+    h('div',{style:'display:flex;align-items:center;justify-content:space-between'},h('label',{style:'margin:0'},'Марка и модель'),h('button',{type:'button',class:'btn sm sec',onclick:()=>carCatalog(n=>{vehPick.input.value=n;vehPick.input.dispatchEvent(new Event('input'));applyCar(n)},()=>{let l=vehiclesForSub(st.subcat);const mk=carMake(vehPick.input.value);if(MAKES.includes(mk))l=l.filter(x=>carMake(x)===mk);return l})},'Каталог')),vehPick.box,
     specGrid,
     h('label',{},'Тюнинг'),tuning,
     stageBox,
     h('label',{},'Износ'),wear,
-    h('div',{class:'hint',style:'margin-top:8px'},'Модель можно выбрать из списка или вписать вручную — подставятся класс, цена и характеристики.'));
+    h('div',{class:'hint',style:'margin-top:8px'},'Впиши марку или модель — например «bmw», «бмв» или «M5» — и выбери из списка с эмблемами. Или жми «Каталог» для полного списка RADMIR.'));
   function syncCar(){
     const isT=st.cat==='Транспорт';
     carFields.style.display=isT&&st.subcat?'block':'none';
