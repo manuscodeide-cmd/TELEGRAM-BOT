@@ -1484,9 +1484,8 @@ function openForm(){
     const kis=st.cat==='Недвижимость'&&st.subcat==='Киоски';
     const rentOk=st.cat==='Недвижимость'&&st.subcat==='Огороды'; // «Сдаю» только для огородов
     kioskBox.style.display=kis?'block':'none';
-    if(kis&&st.kind!=='sell')setKind('sell'); // киоски только продаются — сдачи нет
-    else if(st.kind==='rent'&&!rentOk)setKind('sell');
-    kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=(kis&&b._k&&b._k!=='sell')||(!rentOk&&b._k==='rent');b.disabled=dis;b.style.opacity=dis?.4:''}));
+    if(st.kind==='rent'&&!rentOk)setKind('sell');
+    kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=!rentOk&&b._k==='rent';b.disabled=dis;b.style.opacity=dis?.4:''}));
   }
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'display:none'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
@@ -1525,7 +1524,7 @@ function openForm(){
     if(desc.value.trim().length<10)return toast('Описание: минимум 10 символов');
     const c=readContact(contact.value);if(!c)return toast('Контакт: @username или номер в игре (22-22-88)');
     if(!nickOk(nick.value))return toast('Ник в игре: только латиница и подчёркивание, например Name_Surname');
-    if(cat==='Недвижимость'&&!st.subcat&&kioskNum.value.trim())st.subcat='Киоски'; // подстраховка: номер киоска указан — значит подкатегория Киоски
+    if(cat==='Недвижимость'&&!st.subcat&&(kioskNum.value.trim()||kioskLoc.value.trim()))st.subcat='Киоски'; // подстраховка: поля киоска заполнены — значит подкатегория Киоски
     const needSubs=CAT_SUBS[cat]||[];
     if(needSubs.length&&!needSubs.includes(st.subcat))return toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');
     let caseQty=1,caseUnit=0;
