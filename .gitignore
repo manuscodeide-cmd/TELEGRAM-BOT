@@ -6,3 +6,6 @@ uploads/
 *.db-journal
 *.db-wal
 *.db-shm
+wiki_*.txt
+file_*.gif
+file_*.png

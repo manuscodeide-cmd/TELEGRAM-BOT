@@ -532,6 +532,19 @@ input.invalid{border-color:var(--danger)!important}
 .upd b{font-size:13.5px;color:var(--text)}
 .upd small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 .upd .btn{margin-left:auto;flex:none}
+.mke{width:18px;height:18px;object-fit:contain;flex:none;vertical-align:-4px;margin-right:5px}
+.mke-lg{width:30px;height:30px;object-fit:contain;flex:none}
+.cat-wrap{display:flex;gap:10px;height:62vh}
+.cat-makes{width:40%;min-width:120px;overflow-y:auto;border-right:1px solid var(--line);padding-right:8px;display:flex;flex-direction:column;gap:2px}
+.cat-item{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:var(--radius-sm);border:0;background:none;text-align:left;cursor:pointer;font-size:13px;color:var(--text);-webkit-tap-highlight-color:transparent}
+.cat-item.on{background:var(--accent-soft)}
+.cat-item img{width:24px;height:24px;object-fit:contain;flex:none}
+.cat-item span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat-models{flex:1;overflow-y:auto;display:flex;flex-direction:column}
+.cat-models button{display:block;width:100%;text-align:left;padding:10px 12px;border-radius:var(--radius-sm);border:0;background:none;font-size:13.5px;color:var(--text);cursor:pointer}
+.cat-models button:active{background:var(--accent-soft)}
+.cat-models small{display:block;color:var(--muted);font-size:11px;margin-top:2px}
+.cat-q{width:100%;padding:10px 12px;border-radius:var(--radius-sm);border:1px solid var(--line);background:var(--soft);color:var(--text);font-size:14px;margin-bottom:10px;box-sizing:border-box}
 
 /* экран входа по ключу */
 .key-gate{min-height:72vh;display:flex;align-items:center;justify-content:center;padding:24px}
@@ -555,9 +568,10 @@ input.invalid{border-color:var(--danger)!important}
 <body>
 <div id="root"></div>
 <div id="splash"><div class="sp-glow"></div><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-badge" id="spBadge"><i class="sp-ring"></i></div><h1 class="sp-title">Купи-продай</h1><p class="sp-sub">барахолка Radmir RP</p><p class="sp-status" id="spStatus"></p><div class="sp-line"><i></i></div></div><div class="sp-foot">объявления · ключи · для игроков</div></div>
-<script src="/car_db.js?v=2"></script>
+<script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
-<script src="/car_img.js?v=5"></script>
+<script src="/car_img.js?v=6"></script>
+<script src="/make_img.js?v=1"></script>
 <script>
 /* совместимость со старыми WebView в Telegram: полифиллы базовых API */
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent='';for(var i=0;i<arguments.length;i++){var n=arguments[i];this.append(n&&n.nodeType?n:document.createTextNode(n))}};
@@ -799,7 +813,9 @@ function tile(a,i){
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
   }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
   const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),like,picCount);
-  return h('div',{class:'tile'+(a.status==='sold'?' sold':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),h('div',{class:'ttl'},a.title||''),
+  const vehMk=a.vehicle?carMake(a.vehicle):'';
+  const vehMkEl=vehMk?mkImgEl(vehMk):null;
+  return h('div',{class:'tile'+(a.status==='sold'?' sold':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
     h('div',{class:'sub'},h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
 }
 async function toggleFav(a,btn){
@@ -1238,7 +1254,7 @@ function openAd(a,fromMine){
       h('div',{class:'card'},h('h3',{},'Описание'),h('p',{class:'desc'},a.description)),
       (a.vehicle||a.tuning||a.stage||a.wear)?h('div',{class:'card',style:'margin-top:10px'},
         h('h3',{},'Техника'),
-        a.vehicle?h('div',{class:'row'},h('div',{},h('small',{},'Модель')),h('b',{},a.vehicle)):null,
+        a.vehicle?h('div',{class:'row'},h('div',{},h('small',{},'Модель')),h('b',{style:'display:flex;align-items:center;gap:6px'},mkImgEl(carMake(a.vehicle)),a.vehicle)):null,
         a.tuning?h('div',{class:'row'},h('div',{},h('small',{},'Тюнинг')),h('b',{},a.tuning)):null,
         a.stage?h('div',{class:'row'},h('div',{},h('small',{},'Стейдж')),h('b',{},a.stage)):null,
         a.wear?h('div',{class:'row'},h('div',{},h('small',{},'Износ')),h('b',{},wearFmt(a.wear))):null):null,
@@ -1364,10 +1380,14 @@ const BIZ_NAMES=Object.keys(BIZ_INDEX).map(k=>BIZ_INDEX[k].n);
 const BIZ_LIST=[...new Map(BIZ_NAMES.map(v=>[bizNorm(v),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 const bizInfo=name=>BIZ_INDEX[bizNorm(name)]||null;
 const BIZ_TYPES=[...new Set(Object.values(BIZ_INDEX).map(v=>v.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
-/* Марки авто — выводим из базы машин (CAR_DB), только те что реально есть */
-const MAKE_ALIAS={'alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mini':'Mini'};
-const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';return MAKE_ALIAS[w]||(w.charAt(0).toUpperCase()+w.slice(1))};
-const MAKES=[...new Set(VEHICLE_LIST.map(carMake).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+/* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
+const MAKE_ALIAS={'alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge'};
+const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';const c=w.replace(/[^a-zа-я0-9-]/g,'');return MAKE_ALIAS[c]||(c?c[0].toUpperCase()+c.slice(1):'')};
+const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru'));
+const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
+const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
+const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
+const mkImgEl=m=>{const u=mkSrc(m);return u?h('img',{src:u,alt:'',class:'mke',loading:'lazy',draggable:'false'}):null};
 function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни вводить модель'){
   const input=h('input',{type:'text',maxlength:120,placeholder:ph,autocomplete:'off',value});
   const list=h('div',{class:'veh-list',style:'display:none'});
@@ -1384,6 +1404,30 @@ function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни ввод�
 }
 const subLabel=c=>c;
 const SUB_CLASS={'Эконом':'Низкий класс','Средний':'Средний класс','Премиум':'Премиум класс'};
+function carCatalog(onPick,pool){
+  const s=sheetShell('Каталог авто');s.body.classList.add('f');
+  const P=typeof pool==='function'?pool():pool;
+  const byMake={};P.forEach(n=>{const m=carMake(n)||'Прочее';(byMake[m]=byMake[m]||[]).push(n)});
+  const makes=Object.keys(byMake).sort((a,b)=>a.localeCompare(b,'ru'));
+  const q=h('input',{type:'search',placeholder:'Марка или модель…',autocomplete:'off',class:'cat-q'});
+  const left=h('div',{class:'cat-makes'});
+  const right=h('div',{class:'cat-models'});
+  const wrap=h('div',{class:'cat-wrap'},left,right);
+  s.body.append(q,wrap);
+  let cur=makes[0]||'';
+  const drawMakes=()=>{
+    const t=VEH_NORM(q.value.trim());
+    const list=makes.filter(m=>{if(t&&!VEH_NORM(m).includes(t)&&!byMake[m].some(n=>VEH_NORM(n).includes(t)))return false;return true});
+    left.replaceChildren(...(list.length?list.map(m=>{const b=h('button',{type:'button',class:'cat-item'+(m===cur?' on':''),onclick:()=>{cur=m;drawMakes();drawModels()}},mkImgEl(m),h('span',{},m+' ('+byMake[m].length+')'));return b}):[h('div',{class:'veh-empty'},'Ничего не найдено')]));
+  };
+  const drawModels=()=>{
+    const t=VEH_NORM(q.value.trim());
+    const list=(byMake[cur]||[]).filter(n=>!t||VEH_NORM(n).includes(t)||VEH_NORM(carMake(n)).includes(t));
+    right.replaceChildren(...(list.length?list.map(n=>{const i=carInfo(n);return h('button',{type:'button',onclick:()=>{s.close();onPick(n)}},n,i?h('small',{},[i.c,i.p?fmt(i.p)+' ₽':'',i.s?i.s+' км/ч':''].filter(Boolean).join(' · ')):null)}):[h('div',{class:'veh-empty'},'Нет моделей')]));
+  };
+  q.oninput=()=>{drawMakes();drawModels()};
+  drawMakes();drawModels();
+}
 const vehiclesForSub=sub=>{
   if(SUB_CLASS[sub])return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&i.c===SUB_CLASS[sub]});
   if(sub==='Мото-Вело')return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&(i.m||i.c==='')});
@@ -1466,7 +1510,7 @@ function openForm(){
   const carHint=h('div',{class:'hint',style:'display:none'},'Сначала выбери подгруппу транспорта — появится список моделей.');
   const carFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Марка'),makeRow,
-    h('label',{},'Модель ТС'),vehPick.box,carPhoto,
+    h('div',{style:'display:flex;align-items:center;justify-content:space-between'},h('label',{style:'margin:0'},'Модель ТС'),h('button',{type:'button',class:'btn sm sec',onclick:()=>carCatalog(n=>{vehPick.input.value=n;vehPick.input.dispatchEvent(new Event('input'));makeVal(carMake(n)||'');applyCar(n)},()=>{let l=vehiclesForSub(st.subcat);if(st.make)l=l.filter(x=>carMake(x)===st.make);return l})},'Каталог')),vehPick.box,carPhoto,
     specGrid,
     h('label',{},'Тюнинг'),tuning,
     stageBox,
@@ -1835,7 +1879,7 @@ function editAd(a){
   const stage=h('input',{type:'text',maxlength:50,value:a.stage||'',placeholder:'Например: Stage 1, Stage 2'});
   const wear=h('input',{type:'text',inputmode:'numeric',maxlength:3,value:(a.wear||'').replace(/\D/g,'').slice(0,3),placeholder:'0–100'});
   wear.oninput=()=>{wear.value=wear.value.replace(/\D/g,'').slice(0,3)};
-  const carBox=h('div',{style:'margin-top:10px'},h('label',{},'Модель ТС'),vehPick.box,h('label',{},'Тюнинг'),tuning,h('label',{},'Стейдж'),stage,h('label',{},'Износ'),wear);
+  const carBox=h('div',{style:'margin-top:10px'},h('div',{style:'display:flex;align-items:center;justify-content:space-between'},h('label',{style:'margin:0'},'Модель ТС'),h('button',{type:'button',class:'btn sm sec',onclick:()=>carCatalog(n=>{vehPick.input.value=n;vehPick.input.dispatchEvent(new Event('input'))},VEHICLE_LIST)},'Каталог')),vehPick.box,h('label',{},'Тюнинг'),tuning,h('label',{},'Стейдж'),stage,h('label',{},'Износ'),wear);
   const syncCar=()=>{carBox.style.display=cat.value==='Транспорт'?'block':'none'};
   /* Кейсы: количество × цена за штуку */
   const isCase=()=>cat.value==='Кейсы';
