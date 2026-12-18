@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
 <title>Купи-продай</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 128 128'%3E%3Crect width='128' height='128' rx='24' fill='%232563eb'/%3E%3Ctext x='64' y='75' text-anchor='middle' font-family='Arial,sans-serif' font-size='64' font-weight='900' fill='%23fff'%3E14%3C/text%3E%3C/svg%3E">
+<link rel="icon" href="/logo.png">
 <script>
 /* Telegram WebApp грузим неблокирующе: вне Telegram (локальный запуск) скрипт может быть недоступен */
 const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';const t=setTimeout(res,2000);s.onload=s.onerror=()=>{clearTimeout(t);res()};document.head.appendChild(s)});
@@ -67,8 +67,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .logo b{font-size:18px;font-weight:750;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .logo-wrap{display:inline-flex;flex:none}
 .logo-wrap svg{display:block}
-.logo-img{width:34px;height:34px;flex:none;display:block}
-.sp-mark-img{width:88px;height:88px;display:block}
+.logo-wrap img{display:block;object-fit:contain}
+.logo-img{width:34px;height:34px;flex:none}
+.sp-mark-img{width:88px;height:88px}
 .brand-r{display:flex;align-items:center;gap:8px;flex:none}
 .brand-fav{display:inline-flex;color:#d64545}
 .brand-fav svg{width:16px;height:16px;fill:currentColor;stroke:none}
@@ -557,7 +558,12 @@ input.invalid{border-color:var(--danger)!important}
 #splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease,visibility .5s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
 .sp-in{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text);padding-bottom:6vh}
-.sp-mark{margin-bottom:22px;cursor:pointer;animation:spUp .8s cubic-bezier(.22,.61,.36,1) both}
+.sp-mark{position:relative;width:104px;height:104px;margin-bottom:24px;cursor:pointer;animation:spUp .8s cubic-bezier(.22,.61,.36,1) both}
+.sp-logo{width:104px;height:104px;display:block}
+.sp-ring{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);transform:rotate(-90deg);pointer-events:none}
+.sp-ring circle{fill:none;stroke-width:3}
+.sp-ring-bg{stroke:var(--line)}
+.sp-ring-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:345.6;stroke-dashoffset:345.6;transition:stroke-dashoffset .3s cubic-bezier(.22,.61,.36,1)}
 .sp-name{font-size:14px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:34px;animation:spUp .8s .15s cubic-bezier(.22,.61,.36,1) both}
 .sp-line{width:min(220px,56vw);height:3px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .8s .3s cubic-bezier(.22,.61,.36,1) both}
 .sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:999px;background:var(--accent);transition:width .35s cubic-bezier(.22,.61,.36,1)}
@@ -598,7 +604,7 @@ input.invalid{border-color:var(--danger)!important}
 /* экран входа по ключу */
 .key-gate{min-height:72vh;display:flex;align-items:center;justify-content:center;padding:24px}
 .kg{width:100%;max-width:340px;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:28px 22px 24px;text-align:center;box-shadow:var(--sh-card)}
-.kg-logo{width:64px;height:64px;display:block;margin:0 auto 14px}
+.kg-logo{width:64px;height:64px;margin:0 auto 14px}
 .kg h2{margin:0 0 4px;font-size:20px;font-weight:750;letter-spacing:-.01em}
 .kg .desc{color:var(--muted);font-size:13px;margin:0 0 18px}
 .kg input{width:100%;height:50px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface2);padding:0 14px;text-align:center;letter-spacing:.1em;font-weight:650;font-size:15px;text-transform:uppercase}
@@ -671,7 +677,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-mark" id="spBadge"></div><div class="sp-name">Купи-продай</div><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-mark" id="spBadge"><img class="sp-logo" src="/logo.png" alt="Купи-продай" draggable="false"><svg class="sp-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="sp-ring-bg" cx="60" cy="60" r="55"/><circle class="sp-ring-fg" id="spRingFg" cx="60" cy="60" r="55"/></svg></div><div class="sp-name">Купи-продай</div><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=2"></script>
@@ -681,21 +687,18 @@ input.invalid{border-color:var(--danger)!important}
 if(!Element.prototype.replaceChildren)Element.prototype.replaceChildren=function(){this.textContent='';for(var i=0;i<arguments.length;i++){var n=arguments[i];this.append(n&&n.nodeType?n:document.createTextNode(n))}};
 if(!Array.prototype.flat)Array.prototype.flat=function(){var r=[];for(var i=0;i<this.length;i++){var v=this[i];if(Array.isArray(v))for(var j=0;j<v.length;j++)r.push(v[j]);else r.push(v)}return r};
 if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.length;i++)o[a[i][0]]=a[i][1];return o};
-/* логотип: минимальная эмблема «14» — синий знак, читается в обеих темах */
-let _logoN=0;
+/* логотип — новый фирменный знак logo.png, везде один и тот же */
 function logoEl(cls){
-  const n=++_logoN;
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" class="'+cls+'" aria-hidden="true"><defs><linearGradient id="lgg'+n+'" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4f8bff"/><stop offset="1" stop-color="#1d4ed8"/></linearGradient></defs><rect width="128" height="128" rx="30" fill="url(#lgg'+n+')"/><text x="64" y="70" text-anchor="middle" dominant-baseline="central" font-family="Arial,sans-serif" font-size="66" font-weight="900" letter-spacing="-3" fill="#ffffff">14</text></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><img class="'+cls+'" src="/logo.png" alt="Купи-продай" draggable="false"></span>';
   return t.content.firstChild;
 }
 let tg=null;
 tgReady.then(()=>{tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.expand()}catch(e){}}});
 const splashEl=document.getElementById('splash');
-try{document.getElementById('spBadge').appendChild(logoEl('sp-mark-img'))}catch(e){}
 const splashStart=Date.now();
 let splashDone=false;
-function hideSplash(){if(splashDone)return;splashDone=true;_spDone=true;clearInterval(_spJoke);splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),750)}
+function hideSplash(){if(splashDone)return;splashDone=true;_spDone=true;_spPct=100;if(_spBar)_spBar.style.width='100%';if(_spPctEl)_spPctEl.textContent='100%';if(_spRing)_spRing.style.strokeDashoffset='0';clearInterval(_spJoke);splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),750)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
 (function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit'),car=document.getElementById('spCar');
@@ -706,9 +709,9 @@ cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX')
 function spStatus(t){const el=document.getElementById('spStatus');if(el){el.textContent=t;el.classList.toggle('on',t==='Готово')}}
 /* прогресс 1→100% + шуточные статусы, если грузится долго */
 let _spPct=1,_spDone=false,_spJoke=null,_spBase='';
-const _spBar=document.getElementById('spBar'),_spPctEl=document.getElementById('spPct');
+const _spBar=document.getElementById('spBar'),_spPctEl=document.getElementById('spPct'),_spRing=document.getElementById('spRingFg'),_spRC=345.6;
 const SP_JOKES=['Фармим вирты на перекупе…','Торгуемся за Bentley…','Ждём байеров с кэшем…','Крутим карточки вRubin…','Перекуп у подъезда закончил…','Считаем фишки на района…','Объявления уже в пути…'];
-setInterval(()=>{if(_spDone)return;_spPct=Math.min(92,_spPct+Math.random()*2.6+0.5);if(_spBar)_spBar.style.width=_spPct+'%';if(_spPctEl)_spPctEl.textContent=Math.floor(_spPct)+'%'},130);
+setInterval(()=>{if(_spDone)return;_spPct=Math.min(92,_spPct+Math.random()*2.6+0.5);if(_spBar)_spBar.style.width=_spPct+'%';if(_spPctEl)_spPctEl.textContent=Math.floor(_spPct)+'%';if(_spRing)_spRing.style.strokeDashoffset=(_spRC*(1-_spPct/100)).toFixed(1)},130);
 function spJokes(on){clearInterval(_spJoke);_spJoke=null;if(!on)return;let k=0;_spJoke=setInterval(()=>{if(_spDone||Date.now()-splashStart<4500)return;const el=document.getElementById('spStatus');if(el&&_spBase)el.textContent=SP_JOKES[k++%SP_JOKES.length]},2400)}
 function spBase(t){_spBase=t;const el=document.getElementById('spStatus');if(el){el.textContent=t;el.classList.toggle('on',t==='Готово')}}
 setTimeout(hideSplash,6000);
