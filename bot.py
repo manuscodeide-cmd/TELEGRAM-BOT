@@ -973,10 +973,23 @@ _log_q = queue.Queue(maxsize=2000)
 LOG_TTL = 600  # рутинные уведомления живут в чате 10 минут, потом удаляются
 
 
+def mod_chat_id():
+    """Эффективный ID чата модерации: переопределение из БД
+    (команда /modchat внутри группы) или MODERATION_CHAT_ID из env.
+    Числовой ID (-100...) — @username не везде работает для API."""
+    try:
+        r = q("SELECT value FROM meta WHERE key='mod_chat_id'", fetch="one")
+        if r and r["value"]:
+            return int(r["value"])
+    except Exception:
+        pass
+    return MODERATION_CHAT_ID
+
+
 def _notify_targets():
-    """Чаты-приёмники. MODERATION_CHAT_ID первым — админ-группа важнее канала."""
+    """Чаты-приёмники. Чат модерации первым — админ-группа важнее канала."""
     out = []
-    for t in (MODERATION_CHAT_ID, LOG_CHANNEL_ID):
+    for t in (mod_chat_id(), LOG_CHANNEL_ID):
         if t and t not in out:
             out.append(t)
     return out
@@ -1110,7 +1123,7 @@ _KEEP_LOG_TITLES = ("Права администратора", "Привилег
 async def mod_log(bot, text: str, keep: bool = False):
     """Строка в журнал модерации. Идёт через общую очередь — доставку гарантирует worker.
     Важные события (роли, баны, варны, права) остаются в чате, рутинные — 10 минут."""
-    if LOG_CHANNEL_ID or MODERATION_CHAT_ID:
+    if mod_chat_id() or LOG_CHANNEL_ID:
         if not keep:
             keep = any(t in text for t in _KEEP_LOG_TITLES)
         log_event(text, keep=keep)
@@ -1278,16 +1291,17 @@ def public_profile(uid):
 
 
 def is_moderation_chat(chat):
-    if not MODERATION_CHAT_ID:
+    ref = mod_chat_id()
+    if not ref:
         return False
     cid = getattr(chat, "id", None)
-    if isinstance(MODERATION_CHAT_ID, int) and cid == MODERATION_CHAT_ID:
+    if isinstance(ref, int) and cid == ref:
         return True
     if _MOD_CHAT_ID and cid == _MOD_CHAT_ID:
         return True
-    if isinstance(MODERATION_CHAT_ID, int):
+    if isinstance(ref, int):
         return False
-    want = str(MODERATION_CHAT_ID).lstrip("@").lower()
+    want = str(ref).lstrip("@").lower()
     return (getattr(chat, "username", None) or "").lower() == want
 
 
@@ -1297,7 +1311,7 @@ async def can_moderate_chat(bot: Bot, uid: int, chat_ref=None) -> bool:
         return False
     if is_mod(uid):
         return True
-    ref = chat_ref or MODERATION_CHAT_ID
+    ref = chat_ref or mod_chat_id()
     if not ref:
         return False
     try:
@@ -1557,7 +1571,7 @@ _MOD_CHAT_ID = None   # числовой ID группы модерации по
 
 def mod_chat_ref():
     """Для deleteMessage надёжнее числовой ID: @username каналов и групп работает не везде."""
-    return _MOD_CHAT_ID or MODERATION_CHAT_ID
+    return _MOD_CHAT_ID or mod_chat_id()
 
 
 async def remove_moderation_message(bot: Bot, ad):
@@ -1573,11 +1587,12 @@ async def remove_moderation_message(bot: Bot, ad):
 
 async def moderation_diagnostic(bot: Bot):
     """Проверка группы модерации для логов и команды /modchat."""
-    if not MODERATION_CHAT_ID:
-        return False, ["MODERATION_CHAT_ID не задан. Укажи ID группы/супергруппы (-100...) или @username."]
-    lines = [f"Группа модерации: {MODERATION_CHAT_ID}"]
+    ref = mod_chat_id()
+    if not ref:
+        return False, ["Чат модерации не задан. Отправь /modchat внутри нужной группы."]
+    lines = [f"Группа модерации: {ref}"]
     try:
-        chat = await bot.get_chat(MODERATION_CHAT_ID)
+        chat = await bot.get_chat(ref)
     except Exception as e:
         return False, lines + [f"Не удалось открыть чат: {type(e).__name__}: {e}"]
     global _MOD_CHAT_ID
@@ -1588,7 +1603,7 @@ async def moderation_diagnostic(bot: Bot):
         lines.append("Это не группа/супергруппа — укажи именно чат модераторов.")
     try:
         me = await bot.get_me()
-        mem = await bot.get_chat_member(MODERATION_CHAT_ID, me.id)
+        mem = await bot.get_chat_member(ref, me.id)
         status = getattr(mem, "status", "?")
         lines.append(f"Бот в чате: {status}")
         if status in ("left", "kicked"):
@@ -1700,7 +1715,7 @@ async def send_moderation_card(bot: Bot, ad, author=""):
     caption = f"<b>#{ad['id']} {esc(ad['title'])}</b>\n{esc(ad['category'])} · {esc(price_label(ad['price']))}"
     # MODERATION_CHAT_ID первым — там обычно сидят модераторы; дальше остальные чаты.
     targets = []
-    for t in ([MODERATION_CHAT_ID] if MODERATION_CHAT_ID else []) + _notify_targets():
+    for t in ([mod_chat_id()] if mod_chat_id() else []) + _notify_targets():
         if t and t not in targets:
             targets.append(t)
     if not targets:
@@ -2236,7 +2251,7 @@ async def do_ban(bot: Bot, uid: int, hours: int = 0, reason: str = "", actor_id:
 
 @router.callback_query(F.data.startswith("mod:"))
 async def moderate(c: CallbackQuery, bot: Bot):
-    if not MODERATION_CHAT_ID or c.message is None or not is_moderation_chat(c.message.chat):
+    if not mod_chat_id() or c.message is None or not is_moderation_chat(c.message.chat):
         await c.answer("Это решается в группе модерации", show_alert=True)
         return
     if not await can_moderate_chat(bot, c.from_user.id, c.message.chat.id):
@@ -2297,7 +2312,7 @@ async def moderate(c: CallbackQuery, bot: Bot):
 @router.callback_query(F.data.startswith("modrev:"))
 async def moderate_review(c: CallbackQuery, bot: Bot):
     """Модерация отзывов из группы: modrev:ok:{id} / modrev:no:{id}."""
-    if not MODERATION_CHAT_ID or c.message is None or not is_moderation_chat(c.message.chat):
+    if not mod_chat_id() or c.message is None or not is_moderation_chat(c.message.chat):
         await c.answer("Это решается в группе модерации", show_alert=True)
         return
     if not await can_moderate_chat(bot, c.from_user.id, c.message.chat.id):
@@ -2375,7 +2390,7 @@ async def recover_moderation(bot: Bot):
           (json.dumps(ids), int(time.time()), ad["id"]))
         award_xp(ad["user_id"], f"ad_approved:{ad['id']}", 10, ad["title"])
         log_moderation(ad["id"], ad.get("moderated_by") or 0, "approve_recovered", "", 0)
-    if not MODERATION_CHAT_ID:
+    if not mod_chat_id():
         return
     rows = q("""SELECT * FROM ads WHERE status='pending'
                 AND (moderation_msg_ids IS NULL OR moderation_msg_ids IN ('','[]'))
@@ -2598,9 +2613,10 @@ async def main():
         logging.warning("ADMIN_IDS пуст: некому управлять ботом!")
     if not CHANNEL_ID:
         logging.info("CHANNEL_ID пуст: канал не используется, публикация только в приложении")
-    if not MODERATION_CHAT_ID:
-        logging.warning("MODERATION_CHAT_ID пуст: модерация через группу не настроена!")
     init_db()
+    if not mod_chat_id():
+        logging.warning("Чат модерации не настроен: отправь /modchat внутри админ-группы "
+                        "или задай MODERATION_CHAT_ID в env")
     bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
     asyncio.create_task(_log_worker(bot))
     asyncio.create_task(_check_notify_targets(bot))
@@ -2718,6 +2734,53 @@ async def cmd_my(m: Message):
     await m.answer("\n".join(lines))
 
 
+@router.message(Command("modchat"))
+async def cmd_modchat(m: Message):
+    """Назначает текущую группу чатом модерации: сюда падают журнал,
+    уведомления и карточки объявлений. Сохраняется в БД — работает
+    даже если env-переменная MODERATION_CHAT_ID не задана или неверна."""
+    if not is_mod(m.from_user.id):
+        await m.answer("Команда только для модераторов.")
+        return
+    if m.chat.type in ("group", "supergroup"):
+        global _MOD_CHAT_ID
+        _MOD_CHAT_ID = m.chat.id
+        q("INSERT INTO meta (key, value) VALUES ('mod_chat_id', ?) "
+          "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (str(m.chat.id),))
+        await m.answer(f"Чат модерации установлен: <b>{esc(m.chat.title or str(m.chat.id))}</b>\n"
+                       "Сюда будут приходить журнал, уведомления и карточки объявлений.")
+    else:
+        cur = mod_chat_id()
+        await m.answer(f"Сейчас чат модерации: <code>{cur}</code>\n\n"
+                       "Чтобы сменить — добавь бота в нужную группу и отправь там /modchat.")
+
+
+@router.message(Command("testlog"))
+async def cmd_testlog(m: Message, bot: Bot):
+    """Тест доставки уведомлений: шлёт тестовое сообщение во все чаты-приёмники
+    и отчитывается, куда дошло, а куда нет."""
+    if not is_mod(m.from_user.id):
+        await m.answer("Команда только для модераторов.")
+        return
+    targets = _notify_targets()
+    if not targets:
+        await m.answer("Чаты-приёмники не настроены. Отправь /modchat в группе модерации.")
+        return
+    ok, fail = [], []
+    for t in targets:
+        try:
+            msg = await bot.send_message(
+                t, f"// <b>тест уведомлений</b>\n{DIV}\nСистема логов работает · {fmt_msk()}")
+            ok.append(f"<code>{t}</code>")
+            asyncio.create_task(_log_delete_later(bot, t, msg.message_id, delay=20))
+        except Exception as e:
+            fail.append(f"<code>{t}</code>: {type(e).__name__}")
+    rep = "Доставлено: " + (", ".join(ok) if ok else "—")
+    if fail:
+        rep += "\nНе дошло: " + ", ".join(fail) + "\n(бот не в чате или нет прав писать)"
+    await m.answer(rep)
+
+
 @router.message(Command("backup"))
 async def cmd_backup(m: Message):
     """Принудительный бэкап базы+фото на GitHub — только для владельца."""
@@ -2754,7 +2817,8 @@ async def _run_guarded():
             try:
                 alert_bot = Bot(BOT_TOKEN, default=DefaultBotProperties(parse_mode=ParseMode.HTML))
                 try:
-                    target = LOG_CHANNEL_ID or MODERATION_CHAT_ID
+                    _t = _notify_targets()
+                    target = _t[0] if _t else None
                     if target:
                         await alert_bot.send_message(
                             target,
