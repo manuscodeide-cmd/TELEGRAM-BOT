@@ -5,7 +5,7 @@
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Купи-продай — сервер №14</title>
-<link rel="icon" href="/logo.svg">
+<link rel="icon" href="/logo.svg?v=2">
 <script>
 /* Telegram WebApp грузим неблокирующе: вне Telegram (локальный запуск) скрипт может быть недоступен */
 const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';const t=setTimeout(res,2000);s.onload=s.onerror=()=>{clearTimeout(t);res()};document.head.appendChild(s)});
@@ -1027,7 +1027,7 @@ html[data-theme] .sp-logo{width:64px;height:64px;object-fit:contain;filter:none}
 html[data-theme] .sp-mark:before{display:none}
 html[data-theme] .sp-hello b{font:650 22px/1.1 var(--font);letter-spacing:-.055em}
 html[data-theme] .sp-hello em{font-size:10px;letter-spacing:.16em;color:var(--muted)}
-html[data-theme] .sp-line{width:148px;height:3px;background:var(--line)}
+html[data-theme] .sp-line{width:100%;height:3px;background:var(--line)}
 html[data-theme] .sp-line i{background:var(--accent)}
 html[data-theme] .sk .pic,html[data-theme] .skel{background:linear-gradient(90deg,var(--surface2),var(--surface),var(--surface2));background-size:200% 100%;animation:hmSkeleton 1.15s ease-in-out infinite}
 @keyframes hmSkeleton{to{background-position:-200% 0}}@keyframes hmMarkIn{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
@@ -1074,7 +1074,7 @@ html[data-theme="custom"] .nav button.active,html[data-theme="custom"] .nav butt
 <body>
 <div id="root"></div>
 <div class="ptr" id="ptr"><div class="ptr-in"></div></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><button class="sp-mark" id="spBadge" type="button" aria-label="Купи-продай"><img class="sp-logo" src="/logo.svg" alt="" draggable="false"></button><div class="sp-hello"><b>Купи-продай</b><em>RADMIR RP · СЕРВЕР 14</em></div><div class="sp-loading"><div class="sp-line" id="spProgress" role="progressbar" aria-label="Загрузка приложения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spBar"></i></div><div class="sp-caption"><div class="sp-status" id="spStatus" role="status" aria-live="polite">Запуск приложения…</div><span class="sp-pct" id="spPct">0%</span></div><button class="btn sp-retry" type="button" id="spRetry" hidden>Повторить загрузку</button></div><p class="sp-foot">Сервер №14</p></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><button class="sp-mark" id="spBadge" type="button" aria-label="Купи-продай"><img class="sp-logo" src="/logo.svg?v=2" alt="" draggable="false"></button><div class="sp-hello"><b>Купи-продай</b><em>RADMIR RP · СЕРВЕР 14</em></div><div class="sp-loading"><div class="sp-line" id="spProgress" role="progressbar" aria-label="Загрузка приложения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spBar"></i></div><div class="sp-caption"><div class="sp-status" id="spStatus" role="status" aria-live="polite">Запуск приложения…</div><span class="sp-pct" id="spPct">0%</span></div><button class="btn sp-retry" type="button" id="spRetry" hidden>Повторить загрузку</button></div><p class="sp-foot">Сервер №14</p></div></div>
 <script>
 /* Even when an external script fails, keep a useful recovery action instead of a blank screen. */
 window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash');if(!s||s.classList.contains('out'))return;s.classList.add('failed');document.getElementById('spStatus').textContent='Запуск занял слишком много времени. Проверьте соединение и повторите.';const b=document.getElementById('spRetry');b.hidden=false;b.onclick=()=>location.reload()},45000);
@@ -1092,7 +1092,7 @@ if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.l
 /* Один фирменный знак, цветовой вариант автоматически следует за темой. */
 function logoEl(cls){
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><img class="'+cls+'" src="/logo.svg" alt="Купи-продай" draggable="false"></span>';
+  t.innerHTML='<span class="logo-wrap"><img class="'+cls+'" src="/logo.svg?v=2" alt="Купи-продай" draggable="false"></span>';
   return t.content.firstChild;
 }
 let tg=null;

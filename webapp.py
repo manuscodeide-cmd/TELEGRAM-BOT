@@ -550,7 +550,7 @@ async def start(B, bot, port):
 
     async def car_img(request):
         resp = web.FileResponse(CAR_IMG_PATH)
-        resp.headers["Cache-Control"] = "public, max-age=86400"
+        resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     async def make_img(request):
@@ -566,7 +566,7 @@ async def start(B, bot, port):
         if not os.path.isfile(path):
             return web.Response(status=404)
         resp = web.FileResponse(path)
-        resp.headers["Cache-Control"] = "public, max-age=86400"
+        resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     async def plate_file(request):
@@ -577,7 +577,7 @@ async def start(B, bot, port):
         if not os.path.isfile(path):
             return web.Response(status=404)
         resp = web.FileResponse(path)
-        resp.headers["Cache-Control"] = "public, max-age=86400"
+        resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     async def carimg_file(request):
@@ -593,12 +593,12 @@ async def start(B, bot, port):
 
     async def logo_png(request):
         resp = web.FileResponse(os.path.join(HERE, "logo.png"))
-        resp.headers["Cache-Control"] = "public, max-age=86400"
+        resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     async def logo_svg(request):
         resp = web.FileResponse(os.path.join(HERE, "logo.svg"))
-        resp.headers["Cache-Control"] = "public, max-age=86400"
+        resp.headers["Cache-Control"] = "no-cache"
         return resp
 
     async def health(request):
