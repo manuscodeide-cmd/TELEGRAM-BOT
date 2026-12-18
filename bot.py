@@ -1282,6 +1282,7 @@ def public_profile(uid):
     if not u:
         return None
     stats = profile_stats(uid)
+    sl = q("SELECT url, live FROM stream_links WHERE user_id=?", (uid,), "one") or {}
     xp = int(u.get("xp") or 0)
     name = pubtxt(u.get("display_name"))
     bio = pubtxt(dec(u.get("bio")) if u.get("bio") else "")
@@ -1309,6 +1310,8 @@ def public_profile(uid):
         "privilege": u.get("privilege") or "",
         "verified": bool(u.get("verified")),
         "badge": pubtxt(u.get("badge")),
+        "live": bool(sl.get("live")),
+        "stream_url": pubtxt(sl.get("url") or ""),
     }
 
 

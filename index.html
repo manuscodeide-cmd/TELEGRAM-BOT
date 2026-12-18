@@ -511,6 +511,8 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .recent{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding:4px 12px 0}
 .recent:empty{display:none}
 .recent::-webkit-scrollbar{display:none}
+.rq{display:none;padding:0 12px 8px;align-items:center;gap:6px;flex-wrap:wrap}
+.rq-l{font-size:11px;color:var(--muted);flex:none}
 .rc{position:relative;flex:0 0 96px;cursor:pointer;display:flex;flex-direction:column}
 .rc-in{display:block;flex:1;background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:0;text-align:left;color:var(--text);font:inherit;overflow:hidden;box-shadow:var(--sh-card)}
 .rc:active .rc-in{transform:scale(.96)}
@@ -1068,7 +1070,7 @@ async function toggleFav(a,btn){
 }
 
 /* ---------- каркас ---------- */
-let headEl,listEl,chipsEl,chips2El,catsBarEl,recentEl,sentinel,io;
+let headEl,listEl,chipsEl,chips2El,catsBarEl,recentEl,sentinel,io,rqEl;
 function scramblePh(input){
   const words=['Тачка','Недвижка','Участок','Бизнес','Номерок','Скин'];
   const chars='!<>-_\\/[]{}=+*^?#';
@@ -1087,19 +1089,22 @@ function scramblePh(input){
 }
 function shell(){
   root.replaceChildren();
-  chipsEl=null;chips2El=null;catsBarEl=null;recentEl=null;
+  chipsEl=null;chips2El=null;catsBarEl=null;recentEl=null;rqEl=null;
   if(io)io.disconnect();
   if(S.tab==='feed'||S.tab==='favs'){
     let searchEl=null,chips=null,chips2=null,favChips=null;
     if(S.tab==='feed'){
       const input=h('input',{placeholder:'Тачка, недвижка, участочек — что ищешь?',value:S.q,enterkeyhint:'search'});
-      input.oninput=()=>{S.q=input.value;S.shown=20;updClear();clearTimeout(S._sq);S._sq=setTimeout(drawList,160)}; // дебаунс — не перерисовываем на каждую букву
+      input.oninput=()=>{S.q=input.value;S.shown=20;updClear();clearTimeout(S._sq);S._sq=setTimeout(()=>{drawList();
+        const q=S.q.trim();if(q.length>=2){try{let r=JSON.parse(localStorage.recent_q||'[]');r=r.filter(x=>x!==q);r.unshift(q);localStorage.recent_q=JSON.stringify(r.slice(0,6))}catch(e){}}
+        drawRQ()},160)}; // дебаунс — не перерисовываем на каждую букву
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
-      const clearBtn=h('button',{type:'button',class:'search-x','aria-label':'Очистить поиск',style:'display:none',onclick:()=>{S.q='';input.value='';S.shown=20;drawList();updClear();input.focus()}});clearBtn.append(svg('x'));
+      const clearBtn=h('button',{type:'button',class:'search-x','aria-label':'Очистить поиск',style:'display:none',onclick:()=>{S.q='';input.value='';S.shown=20;drawList();updClear();drawRQ();input.focus()}});clearBtn.append(svg('x'));
       const updClear=()=>{clearBtn.style.display=S.q?'':'none'};
       updClear();
       scramblePh(input);
       searchEl=h('div',{class:'search'},svg('search'),input,clearBtn);
+      rqEl=h('div',{class:'chips rq'});
       chips=h('div',{class:'chips'});chipsEl=chips;
       chips2=h('div',{class:'chips'});chips2El=chips2;
     }else{
@@ -1114,7 +1119,7 @@ function shell(){
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
       h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14')),
       h('div',{class:'brand-r'})),
-      searchEl,favChips);
+      searchEl,favChips,rqEl);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
        а разделы всегда остаются под рукой и не перекрываются лентой */
     catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
@@ -1125,6 +1130,15 @@ function shell(){
   }
   nav();
   drawChips();
+  drawRQ();
+}
+/* недавние поисковые запросы — чипы под строкой поиска, когда запрос пуст */
+function drawRQ(){
+  if(!rqEl)return;
+  let r=[];try{r=JSON.parse(localStorage.recent_q||'[]')}catch(e){}
+  r=r.filter(x=>typeof x==='string'&&x.trim()).slice(0,6);
+  rqEl.style.display=(!S.q&&r.length)?'flex':'none';
+  rqEl.replaceChildren(...(r.length?[h('span',{class:'rq-l'},'Недавние:'),...r.map(q=>h('button',{class:'chip',type:'button',onclick:()=>{S.q=q;const i=document.querySelector('.search input');if(i)i.value=q;S.shown=20;drawList();drawRQ()}},q))]:[]));
 }
 /* Категории берём и из объявлений: свои категории появляются в фильтре автоматически */
 function drawChips(){
@@ -1144,6 +1158,7 @@ function drawChips(){
       }},sv)));
   }
   syncHead();
+  drawRQ();
 }
 function nav(){
   var _oldNav=document.querySelector('.nav');if(_oldNav)_oldNav.remove();
@@ -1368,7 +1383,7 @@ function profileMini(p){
   const isSelf=p.id===S.me.id;
   const star=isSelf?null:h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',onclick:e=>{e.stopPropagation();toggleSellerFav(p,star)}},svg('star'));
   return h('div',{class:'seller',style:'cursor:pointer',onclick:()=>openProfile(p.id)},avatarEl(p),
-    h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']))),
+    h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']),p.live?h('span',{style:'color:var(--danger);font-weight:700'},' · ● в эфире'):null)),
     star,
     p.rating!=null?h('span',{class:'rate'},h('b',{},fmtR(p.rating)),' / 5'):null,
     svg('next'));
@@ -1390,6 +1405,7 @@ function openProfile(uid){
     const starBtn=p.id===S.me.id?null:(()=>{const b=h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',style:'width:42px;height:42px',onclick:()=>toggleSellerFav(p,b)},svg('star'));return b})();
     sh.querySelector('.pad').replaceChildren(
       h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
+      p.live&&p.stream_url?h('button',{class:'btn',style:'display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px',onclick:()=>{tg&&tg.openLink?tg.openLink(p.stream_url):window.open(p.stream_url,'_blank')}},svg('video'),'● Сейчас в эфире — смотреть'):null,
       gpRows,
       p.bio?h('p',{class:'desc',style:'margin-top:12px'},p.bio):null,
       h('div',{class:'stat-grid'},
