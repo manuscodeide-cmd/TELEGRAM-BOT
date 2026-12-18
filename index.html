@@ -383,6 +383,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 /* ---------- профиль и доверие ---------- */
 .avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--soft);border:2px solid var(--surface);box-shadow:0 2px 8px rgba(24,24,27,.14);flex:none}
 .avatar.sm{width:42px;height:42px}
+.avatar.xs{width:28px;height:28px;font-size:12px}
 div.avatar{display:grid;place-items:center;color:var(--muted)}
 .av-letter{display:grid;place-items:center;font-weight:750;color:#fff;text-transform:uppercase;user-select:none}
 .prof{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
@@ -1492,7 +1493,7 @@ function openAd(a,fromMine){
         b.onclick=async()=>{try{const r=await post('/api/review/helpful',{id:v.id});v.helpful=r.helpful;v.helped=r.on;b.textContent=(r.on?'✓ ':'')+'Полезно'+(r.helpful?' · '+r.helpful:'');b.classList.toggle('on',r.on);haptic()}catch(x){toast(x.message)}};return b};
       const items=r.items.map(v=>h('div',{class:'rev'},
         h('div',{class:'rev-h'},
-          h('div',{class:'rev-who'},h('b',{},v.author||'Покупатель'),v.level?lvlBadge(v.level,'ур. '+v.level):null),
+          h('div',Object.assign({class:'rev-who'},v.author_id?{style:'cursor:pointer',onclick:()=>openProfile(v.author_id)}:{}),avFallback({game_nick:v.author||'?'},'avatar xs'),h('b',{},v.author||'Покупатель'),v.level?lvlBadge(v.level,'ур. '+v.level):null),
           h('span',{},(v.rating==null?'—':v.rating)+' / 5 · ',ago(v.ts)),
           h('button',{class:'ib','aria-label':'Пожаловаться на отзыв',style:'width:30px;height:30px',onclick:()=>ask('Пожаловаться на этот отзыв?',async()=>{try{await post('/api/review/report',{id:v.id,reason:'Похоже на фейковый отзыв'});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},svg('flag'))),
         v.ad?h('div',{class:'hint',style:'margin:-4px 0 4px'},'к объявлению «'+v.ad+'»'):null,
