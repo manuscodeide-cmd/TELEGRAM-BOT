@@ -589,7 +589,40 @@ input.invalid{border-color:var(--danger)!important}
 @keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @keyframes viewIn{from{opacity:0}to{opacity:1}}
 @keyframes toastIn{from{opacity:0;transform:translateY(-10px) scale(.97)}to{opacity:1;transform:none}}
-.card,.line,.lb-row,.pf-xp,.pf-stat,.ach,.mini-row,.stat{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
+.card,.line,.lb-row,.pf-xp,.pf-stat,.ach,.mini-row,.stat,.nf,.empty{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
+
+/* ---------- доп. микро-анимации ---------- */
+@keyframes navPop{40%{transform:scale(1.22)}}
+.nav button.on svg{animation:navPop .32s cubic-bezier(.2,.8,.3,1)}
+.nav button:active{transform:scale(.93)}
+.nav button{transition:color .15s,transform .12s ease}
+.tile:active{transform:scale(.985)}
+.like:active{transform:scale(.82)}
+.sbtn:active,.chip:active{transform:scale(.94)}
+.star-btn.on svg{animation:likePop .3s cubic-bezier(.2,.8,.3,1)}
+@keyframes bellPop{40%{transform:scale(1.4)}}
+.streak-flame svg{animation:flameFlick 1.7s ease-in-out infinite;transform-origin:50% 90%}
+@keyframes flameFlick{0%,100%{transform:scale(1) rotate(-2.5deg)}50%{transform:scale(1.14) rotate(2.5deg)}}
+@keyframes coinPop{40%{transform:scale(1.28)}}
+.coin-pop{animation:coinPop .4s cubic-bezier(.2,.8,.3,1);display:inline-block}
+.srch-sug .sg{animation:fadeUp .22s cubic-bezier(.2,.8,.3,1) backwards}
+.srch-sug .sg:nth-child(2){animation-delay:.03s}
+.srch-sug .sg:nth-child(3){animation-delay:.06s}
+.srch-sug .sg:nth-child(4){animation-delay:.09s}
+.srch-sug .sg:nth-child(5){animation-delay:.12s}
+.srch-sug .sg:nth-child(6){animation-delay:.15s}
+.srch-sug .sg:nth-child(7){animation-delay:.18s}
+.srch-sug .sg:nth-child(8){animation-delay:.21s}
+.srch-sug .sg:nth-child(9){animation-delay:.24s}
+.srch-sug .sg:nth-child(n+10){animation-delay:.27s}
+.sheet .pad>*{animation:fadeUp .3s cubic-bezier(.2,.8,.3,1) backwards}
+.sheet .pad>*:nth-child(2){animation-delay:.05s}
+.sheet .pad>*:nth-child(3){animation-delay:.1s}
+.sheet .pad>*:nth-child(4){animation-delay:.15s}
+.sheet .pad>*:nth-child(5){animation-delay:.2s}
+.sheet .pad>*:nth-child(6){animation-delay:.25s}
+.sheet .pad>*:nth-child(n+7){animation-delay:.3s}
+.rev-wiz .rz-star.on{animation:likePop .25s cubic-bezier(.2,.8,.3,1)}
 
 /* ---------- сплэш ---------- */
 #splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease,visibility .5s;background:var(--bg)}
@@ -1447,7 +1480,9 @@ function notifSheet(){
 }
 /* ---------- real-time уведомления: опрос + всплывающая карточка ---------- */
 let _notifNewest=0,_npQueue=[],_npOn=false;
-function updBellN(n){S.notifUnread=n;const b=document.querySelector('.bell .bell-n');if(b){b.textContent=(n>99?'99+':n)||'';b.style.display=n?'grid':'none'}}
+function updBellN(n){const prev=S.notifUnread||0;S.notifUnread=n;const b=document.querySelector('.bell .bell-n');
+  if(b){b.textContent=(n>99?'99+':n)||'';b.style.display=n?'grid':'none';
+    if(n>prev&&prev>=0&&b.animate)b.animate([{transform:'scale(1)'},{transform:'scale(1.45)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'})}}
 async function pollNotifs(){
   try{
     const r=await api('/api/notify');updBellN(r.unread||0);
@@ -2809,6 +2844,7 @@ const CZ_RED=new Set([1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36]);
 const _cz={denom:10,bets:{},rolling:false,hist:[]};
 /* баланс койнов — только с сервера, локально не храним */
 const czTotal=()=>Object.values(_cz.bets).reduce((a,b)=>a+b,0);
+const coinPop=el=>{if(el&&el.animate)el.animate([{transform:'scale(1)'},{transform:'scale(1.3)'},{transform:'scale(1)'}],{duration:380,easing:'cubic-bezier(.2,.8,.3,1)'})};
 /* звуки казино — синтезируем через WebAudio, файлов не надо */
 let _czAC=null;
 function czTone(f,dur,vol,type,when){try{_czAC=_czAC||new (window.AudioContext||window.webkitAudioContext)();const t=_czAC.currentTime+(when||0),o=_czAC.createOscillator(),g=_czAC.createGain();o.type=type||'square';o.frequency.value=f;g.gain.setValueAtTime(vol||.05,t);g.gain.exponentialRampToValueAtTime(.001,t+dur);o.connect(g);g.connect(_czAC.destination);o.start(t);o.stop(t+dur)}catch(e){}}
@@ -2821,8 +2857,8 @@ function casinoView(){
   const coinN=h('b',{},S.coins+' ');
   const streakN=h('b',{},'');
   const updStreak=s=>{S.streak=s||0;streakN.textContent=S.streak?'серия '+S.streak+' '+plural(S.streak,['день','дня','дней']):'';streakWrap.style.display=S.streak?'':'none'};
-  const streakWrap=h('div',{style:'display:none;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);margin-top:6px'},svg('flame'),streakN);
-  const bonus=h('button',{class:'btn sm sec cz-bonus',onclick:async()=>{try{const r=await post('/api/coins/bonus');S.coins=r.coins;coinN.textContent=S.coins+' ';updStreak(r.streak);
+  const streakWrap=h('div',{class:'streak-flame',style:'display:none;align-items:center;gap:5px;font-size:12.5px;color:var(--muted);margin-top:6px'},svg('flame'),streakN);
+  const bonus=h('button',{class:'btn sm sec cz-bonus',onclick:async()=>{try{const r=await post('/api/coins/bonus');S.coins=r.coins;coinN.textContent=S.coins+' ';coinPop(coinN);updStreak(r.streak);
     toast('+'+r.got+' койнов'+(r.streak>1?' — серия '+r.streak+' дн, бонус x'+r.mult+'!':' — возвращайся завтра!'));haptic('medium');casinoView()}catch(e){toast(e.message)}}},'Забрать бонус');
   api('/api/coins').then(r=>{S.coins=r.coins||0;coinN.textContent=S.coins+' ';updStreak(r.streak)}).catch(()=>{});
   const bal=h('div',{class:'cz-balance'},
@@ -2881,7 +2917,7 @@ function casinoView(){
     try{j=await post('/api/casino',{bets:placed})}catch(e){toast(e.message);result.textContent='';_cz.rolling=false;updGo();return}
     const win=j.number;
     _cz.bets={};Object.keys(cells).forEach(updCell);updTot();
-    S.coins=j.coins;coinN.textContent=S.coins+' ';
+    S.coins=j.coins;coinN.textContent=S.coins+' ';coinPop(coinN);
     const tickIv=setInterval(czTick,300);setTimeout(()=>clearInterval(tickIv),3600);
     const clearFlash=()=>Object.keys(cells).forEach(k=>cells[k].classList.remove('flash'));
     let ticks=0;const total2=40;
