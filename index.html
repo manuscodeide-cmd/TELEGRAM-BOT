@@ -94,7 +94,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .head .chip:hover{border-color:var(--muted)}
 .head .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .head .chips{scroll-padding:0 16px}
-.bar{position:sticky;z-index:3;top:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px;background:var(--bg);border-bottom:1px solid var(--line)}
+.bar{position:sticky;z-index:3;top:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);max-height:260px;overflow:hidden;transition:max-height .25s ease,opacity .18s ease,padding .25s ease,border-color .2s}
+.bar.hide{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-bottom-width:0}
 .bar #cnt{flex:none;white-space:nowrap}
 .sort{display:flex;align-items:center;gap:8px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .sort::-webkit-scrollbar{display:none}
@@ -3060,6 +3061,13 @@ addEventListener('scroll',()=>{
       const hide=y>headH+40&&y>lastY+10, show=y<lastY-10||y<=headH+40;
       if(hide&&!headEl.classList.contains('hide')){headEl.classList.add('hide');layoutCats()}
       else if(show&&headEl.classList.contains('hide')){headEl.classList.remove('hide');layoutCats()}
+    }
+    /* панель фильтров («N объявлений», типы, цена, сортировка):
+       скролл вниз — уезжает, скролл вверх — возвращается, как шапка */
+    if(barEl&&barEl.offsetParent!==null){
+      const down=y>lastY+10, up=y<lastY-10;
+      if(down&&!barEl.classList.contains('hide')&&y>140)barEl.classList.add('hide');
+      else if((up||y<=60)&&barEl.classList.contains('hide'))barEl.classList.remove('hide');
     }
     lastY=y;
   });
