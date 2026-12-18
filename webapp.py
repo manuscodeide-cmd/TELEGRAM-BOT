@@ -2261,13 +2261,14 @@ async def start(B, bot, port):
     async def coins_bonus(request):
         uid = request["user"]["id"]
         today = int(time.time() // 86400)
-        r = B.q("SELECT last_bonus FROM users WHERE user_id=?", (uid,), "one")
-        if r and (r["last_bonus"] or 0) >= today:
-            return err("Бонус уже получен сегодня — возвращайся завтра", 429)
         amt = 20 + random.randint(0, 30)
-        B.q("UPDATE users SET coins=COALESCE(coins,0)+?, last_bonus=? WHERE user_id=?",
-            (amt, today, uid))
-        return web.json_response({"ok": True, "coins": amt})
+        rows = B.q("""UPDATE users SET coins=COALESCE(coins,0)+?, last_bonus=?
+                      WHERE user_id=? AND COALESCE(last_bonus,0)<?""",
+                   (amt, today, uid, today), "rows")
+        if not rows:
+            return err("Бонус уже получен сегодня — возвращайся завтра", 429)
+        bal = B.q("SELECT COALESCE(coins,0) AS c FROM users WHERE user_id=?", (uid,), "one")
+        return web.json_response({"ok": True, "coins": (bal or {}).get("c") or 0, "got": amt})
 
     async def casino_spin(request):
         uid = request["user"]["id"]
@@ -2301,8 +2302,10 @@ async def start(B, bot, port):
                    (total, payout, uid, total), "rows")
         if not rows:
             return err("Не хватает койнов — продай объявление или забери ежедневный бонус", 402)
+        bal = B.q("SELECT COALESCE(coins,0) AS c FROM users WHERE user_id=?", (uid,), "one")
         return web.json_response({"ok": True, "number": num, "payout": payout,
-                                  "total": total, "net": payout - total})
+                                  "total": total, "net": payout - total,
+                                  "coins": (bal or {}).get("c") or 0})
 
     # ======================= УМНЫЙ ШТАБ: ДОПОЛНИТЕЛЬНЫЕ ЭНДПОИНТЫ =======================
 
