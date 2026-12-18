@@ -244,7 +244,8 @@ async def start(B, bot, port):
     for col in ("game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
                 "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "theme TEXT DEFAULT ''",
                 "access INTEGER DEFAULT 0", "rules_accepted INTEGER DEFAULT 0",
-                "coins INTEGER DEFAULT 0", "last_bonus INTEGER DEFAULT 0"):
+                "coins INTEGER DEFAULT 0", "last_bonus INTEGER DEFAULT 0",
+                "streak_days INTEGER DEFAULT 0", "streak_last INTEGER DEFAULT 0"):
         try:
             B.q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -288,6 +289,24 @@ async def start(B, bot, port):
         read INTEGER DEFAULT 0
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_notif_user ON notifications(user_id, read, ts)")
+    # Подписки на поиск: user_id + нормализованный запрос -> пуш при новом лоте
+    B.q("""CREATE TABLE IF NOT EXISTS search_subs (
+        user_id INTEGER NOT NULL,
+        q TEXT NOT NULL,
+        ts INTEGER NOT NULL,
+        PRIMARY KEY (user_id, q)
+    )""")
+    # Лента сделок: кто выставил/отметил проданным — витрина живого рынка
+    B.q("""CREATE TABLE IF NOT EXISTS activity (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL,
+        ad_id INTEGER DEFAULT 0,
+        actor INTEGER DEFAULT 0,
+        title TEXT DEFAULT '',
+        price TEXT DEFAULT '',
+        ts INTEGER NOT NULL
+    )""")
+    B.q("CREATE INDEX IF NOT EXISTS idx_activity_ts ON activity(ts)")
     B.q("""CREATE TABLE IF NOT EXISTS sys_ping (
         user_id INTEGER PRIMARY KEY,
         kind TEXT NOT NULL,
@@ -593,7 +612,10 @@ async def start(B, bot, port):
                                   "server": getattr(B, "SERVER_NAME", ""),
                                   "theme": theme_row.get("theme") or "",
                                   "access": bool(theme_row.get("access")) or role != "user",
-                                  "rules_accepted": bool(theme_row.get("rules_accepted")) or role != "user"})
+                                  "rules_accepted": bool(theme_row.get("rules_accepted")) or role != "user",
+                                  "search_subs": [r["q"] for r in B.q(
+                                      "SELECT q FROM search_subs WHERE user_id=? ORDER BY ts DESC LIMIT 20",
+                                      (uid,), "all")]})
 
     async def profile_update(request):
         user = request["user"]
@@ -2264,21 +2286,74 @@ async def start(B, bot, port):
         return False
 
     async def coins_get(request):
-        r = B.q("SELECT COALESCE(coins,0) AS c FROM users WHERE user_id=?",
-                (request["user"]["id"],), "one")
-        return web.json_response({"coins": (r or {}).get("c") or 0})
+        r = B.q("""SELECT COALESCE(coins,0) AS c, COALESCE(streak_days,0) AS sd,
+                          COALESCE(last_bonus,0) AS lb FROM users WHERE user_id=?""",
+                (request["user"]["id"],), "one") or {}
+        today = int(time.time() // 86400)
+        sd = int(r.get("sd") or 0)
+        lb = int(r.get("lb") or 0)
+        # серия «жива», если бонус забирали сегодня или вчера
+        streak = sd if lb >= today - 1 else 0
+        return web.json_response({"coins": r.get("c") or 0, "streak": streak})
 
     async def coins_bonus(request):
         uid = request["user"]["id"]
-        today = int(time.time() // 86400)
-        amt = 20 + random.randint(0, 30)
-        rows = B.q("""UPDATE users SET coins=COALESCE(coins,0)+?, last_bonus=?
+        now = int(time.time())
+        today = now // 86400
+        row = B.q("""SELECT COALESCE(last_bonus,0) AS lb, COALESCE(streak_days,0) AS sd
+                     FROM users WHERE user_id=?""", (uid,), "one") or {}
+        lb = int(row.get("lb") or 0)
+        if lb >= today:
+            return err("Бонус уже получен сегодня — возвращайся завтра", 429)
+        # стрик: вчерашний бонус -> серия +1, иначе серия сгорает и начинается заново
+        streak = int(row.get("sd") or 0) + 1 if lb == today - 1 else 1
+        mult = min(streak, 5)  # максимум x5 — дальше расти незачем
+        amt = (20 + random.randint(0, 30)) * mult
+        rows = B.q("""UPDATE users SET coins=COALESCE(coins,0)+?, last_bonus=?,
+                      streak_days=?, streak_last=?
                       WHERE user_id=? AND COALESCE(last_bonus,0)<?""",
-                   (amt, today, uid, today), "rows")
+                   (amt, today, streak, today, uid, today), "rows")
         if not rows:
             return err("Бонус уже получен сегодня — возвращайся завтра", 429)
         bal = B.q("SELECT COALESCE(coins,0) AS c FROM users WHERE user_id=?", (uid,), "one")
-        return web.json_response({"ok": True, "coins": (bal or {}).get("c") or 0, "got": amt})
+        return web.json_response({"ok": True, "coins": (bal or {}).get("c") or 0,
+                                  "got": amt, "streak": streak, "mult": mult})
+
+    # ---------- подписка на поиск ----------
+    async def search_sub(request):
+        uid = request["user"]["id"]
+        try:
+            d = await request.json()
+        except Exception:
+            return err("Ошибка")
+        q = str(d.get("q") or "").strip().lower()[:60]
+        if len(q) < 2:
+            return err("Слишком короткий запрос")
+        on = bool(d.get("on", True))
+        if on:
+            n = B.q("SELECT COUNT(*) AS n FROM search_subs WHERE user_id=?", (uid,), "one")["n"]
+            exists = B.q("SELECT 1 FROM search_subs WHERE user_id=? AND q=?", (uid, q), "one")
+            if not exists and n >= 15:
+                return err("Максимум 15 подписок — сними лишние", 429)
+            B.q("""INSERT INTO search_subs (user_id, q, ts) VALUES (?,?,?)
+                   ON CONFLICT(user_id,q) DO UPDATE SET ts=excluded.ts""",
+                (uid, q, int(time.time())))
+        else:
+            B.q("DELETE FROM search_subs WHERE user_id=? AND q=?", (uid, q))
+        subs = [r["q"] for r in B.q("SELECT q FROM search_subs WHERE user_id=? ORDER BY ts DESC LIMIT 20",
+                                    (uid,), "all")]
+        return web.json_response({"ok": True, "subs": subs})
+
+    # ---------- лента сделок ----------
+    async def activity_list(request):
+        rows = B.q("""SELECT a.kind, a.ad_id, a.title, a.price, a.ts, a.actor,
+                            u.display_name, u.game_nick
+                     FROM activity a LEFT JOIN users u ON u.user_id=a.actor
+                     ORDER BY a.ts DESC LIMIT 40""", fetch="all")
+        items = [{"kind": r["kind"], "ad_id": r["ad_id"], "title": r["title"],
+                  "price": r["price"], "ts": r["ts"],
+                  "name": r["game_nick"] or r["display_name"] or ""} for r in rows]
+        return web.json_response({"items": items})
 
     async def casino_spin(request):
         uid = request["user"]["id"]
@@ -2555,6 +2630,7 @@ async def start(B, bot, port):
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/casino", casino_spin),
+        web.post("/api/search/sub", search_sub), web.get("/api/activity", activity_list),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),
         web.post("/api/fav", fav), web.post("/api/view", view), web.post("/api/report", report), web.post("/api/bug", bug_report), web.get("/api/staff/queue", queue),

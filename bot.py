@@ -505,6 +505,16 @@ def init_db():
         PRIMARY KEY (user_id, seller_id)
     )""")
     q("CREATE TABLE IF NOT EXISTS views (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
+    q("""CREATE TABLE IF NOT EXISTS search_subs (
+        user_id INTEGER NOT NULL, q TEXT NOT NULL, ts INTEGER NOT NULL,
+        PRIMARY KEY (user_id, q)
+    )""")
+    q("""CREATE TABLE IF NOT EXISTS activity (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        kind TEXT NOT NULL, ad_id INTEGER DEFAULT 0, actor INTEGER DEFAULT 0,
+        title TEXT DEFAULT '', price TEXT DEFAULT '', ts INTEGER NOT NULL
+    )""")
+    q("CREATE INDEX IF NOT EXISTS idx_activity_ts ON activity(ts)")
     q("""CREATE TABLE IF NOT EXISTS reports (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ad_id INTEGER NOT NULL,
@@ -1787,6 +1797,88 @@ def log_moderation(ad_id, actor_id, action, reason="", message_id=0):
       (ad_id, actor_id, action, clean(reason)[:200], int(message_id or 0), int(time.time())))
 
 
+# ---------- лента сделок + подписки на поиск ----------
+_CYR = {"а": "a", "б": "b", "в": "v", "г": "g", "д": "d", "е": "e", "ё": "e",
+        "ж": "zh", "з": "z", "и": "i", "й": "y", "к": "k", "л": "l", "м": "m",
+        "н": "n", "о": "o", "п": "p", "р": "r", "с": "c", "т": "t", "у": "u",
+        "ф": "f", "х": "h", "ц": "c", "ч": "ch", "ш": "sh", "щ": "sch",
+        "ъ": "", "ы": "y", "ь": "", "э": "e", "ю": "yu", "я": "ya"}
+_CYR2LAT = {ord(k): v for k, v in _CYR.items()}
+
+
+def _cyr_lat(s):
+    return (s or "").lower().translate(_CYR2LAT)
+
+
+def _search_hit(qq, ad):
+    """Запрос подписки vs объявление: подстрока или все слова по отдельности,
+    кириллица транслитерируется ('бмв' найдёт 'BMW')."""
+    if not qq or len(qq) < 2:
+        return False
+    text = " ".join(str(ad.get(k) or "") for k in
+                    ("title", "vehicle", "category", "subcategory",
+                     "tuning", "stage", "wear", "kind")).lower()
+    tl = _cyr_lat(text)
+    ql = _cyr_lat(qq)
+    if qq in text or ql in tl:
+        return True
+    toks = [t for t in qq.split() if len(t) >= 2]
+    if not toks:
+        return False
+    tl_toks = set(tl.split())
+    text_toks = set(text.split())
+    return all(t in text_toks or _cyr_lat(t) in tl_toks or
+               any(_cyr_lat(t) in w for w in tl_toks) for t in toks)
+
+
+def log_activity(kind, ad, actor_id=0):
+    """Событие в ленту «кто торгует»: new — лот на доске, sold — отмечен проданным."""
+    try:
+        q("""INSERT INTO activity (kind, ad_id, actor, title, price, ts)
+             VALUES (?,?,?,?,?,?)""",
+          (kind, ad["id"], actor_id or ad["user_id"],
+           (ad.get("title") or "")[:120], ad.get("price") or "", int(time.time())))
+    except Exception:
+        logging.exception("activity log failed")
+
+
+async def notify_search_subs(bot, ad):
+    """Новое объявление на доске -> пуш всем, у кого подписка на похожий запрос."""
+    try:
+        subs = q("SELECT user_id, q FROM search_subs LIMIT 500", "all")
+        if not subs:
+            return
+        hits = []
+        for s in subs:
+            uid = s["user_id"]
+            if uid == ad["user_id"]:
+                continue
+            qq = (s["q"] or "").strip().lower()
+            if _search_hit(qq, ad):
+                hits.append((uid, qq))
+        if not hits:
+            return
+        link = f"ad:{ad['id']}"
+        txt = f"«{esc(ad['title'])}» — {esc(ad.get('price') or 'цена не указана')}"
+        for uid, qq in hits:
+            try:
+                q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
+                     VALUES (?,?,?,?,?,?,0)""",
+                  (uid, "search", "Появилось по твоему поиску",
+                   f"Запрос «{qq}»: {txt}", link, int(time.time())))
+            except Exception:
+                pass
+            try:
+                await bot.send_message(
+                    uid, f"{BRAND}\n{DIV}\n\n// <b>нашлось по твоему поиску</b>\n\n"
+                         f"«{esc(ad['title'])}» — {esc(ad.get('price') or 'цена не указана')}\n"
+                         "Уже на доске — не упусти.")
+            except Exception:
+                pass
+    except Exception:
+        logging.exception("search subs notify failed")
+
+
 async def approve_ad(bot: Bot, ad, actor_id):
     ad_id = ad["id"]
     ts = int(time.time())
@@ -1836,6 +1928,11 @@ async def approve_ad(bot: Bot, ad, actor_id):
         await notify_seller_followers(bot, ad)
     except Exception:
         logging.exception("Не удалось разослать уведомления подписчикам продавца #%s", ad_id)
+    try:
+        log_activity("new", ad)
+        await notify_search_subs(bot, ad)
+    except Exception:
+        logging.exception("Не удалось обработать активность/подписки для объявления #%s", ad_id)
     return True, f"#{ad_id} опубликовано"
 
 
@@ -1918,6 +2015,10 @@ async def mark_sold_ad(bot: Bot, ad, actor_id):
                                  ("купил", buyer_txt),
                                  ("отметил", f"{esc(who)} · id {actor_id}"),
                                  ("когда", fmt_msk())))
+    try:
+        log_activity("sold", ad, actor_id)
+    except Exception:
+        pass
     return True, ""
 
 
