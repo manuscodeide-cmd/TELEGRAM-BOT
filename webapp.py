@@ -2410,8 +2410,9 @@ async def start(B, bot, port):
             # title в базе зашифрован — LIKE по нему не работает.
             # Точный id фильтруем в SQL, текст ищем после расшифровки ниже.
             q_id = int(q_param) if q_param.lstrip("-").isdigit() else 0
-            where += " AND id = ?"
-            args.append(q_id)
+            if q_id:
+                where += " AND id = ?"
+                args.append(q_id)
         if status:
             where += " AND status=?"
             args.append(status)
