@@ -105,7 +105,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr);max-width:960px;margin:0 auto}}
 .tile{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;position:relative;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;box-shadow:var(--sh-card);content-visibility:auto;contain-intrinsic-size:auto 340px}
 .tile.vip{animation:vipGlow 2.8s ease-in-out infinite}
-@keyframes vipGlow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--vip) 45%,transparent),var(--sh-card)}50%{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--vip) 85%,transparent),0 8px 26px color-mix(in srgb,var(--vip) 30%,transparent)}}
+@keyframes vipGlow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),var(--sh-card)}50%{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 75%,transparent),0 8px 26px color-mix(in srgb,var(--accent) 28%,transparent)}}
 @media(prefers-reduced-motion:reduce){.tile.vip{animation:none}}
 .tile:active{transform:scale(.98)}
 .tile .pic{aspect-ratio:4/3}
@@ -816,7 +816,7 @@ const haptic=k=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(k||
 function confetti(){try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
   const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;z-index:80;pointer-events:none';cv.width=innerWidth;cv.height=innerHeight;document.body.append(cv);
   const x=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),
-    C=[(cs.getPropertyValue('--accent')||'').trim()||'#3b82f6',(cs.getPropertyValue('--vip')||'').trim()||'#f0b35c','#22c55e','#ffffff'],
+    C=[(cs.getPropertyValue('--accent')||'').trim()||'#3b82f6','#ffffff','#93c5fd','#1d4ed8'],
     ps=[];
   for(let i=0;i<30;i++)ps.push({x:cv.width/2+(Math.random()-.5)*cv.width*.5,y:cv.height*.34,vx:(Math.random()-.5)*10,vy:-Math.random()*12-5,g:.3,s:Math.random()*7+4,r:Math.random()*6.28,vr:(Math.random()-.5)*.35,c:C[i%C.length],l:1});
   let t=0;(function fr(){t++;x.clearRect(0,0,cv.width,cv.height);let alive=false;
