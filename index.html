@@ -481,6 +481,8 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .badge.role{box-shadow:0 1px 2px rgba(24,24,27,.07)}
 .v-check{width:18px;height:18px;border:0;padding:0;background:none;color:var(--accent);display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:-3px}
 .v-check svg{width:100%;height:100%;display:block}
+.v-badge{display:inline-flex;align-items:center;gap:4px;border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);border-radius:999px;padding:2px 9px 2px 7px;font-size:10.5px;font-weight:800;letter-spacing:.02em;vertical-align:1px;cursor:pointer;flex:none}
+.v-badge svg{width:12px;height:12px;flex:none}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--surface2);border:1px solid var(--line2);border-radius:var(--radius);padding:12px 8px;text-align:center}
 .stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
@@ -490,7 +492,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .seller .who b,.seller .who small{display:block;overflow-wrap:anywhere}
 .seller .who small{color:var(--muted);font-size:12px}
 .seller>svg{color:var(--muted)}
-.star-btn{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted);transition:transform .12s,color .15s}
+.star-btn{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);color:var(--muted);transition:transform .12s,color .15s}
 .star-btn.on{color:var(--vip);border-color:var(--vip)}
 .star-btn.on svg{fill:currentColor}
 .star-btn:active{transform:scale(.9)}
@@ -735,7 +737,8 @@ html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,tra
 [data-theme=dark] .mke-pl{border-radius:var(--radius-sm)}
 /* эмблемы марок — единый аккуратный чип во всех темах */
 html[data-theme] .mke,html[data-theme] .veh-mke{background:var(--surface2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:2px;box-sizing:border-box}
-html[data-theme] .mke-w,html[data-theme] .veh-mke.mke-w{background:#2b2e35;border-color:#2b2e35}
+html[data-theme] .mke-w,html[data-theme] .veh-mke.mke-w{background:color-mix(in srgb,var(--text) 82%,transparent);border-color:transparent}
+html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{background:#2b2e35;border-color:#2b2e35}
 html[data-theme="graphite"] .mke-dk,html[data-theme="graphite"] .veh-mke.mke-dk,html[data-theme="graphite"] .mke-pl,html[data-theme="graphite"] .veh-mke.mke-pl{filter:brightness(0) invert(1)}
 .mke-lg{width:38px;height:38px;object-fit:contain;flex:none}
 .cat-wrap{display:flex;gap:10px;height:62vh}
@@ -1058,6 +1061,9 @@ html[data-theme="graphite"] .search,html[data-theme="graphite"] .sort .sbtn,html
 html[data-theme="graphite"] .kinds .sbtn,html[data-theme="graphite"] .sort .sbtn,html[data-theme="graphite"] .tools .sbtn{color:#dfe3ea}
 
 html[data-theme="graphite"] .tile{border-color:#30353d;border-radius:var(--radius)}
+html[data-theme="graphite"] .badge{background:var(--surface2);border-color:var(--line);color:#c7ccd4}
+html[data-theme="graphite"] .badge.lvl-1{background:var(--surface2);color:#c7ccd4}
+html[data-theme="graphite"] .v-badge{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 16%,transparent)}
 html[data-theme="graphite"] .tile .tb{padding:10px}
 html[data-theme="graphite"] .pic .n,html[data-theme="graphite"] .tag{background:#20242a;color:#c4cbd5;border-color:#3a414c}
 html[data-theme="graphite"] .nav{border-radius:0;border-left:0;border-right:0}
@@ -1911,7 +1917,7 @@ const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r
 const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
 const privBadge=p=>p&&PRIV_LABEL[p.privilege]?h('span',{class:'badge role r-'+p.privilege},PRIV_LABEL[p.privilege]):null;
 /* Галочка «за помощь проекту» — выдаёт только владелец. Тап → подсказка. */
-const verifiedBadge=p=>p&&p.verified?h('button',{class:'v-check',type:'button','aria-label':'Помощь проекту',title:'Помощь проекту',onclick:e=>{e.stopPropagation();toast('Отмечен за помощь проекту')}},svg('vbadge')):null;
+const verifiedBadge=p=>p&&p.verified?h('button',{class:'v-badge',type:'button','aria-label':'Проверенный продавец',title:'Проверенный продавец — помогал проекту',onclick:e=>{e.stopPropagation();toast('Проверенный продавец — отмечен за помощь проекту')}},svg('vbadge'),'Проверен'):null;
 /* Пользовательский статус («Крутой перекуп» и т.п.) — выбирается в профиле */
 const USER_BADGE_LABELS=['','Перекуп','Крутой перекуп','Дилер','Проверенный продавец'];
 const userBadge=p=>p&&p.badge?h('span',{class:'badge ubadge'},p.badge):null;
@@ -3175,7 +3181,7 @@ function staffView(){
 function staffSummary(sum,isSup){
   const card=(ic,label,val,sub)=>h('div',{class:'ss'},h('div',{class:'ss-ic'},svg(ic)),h('div',{class:'ss-v'},val),h('div',{class:'ss-l'},label),sub?h('div',{class:'ss-s'},sub):null);
   sum.replaceChildren(card('bell','Загрузка','…'));
-  const jobs=[api('/api/staff/queue').then(r=>({k:'q',n:(r.items||[]).length})).catch(()=>null)];
+  const jobs=[api('/api/staff/queue').then(r=>({k:'q',n:(r.items||[]).length+(r.reviews||[]).length})).catch(()=>null)];
   if(isSup)jobs.push(api('/api/admin/reports').then(r=>({k:'rep',n:((r.ads||[]).length)+((r.reviews||[]).length)})).catch(()=>null));
   else{
     jobs.push(api('/api/admin/overview').then(r=>({k:'rep',n:(r.reports||0)+(r.review_reports||0),chat:r.moderation_chat})).catch(()=>null));
@@ -3200,18 +3206,35 @@ function staffTasks(body){
     api('/api/staff/queue').then(r=>{
       S.me.pending=r.items.length;nav();
       const qsec=h('div',{class:'f box'},h('h3',{},'На проверке'),
-        h('div',{class:'hint',style:'margin-bottom:8px'},r.items.length?r.items.length+' '+plural(r.items.length,['объявление','объявления','объявлений'])+' ждут решения модератора в группе':'Очередь пуста — всё проверено.'));
+        h('div',{class:'hint',style:'margin-bottom:8px'},((r.items.length+(r.reviews||[]).length)?(r.items.length+' '+plural(r.items.length,['объявление','объявления','объявлений'])+' и '+(r.reviews||[]).length+' '+plural((r.reviews||[]).length,['отзыв','отзыва','отзывов'])+' ждут решения'):'Очередь пуста — всё проверено.')));
       const canDel=S.me.role==='owner'||S.me.role==='admin';
-      if(!r.items.length)qsec.append(h('div',{class:'hint'},'Новых объявлений нет.'));
+      if(!(r.items.length||(r.reviews||[]).length))qsec.append(h('div',{class:'hint'},'Новых объявлений и отзывов нет.'));
+      const actBtns=(fn)=>{const row=h('div',{class:'tools',style:'margin-top:10px'});
+        row.append(h('button',{class:'btn sm',onclick:()=>ask('Одобрить объявление?',async()=>{try{await fn('ok');toast('Объявление одобрено');staffView()}catch(e){toast(e.message)}})},'Одобрить'));
+        row.append(h('button',{class:'btn sm sec',onclick:()=>ask('Отклонить объявление?',async()=>{try{await fn('no');toast('Объявление отклонено');staffView()}catch(e){toast(e.message)}})},'Отклонить'));
+        return row};
       r.items.forEach(a=>{
         const kids=[h('h3',{},'#'+a.id+' '+(a.title||'')),
           a.photos.length?h('div',{class:'ph',style:'margin-top:10px'},a.thumbs.map((t,i)=>h('div',{onclick:()=>viewer(a.photos,i)},lazyImg(t,'',a.photos[i])))):null,
           h('div',{class:'price',style:'margin-top:10px'},a.price+' · '+catLabel(a.category)),h('p',{class:'desc'},a.description),
           h('div',{class:'hint'},'Автор: '+(a.author||'—')+(a.nick?' · ник '+a.nick:'')+(a.game_phone?' · номер '+a.game_phone:'')+(a.phone?' · '+a.phone:'')),
-          h('div',{class:'hint'},'Решение принимается в группе модерации.')];
+          actBtns(act=>post('/api/staff/act',{id:a.id,action:act}))];
         if(canDel)kids.push(h('div',{class:'tools'},h('button',{class:'btn sm sec',onclick:()=>ask('Удалить объявление #'+a.id+'?',async()=>{try{await post('/api/admin/ad/remove',{id:a.id,reason:'удалено из штаба'});toast('Объявление удалено');staffView()}catch(e){toast(e.message)}})},'Удалить')));
         qsec.append(h('div',{style:'margin-top:14px;padding-top:14px;border-top:1px solid var(--line)'},...kids));
       });
+      const revs=r.reviews||[];
+      if(revs.length){
+        qsec.append(h('h3',{style:'margin:18px 0 4px'},'Отзывы на проверке · '+revs.length),
+          h('div',{class:'hint',style:'margin-bottom:8px'},'Одобренный отзыв появится в профиле продавца и принесёт XP обеим сторонам.'));
+        revs.forEach(v=>{
+          const kids=[h('h3',{},'Отзыв #'+v.id+' · '+v.rating+' / 5 · '+(v.ad||'объявление #'+v.ad_id)),
+            h('p',{class:'desc',style:'margin-top:6px'},v.text||'без текста'),
+            v.tips?h('p',{class:'desc',style:'margin-top:4px;color:var(--muted)'},'Совет: '+v.tips):null,
+            h('div',{class:'hint'},'Автор: '+(v.author||'—')+' · id '+v.user_id+' · '+ago(v.ts)),
+            actBtns(act=>post('/api/staff/review',{id:v.id,action:act}))];
+          qsec.append(h('div',{style:'margin-top:14px;padding-top:14px;border-top:1px solid var(--line)'},...kids));
+        });
+      }
       qWrap.replaceChildren(qsec);
     }).catch(()=>{qWrap.remove()});
   }else qWrap.remove();

@@ -1278,7 +1278,19 @@ async def start(B, bot, port):
             c["phone"] = a["contact"]
             c["game_phone"] = a.get("game_phone") or ""
             items.append(c)
-        return web.json_response({"items": items, "readonly": True})
+        reviews = []
+        for r in B.q("""SELECT rv.id, rv.ad_id, rv.rating, rv.text, rv.tips, rv.ts, rv.user_id,
+                        rv.seller_id, u.display_name, u.game_nick, a.title AS ad_title
+                      FROM reviews rv
+                      LEFT JOIN users u ON u.user_id=rv.user_id
+                      LEFT JOIN ads a ON a.id=rv.ad_id
+                      WHERE rv.status='pending' ORDER BY rv.ts LIMIT 50""", fetch="all"):
+            reviews.append({"id": r["id"], "ad_id": r["ad_id"], "ad": B.dec(r["ad_title"] or ""),
+                            "rating": r["rating"], "text": B.dec(r["text"] or ""),
+                            "tips": B.dec(r["tips"] or ""), "ts": r["ts"],
+                            "user_id": r["user_id"], "seller_id": r["seller_id"],
+                            "author": pubtxt(B.dec(r["game_nick"] or "")) or pubtxt(r["display_name"]) or f"id {r['user_id']}"})
+        return web.json_response({"items": items, "reviews": reviews, "readonly": True})
 
     async def staff_act(request):
         """Решения по объявлениям из штаба: одобрить / отклонить / бан автора."""
@@ -1322,6 +1334,56 @@ async def start(B, bot, port):
             B.log_moderation(ad["id"], uid, "ban_author", "бан из панели", 0)
             return web.json_response({"ok": True, "removed": removed})
 
+        return err("Неизвестное действие")
+
+    async def staff_review_act(request):
+        """Модерация отзывов из панели штаба — то же, что кнопки в группе."""
+        uid = need(request)
+        try:
+            d = await request.json()
+            rid, action = int(d.get("id", 0)), d.get("action")
+        except (ValueError, KeyError, TypeError):
+            return err("Ошибка")
+        rev = B.q("SELECT * FROM reviews WHERE id=?", (rid,), "one")
+        if not rev or rev["status"] != "pending":
+            return err("Уже обработано другим модератором", 409)
+        ad = B.get_ad(rev["ad_id"])
+        title = ad["title"] if ad else "объявление"
+        who = await B.actor_name(bot, uid)
+        if action == "ok":
+            B.q("UPDATE reviews SET status='active' WHERE id=? AND status='pending'", (rid,))
+            B.award_xp(rev["seller_id"], f"review_seller:{rid}", 5, title)
+            B.award_xp(rev["user_id"], f"review_given:{rid}", 2, title)
+            note = (f"{B.BRAND}\n{B.DIV}\n\n// <b>новый отзыв</b>\n\n"
+                    f"По объявлению #{rev['ad_id']} — оценка {rev['rating']} из 5")
+            rt = B.dec(rev["text"] or "")
+            tips = B.dec(rev["tips"] or "")
+            if rt:
+                note += "\n«" + B.esc(rt) + "»"
+            if tips:
+                note += "\n\nСовет покупателям: " + B.esc(tips)
+            try:
+                await bot.send_message(rev["seller_id"], note)
+            except Exception:
+                pass
+            B.log_moderation(rev["ad_id"], uid, "review_ok", "", 0)
+            await B.mod_log(bot, B.log_block("Отзыв одобрен из панели",
+                                             ("отзыв", f"#{rid}"), ("объявление", f"#{rev['ad_id']}"),
+                                             ("кем", B.esc(who)), ("когда", B.fmt_msk())))
+            return web.json_response({"ok": True, "action": "approved"})
+        if action == "no":
+            B.q("DELETE FROM reviews WHERE id=? AND status='pending'", (rid,))
+            try:
+                await bot.send_message(rev["user_id"],
+                                       f"{B.BRAND}\n{B.DIV}\n\n// <b>отзыв отклонён</b>\n\n"
+                                       f"Твой отзыв к объявлению #{rev['ad_id']} не прошёл проверку и не опубликован.")
+            except Exception:
+                pass
+            B.log_moderation(rev["ad_id"], uid, "review_no", "", 0)
+            await B.mod_log(bot, B.log_block("Отзыв отклонён из панели",
+                                             ("отзыв", f"#{rid}"), ("объявление", f"#{rev['ad_id']}"),
+                                             ("кем", B.esc(who)), ("когда", B.fmt_msk())))
+            return web.json_response({"ok": True, "action": "rejected"})
         return err("Неизвестное действие")
 
     async def admin_mod(request):
@@ -3037,7 +3099,7 @@ async def start(B, bot, port):
         web.get("/api/stream", stream_get), web.post("/api/stream", stream_save),
         web.get("/api/notify", notify_list), web.post("/api/notify/read", notify_read),
         web.post("/api/seller/fav", seller_fav), web.get("/api/leaderboard", leaderboard),
-        web.post("/api/staff/act", staff_act), web.post("/api/admin/mod", admin_mod), web.post("/api/owner/admin", owner_admin),
+        web.post("/api/staff/act", staff_act), web.post("/api/staff/review", staff_review_act), web.post("/api/admin/mod", admin_mod), web.post("/api/owner/admin", owner_admin),
         web.post("/api/admin/vip", admin_vip), web.get("/api/admin/overview", admin_overview), web.get("/api/admin/users", admin_users), web.get("/api/admin/staff_online", admin_staff_online), web.get("/api/admin/team", admin_team),
         web.post("/api/admin/privilege", admin_privilege), web.post("/api/admin/role", admin_role),
         web.post("/api/admin/user", admin_user_act), web.get("/api/admin/bans", admin_bans), web.get("/api/admin/reports", admin_reports), web.post("/api/admin/report", admin_report_close),
