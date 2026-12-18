@@ -113,7 +113,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .kbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .kinds{display:flex;gap:6px}
 .kinds .sbtn{flex:1;min-width:0;padding:8px 4px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted);cursor:pointer;transition:all .15s;text-align:center;white-space:nowrap}
-.kinds .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.kinds .sbtn.on{background:var(--accent-soft);color:var(--accent)}
 .tools{display:flex;align-items:center;gap:8px}
 .tools #cnt{flex:1;min-width:0}
 .tools .sbtn{flex:none;max-width:44vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s}
@@ -729,12 +729,14 @@ html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,tra
 .upd small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
 .upd .btn{margin-left:auto;flex:none}
 .mke{width:23px;height:23px;object-fit:contain;flex:none;vertical-align:-5px;margin-right:5px}
-.mke-w{background:#26272e;border-radius:7px;padding:2px;box-sizing:border-box}
+.mke-w{background:#2b2e35;border-radius:var(--radius-sm);padding:2px;box-sizing:border-box}
 [data-theme=dark] .mke-w{background:none;padding:0;box-sizing:content-box}
 [data-theme=dark] .mke-dk{filter:brightness(0) invert(1)}
-[data-theme=dark] .mke-pl{background:#ececf1;border-radius:7px;padding:2px;box-sizing:border-box}
-html[data-theme="graphite"] .mke:not(.mke-w),html[data-theme="graphite"] .veh-mke:not(.mke-w){background:#ececf1;border-radius:7px;padding:2px;box-sizing:border-box;filter:none}
-html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{background:none;padding:0;box-sizing:content-box}
+[data-theme=dark] .mke-pl{border-radius:var(--radius-sm)}
+/* эмблемы марок — единый аккуратный чип во всех темах */
+html[data-theme] .mke,html[data-theme] .veh-mke{background:var(--surface2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:2px;box-sizing:border-box}
+html[data-theme] .mke-w,html[data-theme] .veh-mke.mke-w{background:#2b2e35;border-color:#2b2e35}
+html[data-theme="graphite"] .mke-dk,html[data-theme="graphite"] .veh-mke.mke-dk,html[data-theme="graphite"] .mke-pl,html[data-theme="graphite"] .veh-mke.mke-pl{filter:brightness(0) invert(1)}
 .mke-lg{width:38px;height:38px;object-fit:contain;flex:none}
 .cat-wrap{display:flex;gap:10px;height:62vh}
 .cat-makes{width:40%;min-width:120px;overflow-y:auto;border-right:1px solid var(--line);padding-right:8px;display:flex;flex-direction:column;gap:2px}
@@ -1033,7 +1035,8 @@ html[data-theme] .like{position:absolute;top:10px;right:10px;bottom:auto;z-index
 html[data-theme] .like svg{width:17px;height:17px}
 html[data-theme] .like.on{color:var(--danger)}
 html[data-theme] .tag.vip{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
-html[data-theme] .btn:not(.sec),html[data-theme] .chip.on,html[data-theme] .sbtn.on,.kinds .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html[data-theme] .btn:not(.sec),html[data-theme] .chip.on,html[data-theme] .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html[data-theme] .kinds .sbtn.on{background:var(--accent-soft);color:var(--accent)}
 html[data-theme] input,html[data-theme] textarea,html[data-theme] select{background:var(--surface);border-color:var(--line);color:var(--text)}
 html[data-theme] .sheet,html[data-theme] .view{background:var(--bg);color:var(--text)}
 html[data-theme] .card,html[data-theme] .prof,html[data-theme] .deal-card{background:var(--surface);border-color:var(--line);box-shadow:var(--sh-card)}
@@ -1053,7 +1056,7 @@ html[data-theme] .sk .pic,html[data-theme] .skel{background:linear-gradient(90de
 html[data-theme="graphite"] .head{background:#1b1e23;border-bottom-color:#30353d}
 html[data-theme="graphite"] .search,html[data-theme="graphite"] .sort .sbtn,html[data-theme="graphite"] .kinds .sbtn{background:#252930;border-color:#343a44;border-radius:var(--radius-sm)}
 html[data-theme="graphite"] .kinds .sbtn,html[data-theme="graphite"] .sort .sbtn,html[data-theme="graphite"] .tools .sbtn{color:#dfe3ea}
-html[data-theme="graphite"] .kinds .sbtn.on,html[data-theme="graphite"] .sort .sbtn.on,html[data-theme="graphite"] .tools .sbtn.on{color:#202329}
+
 html[data-theme="graphite"] .tile{border-color:#30353d;border-radius:var(--radius)}
 html[data-theme="graphite"] .tile .tb{padding:10px}
 html[data-theme="graphite"] .pic .n,html[data-theme="graphite"] .tag{background:#20242a;color:#c4cbd5;border-color:#3a414c}
@@ -2306,7 +2309,7 @@ const MAKES=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)).filter(Boo
 const MAKE_IMG_DB=(typeof MAKE_IMG==='object'&&MAKE_IMG)?MAKE_IMG:{};
 const makeSlug=m=>(m||'').toLowerCase().replace(/[^a-z0-9]+/g,'');
 const mkSrc=m=>MAKE_IMG_DB[makeSlug(m)]||'';
-const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani skoda subaru zeekr cadillac'.split(' '));
+const MKE_DK=new Set('daewoo hyundai infiniti koenigsegg lexus mazda mini pagani skoda subaru zeekr cadillac bmw kia lamborghini peugeot landrover luaz zaz acura ducati ferrari honda mitsubishi nissan tesla toyota'.split(' '));
 const MKE_WT=new Set('bugatti dodge gaz noble renault uaz bentley harleydavidson volkswagen'.split(' '));
 const MKE_PL=new Set('mercedesbenz volvo jeep maybach alfaromeo'.split(' ')); // тёмные логотипы — на тёмной теме дают светлую подложку
 const mkImgEl=(m,cls)=>{const u=mkSrc(m);if(!u)return null;const sl=makeSlug(m);const tone=MKE_DK.has(sl)?' mke-dk':MKE_WT.has(sl)?' mke-w':MKE_PL.has(sl)?' mke-pl':'';const im=h('img',{src:u,alt:'',class:'mke veh-mke'+tone+(cls?' '+cls:''),loading:'lazy',draggable:'false'});im.onerror=()=>{im.style.display='none'};
@@ -2575,7 +2578,7 @@ function openForm(){
     const rentOk=st.cat==='Недвижимость'&&st.subcat==='Огороды'; // «Сдаю» только для огородов
     kioskBox.style.display=kis?'block':'none';
     if(st.kind==='rent'&&!rentOk)setKind('sell');
-    kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=!rentOk&&b._k==='rent';b.disabled=dis;b.style.opacity=dis?.4:''}));
+    kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=!rentOk&&b._k==='rent';b.disabled=dis;b.style.opacity=dis?'.4':''}));
   }
   /* Номера: конструктор — рамка страны с живым превью ИЛИ своя фотография без рамки */
   const plateNum=h('input',{type:'text',maxlength:16,placeholder:'Введите номер, который продаёте',autocomplete:'off'});
