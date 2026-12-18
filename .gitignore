@@ -9,3 +9,8 @@ uploads/
 wiki_*.txt
 file_*.gif
 file_*.png
+.env
+.env.*
+!.env.example
+venv/
+.venv/

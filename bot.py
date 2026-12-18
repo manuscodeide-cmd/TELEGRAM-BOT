@@ -70,7 +70,7 @@ def _ids(name):
 
 ADMIN_IDS = _ids("ADMIN_IDS")          # главные админы (всё можно)
 OWNER_IDS = _ids("OWNER_ID")           # владельцы из конфига: абсолютные права, не снимаются через бота
-ADMIN_USERNAMES = {x.strip().lstrip("@").lower() for x in (os.getenv("ADMIN_USERNAMES") or "ewu1x").split(",") if x.strip()}
+ADMIN_USERNAMES = {x.strip().lstrip("@").lower() for x in os.getenv("ADMIN_USERNAMES", "").split(",") if x.strip()}
 ENV_MOD_IDS = _ids("MODERATOR_IDS")    # модераторы из настроек (ещё можно добавлять командой /addmod)
 def _channel_id(raw: str):
     """Принимаем -100..., @username или ссылку t.me/username; пусто -> None."""
@@ -450,6 +450,8 @@ def init_db():
         username_h TEXT, kind TEXT, value TEXT DEFAULT '',
         added_by INTEGER DEFAULT 0, ts INTEGER DEFAULT 0)""")
     q("CREATE TABLE IF NOT EXISTS owner_bind (username TEXT PRIMARY KEY, user_id INTEGER NOT NULL)")
+    # Preserve previously bound admins, but never grant new rights from a hard-coded nickname.
+    ADMIN_IDS.update(r['user_id'] for r in q('SELECT user_id FROM owner_bind', fetch='all'))
     q("""CREATE TABLE IF NOT EXISTS moderation_log (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ad_id INTEGER NOT NULL,
@@ -584,6 +586,8 @@ def init_db():
         except Exception:
             pass
     q("CREATE INDEX IF NOT EXISTS idx_ads_feed ON ads(status, expires_at, id)")
+    import deals
+    deals.migrate(sys.modules[__name__])
     for col in ("display_name TEXT DEFAULT ''", "bio TEXT DEFAULT ''", "avatar_url TEXT DEFAULT ''",
                 "xp INTEGER DEFAULT 0", "level INTEGER DEFAULT 1", "name_custom INTEGER DEFAULT 0",
                 "last_active INTEGER DEFAULT 0", "privilege TEXT DEFAULT ''", "last_promote INTEGER DEFAULT 0",
@@ -1861,7 +1865,7 @@ def log_activity(kind, ad, actor_id=0):
 async def notify_search_subs(bot, ad):
     """Новое объявление на доске -> пуш всем, у кого подписка на похожий запрос."""
     try:
-        subs = q("SELECT user_id, q FROM search_subs LIMIT 500", "all")
+        subs = q("SELECT user_id, q FROM search_subs LIMIT 500", fetch="all")
         if not subs:
             return
         hits = []
@@ -2052,7 +2056,7 @@ async def mark_sold_ad(bot: Bot, ad, actor_id):
               (ad["id"], ad["user_id"]), "one")
     buyer_id = buyer["user_id"] if buyer else 0
     now = int(time.time())
-    if q("UPDATE ads SET status='sold', buyer_id=?, sold_at=? WHERE id=? AND status='active' AND (expires_at=0 OR expires_at>?)",
+    if q("UPDATE ads SET status='sold', buyer_id=?, sold_at=? WHERE id=? AND status='active' AND (expires_at=0 OR expires_at>?) AND NOT EXISTS (SELECT 1 FROM deals WHERE ad_id=ads.id AND status IN ('agreed','handed_over'))",
          (buyer_id, now, ad["id"], now), "rows") == 0:
         return False, "Уже снято"
     await remove_from_channel(bot, ad)
@@ -2089,7 +2093,7 @@ def cleanup_old_sold(days: int = 15) -> int:
     n = 0
     for r in rows:
         try:
-            for p in json.loads(r["photos"] or "[]"):
+            for p in json.loads(dec(r["photos"]) or "[]"):
                 name = str(p).split("/")[-1]
                 if not name:
                     continue
@@ -2110,7 +2114,7 @@ def cleanup_old_sold(days: int = 15) -> int:
                    AND COALESCE(moderated_at, created_at) < ?""", (cutoff,), "all")
     for r in removed:
         try:
-            for p in json.loads(r["photos"] or "[]"):
+            for p in json.loads(dec(r["photos"]) or "[]"):
                 name = str(p).split("/")[-1]
                 if not name:
                     continue
@@ -2844,11 +2848,11 @@ async def menu_button_loop(bot):
 async def main():
     if not BOT_TOKEN:
         raise SystemExit("Не задан BOT_TOKEN")
-    if not ADMIN_IDS and not ADMIN_USERNAMES:
-        logging.warning("ADMIN_IDS пуст: некому управлять ботом!")
+    init_db()
+    if not OWNER_IDS and not ADMIN_IDS and not ADMIN_USERNAMES:
+        logging.warning("OWNER_ID и ADMIN_IDS пусты: некому управлять ботом!")
     if not CHANNEL_ID:
         logging.info("CHANNEL_ID пуст: канал не используется, публикация только в приложении")
-    init_db()
     if not mod_chat_id():
         logging.warning("Чат модерации не настроен: отправь /modchat внутри админ-группы "
                         "или задай MODERATION_CHAT_ID в env")

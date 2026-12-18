@@ -1,0 +1,16 @@
+.git
+.env
+.env.*
+data.db
+*.db-wal
+*.db-shm
+*.db-journal
+secret.key
+uploads/
+__pycache__/
+tests/
+.venv/
+venv/
+mkimg_bak/
+carimg_dl/
+index_original.html

@@ -12,6 +12,7 @@ import uuid
 from urllib.parse import parse_qsl
 
 from aiohttp import web
+import deals
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_RE = re.compile(r"^[0-9a-f]{32}(_t)?\.jpg$")
@@ -61,28 +62,15 @@ api_limiter = SimpleRateLimiter(calls=50, period=60)  # 50 запросов в �
 
 # Ключи доступа к Mini App (100 шт., нормализованный вид без дефисов).
 # В приложении вводится формат KP-XXXX-XXXX-XXXX — дефисы игнорируются.
-ACCESS_KEYS = (
-    "KP5YHM6X4DCRLX", "KP5ELHZGXZE58W", "KPSVTL5ALXXD9D", "KP5FPD6BMMTM2G", "KPM7XB6TF59WVR",
-    "KPU4U97L2E6LRH", "KPNJ3BCH3YYYFE", "KPY8Y2KESHD3SX", "KPW5EK28ZGKA4P", "KPA55YS328PQWC",
-    "KPD9C9ACSTYMFV", "KPCLTLDXM9766J", "KPZUP832PYDAH4", "KPZD3QU95YYXJ8", "KPJTUVB2FVJH2Y",
-    "KPMQGE43XAPD7F", "KPDR8BKRYWBACT", "KPPDK54NABGECN", "KP9Z6W63HPCENC", "KPEWE4MWZMZU3K",
-    "KPJU5SFQ2EP85C", "KP623QCX7G4ERA", "KPXSMAXCQAP75W", "KPG77E7L8AALE4", "KPQZ3USUJ87ZP5",
-    "KPCELSMJNUG4UR", "KP75NUKW788JFJ", "KPNZ69J5LLWP9Y", "KPP3E4F9VXDS4S", "KP3YDHR8Q33UWT",
-    "KP7GSZ4YELTBE2", "KPDPFXA87N3K8F", "KPYLVVY47ATCTN", "KP9XWNRZVGM5KX", "KPRPY3489FX6WG",
-    "KP7325CG9CUKC8", "KPLCWYU4K9PHEX", "KPY2BXBUMMRLUC", "KPNB2FNKFF8U9D", "KPHVY5LFSLZH96",
-    "KPGLAYZJ75AHZS", "KP5X3P2K9JZNJC", "KPVJLQT7RB7XCL", "KPYY38UFYFYVFM", "KPKZQXSHPRHEB2",
-    "KP9GF35JT39CY4", "KP89JQEWQNWERV", "KPHMJWZP3XKZNT", "KP9PYPLUJAWVVS", "KPTX6L6XF2K8T6",
-    "KPTW8MF68VJ8ZD", "KPMX7R7UX8ZL62", "KPTALD9FEKQQND", "KPDVKH6ZPS62NM", "KP9SUSKXQ4EV6T",
-    "KPXL2LXN6HBH6J", "KP6DW9KT5UP6XQ", "KP9SRKV8FHEXGS", "KPKMTPEA9R7K2U", "KPTK5SU2PPL4BF",
-    "KPSAEU7WU7LGK4", "KPF47SBG5UDN2W", "KPF7EQSST7VVS4", "KPLCKDH3E9V6L2", "KPZ4TV5U9Y5J8P",
-    "KPGFXQL63S6SY9", "KPSFZPJ9UFM5YM", "KPGTRVJENWE6NP", "KP5TUZUY8NBX6B", "KP6L2R5GK2GEEE",
-    "KPMFR23DBRBPRA", "KPE3VT2459RTJ2", "KPGR4ZU5MWLDAA", "KPD5VX6AU4ZUX7", "KP5BAGCBWBDDCF",
-    "KPMMWR7MP3VZ64", "KP6TYBK8C84RCK", "KPE4FUM3T9MJF5", "KPDDWMKK2AFF5L", "KP34Z6ZQPFYU8A",
-    "KPBQZ4L6JVJGQN", "KPUWN9QZSUHP6P", "KPJV3SJ3WFQRSG", "KPG89PNUT7G3ZS", "KPZ9YR9QWV3PDL",
-    "KP8795MX2FGBEA", "KPMSKSJ8NVV7KQ", "KPTTRW34Q5SWFW", "KPHQ7RYYGA4RME", "KPLWYQJAGM62HT",
-    "KPWBPM8VRTUPHY", "KPWHVED65AFYVP", "KPN7VBKFUQPXZH", "KPNW4DYE7VDPR5", "KP85JW576SL8LP",
-    "KPSLYDSLEEZ6B2", "KPX686F78WTD4M", "KPULAMN4ZJ5UKZ", "KP8K3N9NASFN8P", "KP37JQRK374FKH",
-)
+ACCESS_KEYS = tuple(dict.fromkeys(
+    key for raw in os.getenv("ACCESS_KEYS", "").split(",")
+    if len(key := re.sub(r"[^A-Za-z0-9]", "", raw).upper()) >= 12
+))
+
+
+def access_key_hash(B, key):
+    norm = re.sub(r'[^A-Za-z0-9]', '', key).upper()
+    return 'h:' + hmac.new(B.KEY, norm.encode(), hashlib.sha256).hexdigest()
 
 
 def pubtxt(s):
@@ -100,7 +88,9 @@ def parse_price(text):
     num, suf = m.group(1), m.group(2)
     mult = {"млрд": 1e9, "ккк": 1e9, "kkk": 1e9, "млн": 1e6, "кк": 1e6, "kk": 1e6, "м": 1e6, "m": 1e6, "к": 1e3, "k": 1e3}.get(suf, 1)
     try:
-        v = float(num.replace(" ", "").replace(",", ".")) if suf else float(re.sub(r"[ .,]", "", num))
+        if not suf:
+            return int(re.sub(r"[ .,]", "", num))
+        v = float(num.replace(" ", "").replace(",", "."))
     except ValueError:
         return None
     return int(v * mult)
@@ -146,6 +136,8 @@ def save_photo(blob, dst):
         import io
         Image.MAX_IMAGE_PIXELS = 30_000_000
         with Image.open(io.BytesIO(blob)) as im:
+            if im.format not in ('JPEG', 'PNG', 'WEBP') or im.width * im.height > 30_000_000:
+                return False
             im = ImageOps.exif_transpose(im).convert("RGB")
             im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
             tmp = dst + "." + uuid.uuid4().hex + ".tmp"
@@ -167,14 +159,34 @@ def save_photo(blob, dst):
         return False
 
 
+async def read_part(part, limit):
+    """Bound multipart memory consumption, even for chunked HTTP requests."""
+    result = bytearray()
+    while True:
+        chunk = await part.read_chunk(size=65536)
+        if not chunk:
+            return bytes(result)
+        if len(result) + len(chunk) > limit:
+            raise web.HTTPRequestEntityTooLarge(max_size=limit, actual_size=len(result) + len(chunk))
+        result.extend(chunk)
+
+
 HITS = {}
 BUG_LAST = {}
 EDIT_LAST = {}
 EDIT_GAP = 120   # секунд между повторными отправками объявления на проверку
 
 
-def verify(init_data: str, token: str, max_age=7 * 86400):
-    pairs = dict(parse_qsl(init_data or "", keep_blank_values=True))
+def verify(init_data: str, token: str, max_age=86400):
+    if not token or not init_data or len(init_data) > 16384:
+        return None
+    try:
+        fields = parse_qsl(init_data, keep_blank_values=True, strict_parsing=True, max_num_fields=40)
+    except ValueError:
+        return None
+    pairs = dict(fields)
+    if len(pairs) != len(fields):
+        return None
     got = pairs.pop("hash", "")
     check = "\n".join(f"{k}={v}" for k, v in sorted(pairs.items()))
     secret = hmac.new(b"WebAppData", token.encode(), hashlib.sha256).digest()
@@ -182,10 +194,16 @@ def verify(init_data: str, token: str, max_age=7 * 86400):
     if not got or not hmac.compare_digest(calc, got):
         return None
     try:
-        if time.time() - int(pairs.get("auth_date", "0")) > max_age:
+        age = time.time() - int(pairs.get("auth_date", "0"))
+        if not -60 <= age <= max_age:
             return None
-        return json.loads(pairs["user"])
-    except (ValueError, KeyError):
+        user = json.loads(pairs["user"])
+        if not isinstance(user, dict) or type(user.get("id")) is not int or not 0 < user["id"] < 2**53:
+            return None
+        if any(not isinstance(user.get(k, ""), str) for k in ("username", "first_name", "last_name")):
+            return None
+        return user
+    except (ValueError, KeyError, TypeError):
         return None
 
 
@@ -320,6 +338,7 @@ async def start(B, bot, port):
         ts INTEGER NOT NULL, decided_ts INTEGER DEFAULT 0
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_offers_ad ON offers(ad_id, status)")
+    deals.migrate(B)
     for col in ("verified INTEGER DEFAULT 0", "prev_price TEXT DEFAULT ''"):
         try:
             B.q(f"ALTER TABLE ads ADD COLUMN {col}")
@@ -337,8 +356,14 @@ async def start(B, bot, port):
         user_id INTEGER DEFAULT 0,
         used_at INTEGER DEFAULT 0
     )""")
-    for k in ACCESS_KEYS:
-        B.q("INSERT OR IGNORE INTO access_keys(key) VALUES(?)", (k,))
+    with deals.transaction(B) as conn:
+        for row in conn.execute("SELECT key FROM access_keys WHERE key NOT LIKE 'h:%'").fetchall():
+            conn.execute('UPDATE OR IGNORE access_keys SET key=? WHERE key=?',(access_key_hash(B,row['key']),row['key']))
+        for k in ACCESS_KEYS:
+            conn.execute('INSERT OR IGNORE INTO access_keys(key) VALUES(?)',(access_key_hash(B,k),))
+        if os.getenv('ROTATE_UNUSED_ACCESS_KEYS') == '1' and ACCESS_KEYS:
+            active = [access_key_hash(B,k) for k in ACCESS_KEYS]
+            conn.execute('DELETE FROM access_keys WHERE COALESCE(user_id,0)=0 AND key NOT IN ('+','.join('?' for _ in active)+')',active)
     # Разовый грант: все, кто уже пользовался ботом до введения ключей, сохраняют доступ
     if not (B.q("SELECT value FROM meta WHERE key='access_migrated'", fetch="one") or {}).get("value"):
         B.q("UPDATE users SET access=1 WHERE access=0")
@@ -371,7 +396,7 @@ async def start(B, bot, port):
         fwd = request.headers.get("X-Forwarded-For", "")
         # Берём ПОСЛЕДНИЙ адрес в цепочке: клиент может подделать начало XFF
         # левыми IP, а реальный адрес дописывает наш прокси в конец.
-        ip = fwd.split(",")[-1].strip() if fwd else (request.remote or "?")
+        ip = fwd.split(",")[-1].strip() if fwd and os.getenv("TRUST_PROXY") == "1" else (request.remote or "?")
         now = time.time()
         hits = [t for t in IP_HITS.get(ip, ()) if now - t < IP_WINDOW]
         if len(hits) >= IP_LIMIT:
@@ -415,11 +440,27 @@ async def start(B, bot, port):
             # Одно объявление по прямой ссылке ad_ID доступно всем — так работает «Поделиться».
             pub_ad = request.method == "GET" and re.fullmatch(r"/api/ad/\d+", request.path)
             if request.path not in ("/api/me", "/api/key", "/api/rules", "/api/version") and not pub_ad:
-                acc = B.q("SELECT access FROM users WHERE user_id=?", (uid,), "one") or {}
+                acc = B.q("SELECT access,rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
                 if not acc.get("access") and B.role_name(uid) == "user":
                     return web.json_response({"error": "Нужен ключ доступа — введите его на экране входа"}, status=403)
+                if not acc.get('rules_accepted') and B.role_name(uid) == 'user':
+                    return web.json_response({'error':'Сначала примите правила сервера'},status=403)
             request["user"] = user
-        resp = await handler(request)
+        try:
+            resp = await handler(request)
+        except web.HTTPException as exc:
+            if not request.path.startswith('/api/'):
+                raise
+            resp = web.json_response({'error': 'Запрос не выполнен'}, status=exc.status)
+        except (ValueError, TypeError, KeyError, AttributeError, OverflowError):
+            if not request.path.startswith('/api/'):
+                raise
+            resp = web.json_response({'error': 'Некорректные данные запроса'}, status=400)
+        except Exception:
+            logging.exception('API request failed: %s %s', request.method, request.path)
+            resp = web.json_response({'error': 'Ошибка сервера. Попробуйте позже'}, status=500)
+        if request.method == 'POST' and 200 <= resp.status < 300 and request.path.startswith(('/api/ad','/api/staff/act','/api/sold','/api/deals/action','/api/promote','/api/fav','/api/view')):
+            ads_cache['payload'] = None
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; "
@@ -502,7 +543,7 @@ async def start(B, bot, port):
 
     async def plate_file(request):
         name = request.match_info["name"]
-        if not re.fullmatch(r"[a-z0-9_]+\.(?:svg|png|json)", name):
+        if not re.fullmatch(r"[a-z0-9_]+\.(?:svg|png|json|js)", name):
             return web.Response(status=404)
         path = os.path.join(HERE, "plates", name)
         if not os.path.isfile(path):
@@ -584,18 +625,28 @@ async def start(B, bot, port):
 
     async def ads_list(request):
         now = int(time.time())
-        if ads_cache["payload"] is not None and now - ads_cache["ts"] < 15:
+        try:
+            before = int(request.query.get('before', 2**63-1))
+            limit = int(request.query.get('limit', 500))
+            if not 0 < before < 2**63 or not 1 <= limit <= 500:
+                raise ValueError()
+        except ValueError:
+            return err('Некорректная страница',400)
+        first = before == 2**63-1 and limit == 500
+        if first and ads_cache["payload"] is not None and now - ads_cache["ts"] < 15:
             return web.json_response(ads_cache["payload"])
         rows = [B.unpack(r) for r in B.q(
             AD_SQL + "WHERE status='active' AND (expires_at=0 OR expires_at>?) "
-                     "ORDER BY id DESC LIMIT 500", (now,), "all")]
-        items = [card(a, now) for a in rows]
+                     "AND ads.id<? AND NOT EXISTS (SELECT 1 FROM categories WHERE name=ads.category AND active=0) "
+                     "ORDER BY id DESC LIMIT ?", (now,before,limit+1), "all")]
+        items = [card(a, now) for a in rows[:limit]]
         # ТОП: выше тот, кто поднял позже (vip_until позже); админский ТОП на дни тоже учитывается
         items.sort(key=lambda a: (not a["vip"], -(a["vip_until"] if a["vip"] else 0), -a["id"]))
         hidden = [r["name"] for r in B.q("SELECT name FROM categories WHERE active=0", fetch="all")]
-        ads_cache["ts"] = now
-        ads_cache["payload"] = {"items": items, "hidden": hidden}
-        return web.json_response(ads_cache["payload"])
+        payload = {"items":items,"hidden":hidden,"next":rows[limit-1]['id'] if len(rows)>limit else None}
+        if first:
+            ads_cache.update(ts=now,payload=payload)
+        return web.json_response(payload)
 
     async def ad_one(request):
         """Одно объявление по id — для deep-link ?startapp=ad_ID."""
@@ -609,6 +660,9 @@ async def start(B, bot, port):
             return err("Объявление недоступно", 404)
         out = {"ad": card(ad, now)}
         uid = request["user"]["id"]
+        reservation = B.q("SELECT id,seller_id,buyer_id FROM deals WHERE ad_id=? AND status IN ('agreed','handed_over')", (ad_id,), 'one')
+        out['reserved'] = bool(reservation)
+        out['my_deal'] = bool(reservation and uid in (reservation['seller_id'],reservation['buyer_id']))
         out["watching"] = bool(B.q("SELECT 1 FROM ad_watches WHERE user_id=? AND ad_id=?",
                                    (uid, ad_id), "one"))
         mo = B.q("SELECT amount, status, ts FROM offers WHERE ad_id=? AND buyer_id=? ORDER BY id DESC LIMIT 1",
@@ -725,7 +779,7 @@ async def start(B, bot, port):
         prof["username"] = user.get("username") or ""
         return web.json_response({"ok": True, "profile": prof})
 
-    THEMES = ("", "minimal", "premium", "dark")
+    THEMES = ("", "light", "minimal", "premium", "dark", "mint", "violet")
     USER_BADGES = ("", "Перекуп", "Крутой перекуп", "Дилер", "Проверенный продавец")
 
     async def theme_update(request):
@@ -757,7 +811,8 @@ async def start(B, bot, port):
         norm = re.sub(r"[^A-Za-z0-9]", "", str(d.get("key") or "")).upper()
         if len(norm) < 8:
             return err("Введите ключ доступа")
-        row = B.q("SELECT key, user_id FROM access_keys WHERE key=?", (norm,), "one")
+        digest = access_key_hash(B,norm)
+        row = B.q("SELECT key, user_id FROM access_keys WHERE key=?", (digest,), "one")
         if not row:
             return err("Ключ не найден — проверьте написание")
         if row["user_id"] and row["user_id"] != uid:
@@ -765,10 +820,11 @@ async def start(B, bot, port):
         me_row = B.q("SELECT access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
         if me_row.get("access"):
             return err("На этом аккаунте ключ уже активирован — повторный ввод не нужен")
-        if not d.get("accept_rules"):
+        if d.get("accept_rules") is not True:
             return web.json_response({"ok": True, "need_rules": True})
         now = int(time.time())
-        B.q("UPDATE access_keys SET user_id=?, used_at=? WHERE key=?", (uid, now, norm))
+        if B.q("UPDATE access_keys SET user_id=?, used_at=? WHERE key=? AND (COALESCE(user_id,0)=0 OR user_id=?)", (uid, now, digest,uid), 'rows') != 1:
+            return err('Ключ уже использован другим игроком',409)
         B.q("""INSERT INTO users(user_id, access, rules_accepted, first_seen, last_seen)
               VALUES(?,1,1,?,?)
               ON CONFLICT(user_id) DO UPDATE SET access=1, rules_accepted=1""",
@@ -1706,14 +1762,16 @@ async def start(B, bot, port):
         data, files, skipped = {}, [], 0
         reader = await request.multipart()
         async for part in reader:
-            if part.name == "f" and len(files) < B.MAX_PHOTOS:
-                blob = await part.read(decode=False)
-                if blob[:2] == b"\xff\xd8" and len(blob) <= 5_000_000:
+            if part.name == "f":
+                if len(files) >= B.MAX_PHOTOS:
+                    return web.json_response({'error':'Слишком много фотографий'},status=400)
+                blob = await read_part(part, 5_000_000)
+                if blob:
                     files.append(blob)
                 else:
                     skipped += 1
             elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price"):
-                data[part.name] = B.clean((await part.text())[:700])
+                data[part.name] = B.clean((await read_part(part, 8192)).decode('utf-8')[:700])
         cat, title, price, desc, phone = (data.get(k, "") for k in ("category", "title", "price", "description", "phone"))
         kind = data.get("kind") if data.get("kind") in ("buy", "rent") else "sell"
         price = re.sub(r"\D", "", price)[:20]   # цена — только цифры; точки/пробелы-разделители убираем
@@ -1776,7 +1834,7 @@ async def start(B, bot, port):
         elif any(B.has_junk(x) for x in (title, desc, vehicle, tuning, stage, wear, subcat)):
             err = "Убери эмодзи, иероглифы и мусорные символы из текста"
         elif skipped:
-            err = "Не удалось принять фото: нужен JPEG до 5 МБ"
+            err = "Не удалось принять фото: нужен JPEG, PNG или WebP до 5 МБ"
         elif any(B.URL_RE.search(x) for x in (cat, title, price, desc, vehicle)):
             err = "Ссылки в объявлении запрещены"
         if err:
@@ -1846,11 +1904,14 @@ async def start(B, bot, port):
             reader = await request.multipart()
             async for part in reader:
                 if part.name == "f":
-                    blob = await part.read(decode=False)
-                    if blob[:2] == b"\xff\xd8" and len(blob) <= 5_000_000:
-                        files.append(blob)
+                    if len(files) >= B.MAX_PHOTOS:
+                        return err('Слишком много фотографий')
+                    blob = await read_part(part, 5_000_000)
+                    if not blob:
+                        return err('Пустая фотография')
+                    files.append(blob)
                 elif part.name in ("id", "kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "contact", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price", "photos"):
-                    data[part.name] = (await part.text())[:2000]
+                    data[part.name] = (await read_part(part, 12000)).decode('utf-8')[:2000]
             d = data
             if "photos" in data:
                 photos_set = True
@@ -1874,6 +1935,8 @@ async def start(B, bot, port):
             return err("Нет доступа", 403)
         if ad["status"] not in ("pending", "rejected", "active", "expired"):
             return err("Это объявление нельзя редактировать")
+        if B.q("SELECT 1 FROM deals WHERE ad_id=? AND status IN ('agreed','handed_over')", (ad['id'],), 'one'):
+            return err("Сначала завершите или отмените сделку", 409)
         cat = B.clean(d.get("category", ""))[:B.MAX_CATEGORY]
         subcat = B.clean(d.get("subcategory", ""))[:B.MAX_CATEGORY]
         kind = d.get("kind") if d.get("kind") in ("buy", "rent") else "sell"
@@ -1953,7 +2016,7 @@ async def start(B, bot, port):
         if int(time.time()) - EDIT_LAST.get(uid, 0) < EDIT_GAP:
             return err("Подожди пару минут перед следующей отправкой на проверку", 429)
         # Фото: kept — имена файлов, которые оставляет автор; files — новые загрузки
-        new_photos, dropped = None, []
+        new_photos, dropped, saved = None, [], []
         if photos_set:
             try:
                 existing = json.loads(ad.get("photos") or "[]")
@@ -1993,17 +2056,23 @@ async def start(B, bot, port):
             if old_digits and old_digits != price:
                 prev_price = old_digits
         was_active = ad["status"] == "active"
-        if was_active:
-            await B.remove_from_channel(bot, ad)
-        await B.remove_moderation_message(bot, ad)
         channel_ids = "[]" if was_active else (ad.get("channel_msg_ids") or "[]")
-        B.q("""UPDATE ads SET username=?, category=?, subcategory=?, title=?, price=?, description=?, contact=?, game_phone=?, nick=?,
+        changed = B.q("""UPDATE ads SET username=?, category=?, subcategory=?, title=?, price=?, description=?, contact=?, game_phone=?, nick=?,
                status='pending', moderated_by=0, moderated_at=0, reject_reason='', moderation_msg_ids='[]',
-               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, photos=?, verified=0, prev_price=? WHERE id=?""",
+               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, photos=?, verified=0, prev_price=? WHERE id=? AND status=? AND NOT EXISTS (SELECT 1 FROM deals WHERE ad_id=ads.id AND status IN ('agreed','handed_over'))""",
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
              tuning, stage, wear, vehicle, kind, qty, unit_price,
-             B.enc(new_photos if photos_set else (ad.get("photos") or "[]")), prev_price, ad["id"]))
+             B.enc(new_photos if photos_set else (ad.get("photos") or "[]")), prev_price, ad["id"],ad['status']), 'rows')
+        if not changed:
+            for name in saved:
+                try: os.remove(os.path.join(UPLOADS,name))
+                except OSError: pass
+            return err('Объявление изменилось. Обновите страницу.',409)
+        EDIT_LAST[uid] = int(time.time())
+        if was_active:
+            await B.remove_from_channel(bot, ad)
+        await B.remove_moderation_message(bot, ad)
         for name in dropped:
             try:
                 os.remove(os.path.join(UPLOADS, name))
@@ -2054,13 +2123,17 @@ async def start(B, bot, port):
         field = await reader.next()
         if field is None or field.name != "f":
             return err("Нет файла")
-        data = await field.read(decode=True)
+        data = await read_part(field, 10_000_000)
         if not data or len(data) > 10_000_000:
             return err("Файл слишком большой (до 10 МБ)")
         try:
             import io
             from PIL import Image, ImageOps
-            im = ImageOps.exif_transpose(Image.open(io.BytesIO(data)))
+            original = Image.open(io.BytesIO(data))
+            if original.format not in ('JPEG','PNG','WEBP') or original.width*original.height > 30_000_000:
+                return err('Фото слишком большое или не поддерживается')
+            im = ImageOps.exif_transpose(original)
+            original.close()
             im.thumbnail((1024, 1024))
             w, h = im.size
             s = min(w, h)
@@ -2276,10 +2349,13 @@ async def start(B, bot, port):
             return err("Нет доступа", 403)
         if ad["status"] in ("sold", "removed", "publishing"):
             return err("Объявление уже снято" if ad["status"] != "publishing" else "Объявление обрабатывается — попробуй через минуту", 409)
+        if B.q("SELECT 1 FROM deals WHERE ad_id=? AND status IN ('agreed','handed_over')", (ad['id'],), 'one'):
+            return err("Сначала завершите или отмените сделку", 409)
+        if not B.q("UPDATE ads SET status='removed', moderated_by=?, moderated_at=? WHERE id=? AND status=? AND NOT EXISTS (SELECT 1 FROM deals WHERE ad_id=ads.id AND status IN ('agreed','handed_over'))",
+                   (uid, int(time.time()), ad['id'],ad['status']), 'rows'):
+            return err('Объявление изменилось. Обновите страницу.',409)
         await B.remove_from_channel(bot, ad)
         await B.remove_moderation_message(bot, ad)
-        B.q("UPDATE ads SET status='removed', moderated_by=?, moderated_at=? WHERE id=?",
-            (uid, int(time.time()), ad["id"]))
         B.log_moderation(ad["id"], uid, "self_remove", "", 0)
         return web.json_response({"ok": True})
 
@@ -2414,7 +2490,11 @@ async def start(B, bot, port):
         try:
             d = await request.json()
             ad_id = int(d.get("id") or 0)
-            amount = int(re.sub(r"\D", "", str(d.get("amount") or "")) or 0)
+            at_price = d.get('at_price') is True
+            raw = str(d.get("amount") or "")
+            if not at_price and not re.fullmatch(r"[0-9]{1,10}", raw):
+                raise ValueError()
+            amount = 0 if at_price else int(raw)
         except Exception:
             return err("Сумма: только цифры")
         ad = B.get_ad(ad_id)
@@ -2423,11 +2503,19 @@ async def start(B, bot, port):
             return err("Объявление недоступно", 404)
         if ad["user_id"] == uid:
             return err("Это твоё объявление", 400)
+        if at_price:
+            if ad.get('kind') not in ('sell',None,''):
+                return err('Запрос сделки доступен для продажи')
+            amount = parse_price(ad.get('price')) or 0
+        if B.q("SELECT 1 FROM deals WHERE ad_id=? AND status IN ('agreed','handed_over','completed')", (ad_id,), "one"):
+            return err("По объявлению уже согласована сделка", 409)
         if not 1 <= amount <= 1_000_000_000:
             return err("Сумма — от 1 до 1.000.000.000")
-        row = B.q("""SELECT id FROM offers WHERE ad_id=? AND buyer_id=? AND status='new'
+        row = B.q("""SELECT id,amount FROM offers WHERE ad_id=? AND buyer_id=? AND status='new'
                      ORDER BY id DESC LIMIT 1""", (ad_id, uid), "one")
         if row:
+            if row['amount'] == amount:
+                return web.json_response({'ok':True,'unchanged':True})
             B.q("UPDATE offers SET amount=?, ts=? WHERE id=?", (amount, now, row["id"]))
         else:
             if B.q("SELECT COUNT(*) AS n FROM offers WHERE ad_id=?", (ad_id,), "one")["n"] >= 100:
@@ -2466,10 +2554,21 @@ async def start(B, bot, port):
             return err("Ошибка")
         if action not in ("accept", "decline"):
             return err("Неизвестное действие")
-        o = B.q("""SELECT o.id, o.ad_id, o.buyer_id, o.amount, o.status, a.user_id AS seller, a.title
+        o = B.q("""SELECT o.id, o.ad_id, o.buyer_id, o.amount, o.status, a.user_id AS seller, a.title, a.kind, a.status AS ad_status
                   FROM offers o JOIN ads a ON a.id=o.ad_id WHERE o.id=?""", (oid,), "one")
         if not o or o["seller"] != uid:
             return err("Нет доступа", 403)
+        if action == 'accept' and o['kind'] in (None, '', 'sell'):
+            try:
+                did, changed = deals.accept(B, oid, uid)
+            except deals.DealError as exc:
+                return err(str(exc), exc.status)
+            if changed:
+                try:
+                    await bot.send_message(o['buyer_id'], f"Предложение принято · сделка №{did}. Откройте «Мои сделки».")
+                except Exception:
+                    logging.warning('Deal Telegram notification failed: %s', did)
+            return web.json_response({'ok': True, 'status': 'accepted', 'deal_id': did})
         if o["status"] != "new":
             return err("Предложение уже обработано")
         now = int(time.time())
@@ -2821,9 +2920,7 @@ async def start(B, bot, port):
         web.get("/api/admin/stats", admin_stats),
         web.post("/api/admin/broadcast", admin_broadcast),
     ])
-    runner = web.AppRunner(app)
-    await runner.setup()
-    await web.TCPSite(runner, "0.0.0.0", port).start()
+    app.add_routes(deals.routes(B, bot))
 
     async def cleanup_loop():
         # раз в час: снимаем истёкшие объявления + удаляем проданные старше 15 дней с фото
@@ -2846,5 +2943,15 @@ async def start(B, bot, port):
                 logging.exception("moderation_log cleanup")
             await asyncio.sleep(3600)
 
-    asyncio.create_task(cleanup_loop())
+    async def start_cleanup(app):
+        task = asyncio.create_task(cleanup_loop())
+        try:
+            yield
+        finally:
+            task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
+    app.cleanup_ctx.append(start_cleanup)
+    runner = web.AppRunner(app)
+    await runner.setup()
+    await web.TCPSite(runner, "0.0.0.0", port).start()
     return runner
