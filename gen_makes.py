@@ -44,7 +44,7 @@ CAND = {
  'Yamaha': ['yamaha'], 'Kawasaki': ['kawasaki'], 'KTM': ['ktm'], 'Ducati': ['ducati'],
  'Hummer': ['hummer','gm'], 'Cadillac': ['cadillac','gm'], 'IG': [], 'Lada': [],
  'Luaz': [], 'UAZ': [], 'GAZ': [], 'ZAZ': [], 'Moskvich': [], 'DMC': [],
- 'MotoCross': [], 'BIKE': [], 'Snow': [], 'Bmx': [], 'Sherp': [], 'W': [],
+ 'MotoCross': [], 'BIKE': [], 'Snow': [], 'Sherp': [], 'W': [],
 }
 
 FALLBACK_COLORS = ['#2563eb','#dc2626','#059669','#d97706','#7c3aed','#0891b2','#be123c','#4d7c0f']
