@@ -222,6 +222,18 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .nf-d{font-size:11px;color:var(--muted);margin-top:3px}
 .nf-go{color:var(--muted);flex:none}
 .nf-go svg{width:16px;height:16px}
+.live-row{display:flex;gap:12px;align-items:center;padding:13px 14px;margin-bottom:8px;background:var(--surface);border:1px solid var(--line);border-radius:14px;cursor:pointer;box-shadow:var(--sh-card);transition:border-color .15s}
+.live-row:hover{border-color:var(--accent)}
+.live-ic{width:40px;height:40px;border-radius:13px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
+.live-ic.sold{background:var(--soft);color:var(--ok)}
+.live-ic svg{width:19px;height:19px}
+.live-b{flex:1;min-width:0}
+.live-t{font-weight:650;font-size:14px;overflow-wrap:anywhere}
+.live-act{color:var(--muted);font-weight:550}
+.live-x{font-size:13px;color:var(--muted);margin-top:2px;display:flex;gap:8px;align-items:baseline;min-width:0}
+.live-x b{font-weight:600;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.live-p{color:var(--accent);font-weight:700;white-space:nowrap}
+.live-d{font-size:11.5px;color:var(--muted);margin-top:3px}
 .pad{padding:16px}
 .sheet .pad{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .sheet .pad.ad{padding-bottom:16px}
@@ -3375,12 +3387,14 @@ function liveView(){
       'Здесь появится лента: кто выставил лот и кто отметил «Продано». Загляни позже — рынок живой.'));return}
     box.replaceChildren(...items.map(it=>{
       const sold=it.kind==='sold';
-      const row=h('div',{class:'nf',role:'button'},
-        h('div',{class:'nf-i'+(sold?'':' un')},svg(sold?'check':'tag')),
-        h('div',{class:'nf-b'},
-          h('div',{class:'nf-t'},(it.name||'Игрок')+' '+(sold?'отметил «Продано»':'выставил лот')),
-          h('div',{class:'nf-x'},'«'+(it.title||'')+'»'+(it.price?' — '+it.price:'')),
-          h('div',{class:'nf-d'},ago(it.ts))),
+      const who=(it.name||'Игрок').replace(/[^\w\sА-Яа-яЁё_-]/g,'').trim()||'Игрок';
+      const ttl=String(it.title||'').replace(/[ -�]/g,'').trim()||'Объявление';
+      const row=h('div',{class:'live-row',role:'button'},
+        h('div',{class:'live-ic'+(sold?' sold':'')},svg(sold?'check':'tag')),
+        h('div',{class:'live-b'},
+          h('div',{class:'live-t'},who,' ',h('span',{class:'live-act'},sold?'продал':'выставил')),
+          h('div',{class:'live-x'},h('b',{},ttl),it.price?h('span',{class:'live-p'},fmt(+String(it.price).replace(/\D/g,'')||0)):null),
+          h('div',{class:'live-d'},ago(it.ts))),
         h('span',{class:'nf-go'},svg('next')));
       row.onclick=()=>{api('/api/ad/'+it.ad_id).then(j=>{if(j&&j.ad)openAd(j.ad)}).catch(()=>{})};
       return row;
