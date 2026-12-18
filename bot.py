@@ -970,7 +970,7 @@ async def actor_name(bot, uid) -> str:
 # в очередь с паузой, до 5 кругов, потом событие уходит в stderr.
 
 _log_q = queue.Queue(maxsize=2000)
-LOG_TTL = 86400  # рутинные уведомления живут в чате 24 часа, потом удаляются
+LOG_TTL = 86400  # устарело: автоудаление логов отключено, журнал хранится постоянно
 
 
 def mod_chat_id():
@@ -1048,9 +1048,7 @@ async def _deliver(bot, item):
     delivered = False
     for target in targets:
         try:
-            m = await bot.send_message(target, text, reply_markup=markup)
-            if m is not None and not keep:
-                asyncio.create_task(_log_delete_later(bot, target, m.message_id))
+            await bot.send_message(target, text, reply_markup=markup)
             delivered = True
         except Exception as e:
             logging.warning("Уведомление не доставлено в %s: %s", target, e)
