@@ -73,8 +73,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .logo-wrap img{display:block;object-fit:contain}
 .KLS{display:block;overflow:visible}
 .KLS .kpl-bg{fill:var(--surface);stroke:var(--line);stroke-width:2.5}
-.KLS .kpl-t{fill:var(--text);font:800 30px Arial,Helvetica,sans-serif;stroke:none}
-.KLS .kpl-s{fill:var(--muted);font:700 10px Arial,Helvetica,sans-serif;stroke:none}
+.KLS .kpl-t{fill:var(--accent);font:800 30px Arial,Helvetica,sans-serif;stroke:none}
+.KLS .kpl-b{fill:var(--accent)}
+.KLS .kpl-s{fill:var(--accent-ink);font:700 10px Arial,Helvetica,sans-serif;stroke:none}
 .logo-img{width:34px;height:34px;flex:none}
 .sp-mark-img{width:88px;height:88px}
 .brand-r{display:flex;align-items:center;gap:8px;flex:none}
@@ -1105,7 +1106,7 @@ html[data-theme="custom"] .nav button.active,html[data-theme="custom"] .nav butt
 <body>
 <div id="root"></div>
 <div class="ptr" id="ptr"><div class="ptr-in"></div></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><button class="sp-mark" id="spBadge" type="button" aria-label="Купи-продай"><svg class="sp-logo KLS" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="kpl-bg" x="1.5" y="1.5" width="61" height="61" rx="15"/><text class="kpl-t" x="32" y="44" text-anchor="middle">КП</text><text class="kpl-s" x="50" y="58" text-anchor="middle">14</text></svg></button><div class="sp-hello"><b>Купи-продай</b><em>RADMIR RP · СЕРВЕР 14</em></div><div class="sp-loading"><div class="sp-line" id="spProgress" role="progressbar" aria-label="Загрузка приложения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spBar"></i></div><div class="sp-caption"><div class="sp-status" id="spStatus" role="status" aria-live="polite">Запуск приложения…</div><span class="sp-pct" id="spPct">0%</span></div><button class="btn sp-retry" type="button" id="spRetry" hidden>Повторить загрузку</button></div><p class="sp-foot">Сервер №14</p></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><button class="sp-mark" id="spBadge" type="button" aria-label="Купи-продай"><svg class="sp-logo KLS" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="kpl-bg" x="1.5" y="1.5" width="61" height="61" rx="15"/><text class="kpl-t" x="29" y="43" text-anchor="middle">КП</text><circle class="kpl-b" cx="47" cy="14" r="10.5"/><text class="kpl-s" x="47" y="17.5" text-anchor="middle">14</text></svg></button><div class="sp-hello"><b>Купи-продай</b><em>RADMIR RP · СЕРВЕР 14</em></div><div class="sp-loading"><div class="sp-line" id="spProgress" role="progressbar" aria-label="Загрузка приложения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spBar"></i></div><div class="sp-caption"><div class="sp-status" id="spStatus" role="status" aria-live="polite">Запуск приложения…</div><span class="sp-pct" id="spPct">0%</span></div><button class="btn sp-retry" type="button" id="spRetry" hidden>Повторить загрузку</button></div><p class="sp-foot">Сервер №14</p></div></div>
 <script>
 /* Even when an external script fails, keep a useful recovery action instead of a blank screen. */
 window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash');if(!s||s.classList.contains('out'))return;s.classList.add('failed');document.getElementById('spStatus').textContent='Запуск занял слишком много времени. Проверьте соединение и повторите.';const b=document.getElementById('spRetry');b.hidden=false;b.onclick=()=>location.reload()},45000);
@@ -1123,7 +1124,7 @@ if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.l
 /* Один фирменный знак, цветовой вариант автоматически следует за темой. */
 function logoEl(cls){
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><svg class="'+cls+' KLS" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="kpl-bg" x="1.5" y="1.5" width="61" height="61" rx="15"/><text class="kpl-t" x="32" y="44" text-anchor="middle">КП</text><text class="kpl-s" x="50" y="58" text-anchor="middle">14</text></svg></span>';
+  t.innerHTML='<span class="logo-wrap"><svg class="'+cls+' KLS" viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect class="kpl-bg" x="1.5" y="1.5" width="61" height="61" rx="15"/><text class="kpl-t" x="29" y="43" text-anchor="middle">КП</text><circle class="kpl-b" cx="47" cy="14" r="10.5"/><text class="kpl-s" x="47" y="17.5" text-anchor="middle">14</text></svg></span>';
   return t.content.firstChild;
 }
 let tg=null;
