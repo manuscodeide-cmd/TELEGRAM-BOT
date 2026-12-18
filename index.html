@@ -82,6 +82,11 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .search-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:var(--line);color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
 .search-x svg{width:12px;height:12px;stroke-width:2.4}
 .search input{flex:1;border:0;background:none;outline:0;height:100%;min-width:0;color:var(--text)}
+.srch-sug{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-pop);padding:6px;z-index:60}
+.srch-sug .sg{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:10px;font-size:14px;font-weight:550;text-align:left;cursor:pointer;color:var(--text)}
+.srch-sug .sg:active{background:var(--surface2)}
+.srch-sug .sg .veh-nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.srch-sug .sg-l{font-size:11px;color:var(--muted);margin-left:auto;flex:none}
 .head .chips{display:flex;flex-wrap:wrap;gap:8px;padding:4px 0 14px;overflow:visible;scrollbar-width:none}
 .head .chips::-webkit-scrollbar{display:none}
 .head .chip{display:inline-flex;align-items:center;gap:7px;flex:none;padding:8px 15px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--text);font-size:13.5px;font-weight:600;letter-spacing:0;transition:all .15s}
@@ -1066,7 +1071,9 @@ function filtered(){
   if(S.tab!=='favs'){
     const s=S.q.trim().toLowerCase();
     if(S.pmin!=null||S.pmax!=null)r=r.filter(a=>a.price_num!=null&&(S.pmin==null||a.price_num>=S.pmin)&&(S.pmax==null||a.price_num<=S.pmax));
-    r=r.filter(a=>(!S.cat||a.category===S.cat)&&(!S.sub||a.subcategory===S.sub)&&(!s||((a.title||'')+' '+(a.description||'')+' '+(a.price||'')+' '+(a.price_num!=null?String(a.price_num):'')+' '+(a.category||'')+' '+(a.subcategory||'')+' '+(a.vehicle||'')+' '+(a.tuning||'')+' '+(a.stage||'')+' '+(a.wear||'')+' '+(a.nick||'')+' '+(a.seller_name||'')+' '+(a.kind==='buy'?'куплю ищу':a.kind==='rent'?'сдаю аренда сдача':'продам продаю')).toLowerCase().includes(s)));
+    r=r.filter(a=>{if(S.cat&&a.category!==S.cat)return false;if(S.sub&&a.subcategory!==S.sub)return false;if(!s)return true;
+      const hl=(((a.title||'')+' '+(a.description||'')+' '+(a.price||'')+' '+(a.price_num!=null?String(a.price_num):'')+' '+(a.category||'')+' '+(a.subcategory||'')+' '+(a.vehicle||'')+' '+(a.tuning||'')+' '+(a.stage||'')+' '+(a.wear||'')+' '+(a.nick||'')+' '+(a.seller_name||'')+' '+(a.kind==='buy'?'куплю ищу':a.kind==='rent'?'сдаю аренда сдача':'продам продаю')).toLowerCase());
+      return hl.includes(s)||cyrQ(hl).includes(cyrQ(s))});
   }
   return sorted(r);
 }
@@ -1118,6 +1125,7 @@ function scramblePh(input){
   },45);
 }
 function shell(){
+  hideSug();
   root.replaceChildren();
   chipsEl=null;chips2El=null;catsBarEl=null;recentEl=null;rqEl=null;
   if(io)io.disconnect();
@@ -1125,11 +1133,11 @@ function shell(){
     let searchEl=null,chips=null,chips2=null,favChips=null;
     if(S.tab==='feed'){
       const input=h('input',{placeholder:'Тачка, недвижка, участочек — что ищешь?',value:S.q,enterkeyhint:'search'});
-      input.oninput=()=>{S.q=input.value;S.shown=20;updClear();clearTimeout(S._sq);S._sq=setTimeout(()=>{drawList();
+      input.oninput=()=>{S.q=input.value;S.shown=20;updClear();drawSug();clearTimeout(S._sq);S._sq=setTimeout(()=>{drawList();
         const q=S.q.trim();if(q.length>=2){try{let r=JSON.parse(localStorage.recent_q||'[]');r=r.filter(x=>x!==q);r.unshift(q);localStorage.recent_q=JSON.stringify(r.slice(0,6))}catch(e){}}
         drawRQ()},160)}; // дебаунс — не перерисовываем на каждую букву
       input.onkeydown=e=>{if(e.key==='Enter')input.blur()};
-      const clearBtn=h('button',{type:'button',class:'search-x','aria-label':'Очистить поиск',style:'display:none',onclick:()=>{S.q='';input.value='';S.shown=20;drawList();updClear();drawRQ();input.focus()}});clearBtn.append(svg('x'));
+      const clearBtn=h('button',{type:'button',class:'search-x','aria-label':'Очистить поиск',style:'display:none',onclick:()=>{S.q='';input.value='';S.shown=20;drawList();updClear();drawRQ();hideSug();input.focus()}});clearBtn.append(svg('x'));
       const updClear=()=>{clearBtn.style.display=S.q?'':'none'};
       updClear();
       scramblePh(input);
@@ -1172,8 +1180,31 @@ function drawRQ(){
   let r=[];try{r=JSON.parse(localStorage.recent_q||'[]')}catch(e){}
   r=r.filter(x=>typeof x==='string'&&x.trim()).slice(0,6);
   rqEl.style.display=(!S.q&&r.length)?'flex':'none';
-  rqEl.replaceChildren(...(r.length?[h('span',{class:'rq-l'},'Недавние:'),...r.map(q=>h('button',{class:'chip',type:'button',onclick:()=>{S.q=q;const i=document.querySelector('.search input');if(i)i.value=q;S.shown=20;drawList();drawRQ()}},q))]:[]));
+  rqEl.replaceChildren(...(r.length?[h('span',{class:'rq-l'},'Недавние:'),...r.map(q=>h('button',{class:'chip',type:'button',onclick:()=>{S.q=q;const i=document.querySelector('.search input');if(i)i.value=q;S.shown=20;drawList();drawRQ();hideSug()}},q))]:[]));
 }
+/* подсказки поиска: марки и модели авто с логотипами — «бмв» → BMW с эмблемой */
+let sugEl=null;
+function hideSug(){if(sugEl){sugEl.remove();sugEl=null}}
+function drawSug(){
+  hideSug();
+  const inp=document.querySelector('.search input');if(!inp)return;
+  const q=S.q.trim();if(q.length<2)return;
+  const t=VEH_NORM(q),tq=cyrQ(q),qn=carNorm(q);
+  const mkHits=MAKES.filter(m=>VEH_NORM(m).includes(t)||cyrQ(m).includes(tq)).slice(0,4);
+  const mkSet=new Set(mkHits);
+  const mdHits=CAR_NAMES.filter(n=>{const c=carNorm(n);return c&&(c.includes(qn)||VEH_NORM(n).includes(t))&&!mkSet.has(carMake(n))}).slice(0,5);
+  const items=[...mkHits.map(m=>({v:m,mk:m,tag:'Марка'})),...mdHits.map(n=>({v:n,mk:carMake(n),tag:'Модель'}))].slice(0,8);
+  if(!items.length)return;
+  const r=inp.getBoundingClientRect();
+  sugEl=h('div',{class:'srch-sug',style:'left:'+Math.max(8,r.left)+'px;right:'+Math.max(8,innerWidth-r.right)+'px;top:'+(r.bottom+6)+'px;position:fixed'});
+  items.forEach(it=>{
+    const b=h('button',{class:'sg',type:'button'},mkImgEl(it.mk)||h('span',{style:'width:22px;flex:none'}),h('span',{class:'veh-nm'},it.v),h('span',{class:'sg-l'},it.tag));
+    b.onclick=()=>{S.q=it.v;inp.value=it.v;S.shown=20;drawList();hideSug();inp.blur()};
+    sugEl.append(b);
+  });
+  document.body.append(sugEl);
+}
+addEventListener('scroll',hideSug,{passive:true});
 /* Категории берём и из объявлений: свои категории появляются в фильтре автоматически */
 function drawChips(){
   if(!chipsEl)return;
