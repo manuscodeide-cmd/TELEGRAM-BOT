@@ -1329,7 +1329,7 @@ function sheetShell(title,locked){
   if(locked)sh.dataset.locked='1';
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
   const body=h('div',{class:'pad'});
-  sh.append(h('div',{class:'top'},locked?null:h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},title)),body);
+  sh.append(h('div',{class:'top'},locked?null:h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},title),locked?null:h('button',{class:'ib','aria-label':'Закрыть',onclick:close},svg('x'))),body);
   document.body.append(sh);
   if(!locked){ // свайп вниз закрывает шторку — как в Telegram
     let sy=0,dy=0,on=false;
