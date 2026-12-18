@@ -90,6 +90,58 @@ async def main():
                     if screenshot_dir:
                         path=pathlib.Path(screenshot_dir,name)
                         path.write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                # Exercise the actual plate renderer and JPEG export in Chromium.
+                # These are virtual/game registration numbers, not external service calls.
+                plates = await evaluate("""(async()=>{
+                  const samples=[['rus','А777АА199'],['bel','1234 AB-7'],['ukr','АА 1234 ВС'],['kaz','123 ABC 01']];
+                  const image=document.createElement('canvas');image.width=1670;image.height=4*400;
+                  const cx=image.getContext('2d');cx.fillStyle='#e7e8eb';cx.fillRect(0,0,image.width,image.height);
+                  for(let i=0;i<samples.length;i++){
+                    const [key,text]=samples[i];if(!plateValid(key,text))throw Error('format '+key);
+                    const c=await plateCanvas(key,text);cx.drawImage(c,0,i*400);
+                    const blob=await renderPlate(text,key);if(blob.type!=='image/jpeg'||blob.size<10000)throw Error('JPEG '+key);
+                  }
+                  const first=await plateCanvas('rus','А123ВС77'),second=await plateCanvas('rus','А123ВС199');
+                  const pixels=(c,x,w)=>JSON.stringify([...c.getContext('2d').getImageData(x,30,w,220).data]);
+                  if(pixels(first,0,1240)!==pixels(second,0,1240)||pixels(first,1290,345)===pixels(second,1290,345))throw Error('Region overlay');
+                  return image.toDataURL('image/png').split(',')[1];
+                })()""")
+                if screenshot_dir:
+                    pathlib.Path(screenshot_dir,'plates.png').write_bytes(base64.b64decode(plates))
+                print('Four country templates, region replacement and JPEG export OK')
+                # The product form uses the same renderer: change the input,
+                # inspect the live canvas and then check the original photo mode.
+                await evaluate("openForm()")
+                await evaluate("Array.from(document.querySelectorAll('.sheet .catpick button')).find(b=>b.textContent.trim()==='Номера').click()")
+                await evaluate("Array.from(document.querySelectorAll('.sheet button')).find(b=>b.textContent.trim()==='Россия').click()")
+                await evaluate("{const i=document.querySelector('.sheet input[placeholder=\"Введите номер, который продаёте\"]');i.value='A123BC199';i.dispatchEvent(new Event('input',{bubbles:true}));}")
+                await until("document.querySelector('.plate-prev canvas')?.getAttribute('aria-label')?.endsWith('199')")
+                await evaluate("document.querySelector('.plate-prev').scrollIntoView({block:'center'})")
+                await screenshot('plate_form.png')
+                await evaluate("Array.from(document.querySelectorAll('.sheet button')).find(b=>b.textContent.trim()==='Своя фотография').click()")
+                assert await evaluate("document.querySelector('.sheet input[placeholder=\"Введите номер, который продаёте\"]').getBoundingClientRect().height>0")
+                await evaluate("document.querySelector('.sheet .top button').click()")
+                await asyncio.sleep(.35)
+                # Save a rendered plate through the normal multipart API and
+                # inspect the moderation-approved card on the real feed.
+                plate_ad=await evaluate("""(async()=>{
+                  const f=new FormData();
+                  const fields={title:'Номер А123ВС199',description:'Номер: А 123 ВС 199 · Россия\\n\\nИгровой номер для продажи.',
+                    category:'Номера',subcategory:'Россия',kind:'sell',price:'900000',nick:'Browser_Player',phone:'@tester',duration:'604800',tg:'0'};
+                  Object.entries(fields).forEach(([k,v])=>f.append(k,v));
+                  f.append('f',await renderPlate('А123ВС199','rus'),'plate.jpg');
+                  return await api('/api/ads',{method:'POST',body:f});
+                })()""")
+                ok,msg=await bot.approve_ad(stub,bot.get_ad(plate_ad['id']),111)
+                assert ok,msg
+                await evaluate("load()")
+                await until(f"S.ads.some(a=>a.id==={plate_ad['id']})")
+                await evaluate("S.cat='Номера';S.sub='';render()")
+                await until("document.querySelector('.plates-grid .plate-tile .pic img')?.complete")
+                assert await evaluate("document.querySelector('.plate-tile .pic img').naturalWidth>0 && getComputedStyle(document.querySelector('.plate-tile .pic img')).objectFit==='contain'")
+                await screenshot('plate_card.png')
+                print('Plate form, actual JPEG upload and wide card OK')
+                await evaluate("S.cat='';render()")
                 await screenshot('feed.png')
                 await evaluate("document.querySelector('.theme-btn').click()")
                 await until("document.querySelectorAll('.theme-choice').length===6")
@@ -102,6 +154,9 @@ async def main():
                 assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']=='premium'
                 await asyncio.sleep(.35)
                 await screenshot('themes.png')
+                # The full smoke flow intentionally bursts through many API calls.
+                # Let the server's short rate-limit window expire before reloading.
+                await asyncio.sleep(11)
                 await cdp('Page.navigate',url=base)
                 await until("typeof S!=='undefined' && S.loaded && document.documentElement.dataset.theme==='premium'")
                 await until("!document.getElementById('splash')")

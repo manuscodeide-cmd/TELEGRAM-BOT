@@ -322,6 +322,14 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .plate-prev{position:relative;width:100%;max-width:520px;aspect-ratio:4.64/1;margin:14px auto 8px;display:grid;place-items:center;overflow:hidden;border-radius:8px;background:var(--surface2);box-shadow:0 6px 16px rgba(0,0,0,.14)}
 .plate-prev img,.plate-prev canvas{width:100%;height:100%;display:block;object-fit:contain}
 .plate-prev .hint{text-align:center;padding:8px}
+.plate-tile .pic{aspect-ratio:3.6/1;background:var(--surface2)}
+.plate-tile .pic .ps{inset:5px 8px}
+.plate-tile .tb{position:relative;padding-right:45px}
+.plate-tile .tb .like{top:8px;right:8px}
+.grid.plates-grid{grid-template-columns:repeat(1,minmax(0,1fr))}
+.car.plate-carousel{aspect-ratio:3.6/1}
+@media(min-width:700px){.grid.plates-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:1100px){.grid.plates-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 .veh-empty{padding:11px 13px;color:var(--muted);font-size:13px}
 .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
 .sec{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:4px 16px 16px;margin-bottom:12px;box-shadow:var(--sh-card)}
@@ -1138,6 +1146,7 @@ function filtered(){
 
 /* ---------- плитка ---------- */
 function tile(a,i){
+  const isPlate=a.category==='Номера';
   const like=h('button',{class:'like'+(isFav(a.id)?' on':''),'data-fav':a.id,'aria-label':'В избранное',onclick:e=>{e.stopPropagation();toggleFav(a,like)}},svg('heart'));
   const photos=a.photos||[];
   let picInner,picCount=null,swiped=false,curIdx=0;
@@ -1150,10 +1159,10 @@ function tile(a,i){
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
   }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
-  const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),like,picCount);
+  const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),isPlate?null:like,picCount);
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
-  return h('div',{class:'tile'+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
+  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},isPlate?like:null,h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
     h('div',{class:'sub'},a.verified?h('span',{class:'v-ad'},svg('check')):null,h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
 }
 async function toggleFav(a,btn){
@@ -1353,7 +1362,7 @@ function drawList(){
   if(!r.length){drawRecent();listEl.replaceChildren(h('div',{class:'empty'},h('b',{},S.feedNext?'Нет совпадений среди загруженных':S.tab==='favs'?'В избранном пусто':'Ничего не найдено'),S.feedNext?'Загрузите следующую страницу, чтобы продолжить поиск.':S.tab==='favs'?'Нажми на сердечко у объявления, чтобы сохранить его.':(S.ads.length?'Попробуй другое слово или категорию.':'Доска пока пустая — будь первым, кто что-то продаст или купит.')));feedMoreButton();renderKey=key;rendered=0;gridEl=null;return}
   if(key!==renderKey||!gridEl||!listEl.contains(gridEl)){ // фильтры/данные сменились или грид отсоединили (возврат из карточки) — полная перерисовка
     drawRecent();
-    gridEl=h('div',{class:'grid'});
+    gridEl=h('div',{class:'grid'+(S.cat==='Номера'&&S.tab==='feed'?' plates-grid':'')});
     const n=Math.min(S.shown,r.length);
     for(let i=0;i<n;i++)gridEl.append(tile(r[i],i));
     sentinel=h('div',{class:'more'});
@@ -1688,7 +1697,7 @@ function openAd(a,fromMine){
   likeBtn.onclick=async()=>{await toggleFav(a,likeBtn);likeCount.textContent=a.likes};
   const likeCount=h('span',{},a.likes);
   let carMoved=false;
-  const car=h('div',{class:'car'+(a.status==='sold'?' sold':'')}),carTrack=h('div',{class:'car-t'});
+  const car=h('div',{class:'car'+(a.category==='Номера'?' plate-carousel':'')+(a.status==='sold'?' sold':'')}),carTrack=h('div',{class:'car-t'});
   carTrack.append(...a.photos.map((p,i)=>{const s=h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}});s.append(progressive(a.thumbs[i]||a.photos[i],p));return s}));
   car.append(carTrack,a.status==='sold'?h('div',{class:'tag'},'Продано'):null);
   const dots=h('div',{class:'dots'},a.photos.map((_,i)=>h('i',{class:i?'':'on'})));
@@ -2314,6 +2323,7 @@ function openForm(){
       const fk=PLATE_FRAMES[st.subcat];
       const pv=fk?plateFmt(fk,plateNum.value.trim()):plateNum.value.trim();
       descText='Номер: '+pv+' · '+st.subcat+'\n\n'+descText;
+      if(descText.length>400){toast('Описание вместе с номером должно быть не длиннее 400 символов');return null}
     }
     if(specTxt)descText=(descText?descText.replace(/\s+$/,'')+'\n':'')+specTxt;
     return {cat,pn,c,descText,caseQty,caseUnit};
@@ -2465,7 +2475,7 @@ function profileMenu(){
   return h('section',{class:'profile-box pf-menu','aria-label':'Разделы профиля'},
     isStaff?row('shield','Штаб',ROLE_LABEL[S.me.role]||'управление',()=>go('staff')):null,
     row('check','Мои сделки','Согласование и передача в игре',()=>dealsSheet(false)),
-    row('sun','Настройки дизайна',THEMES_UI[curTheme()]?.[0]||'Светлая',themeSheet),
+    row('sun','Настройки дизайна',(THEMES_UI[curTheme()]||[])[0]||'Светлая',themeSheet),
     row('trophy','Рейтинг игроков','',()=>go('top')),
     row('bolt','Активность рынка','',()=>go('live')),
     row('dice','Казино','Игровые монеты приложения',()=>go('casino')),
@@ -2620,6 +2630,41 @@ function editAd(a){
     for(const f of fs){if(phList.length>=5)break;
       try{const blob=await shrink(f)||f;phList.push({src:objURL(blob),name:null,file:blob});drawPh()}catch(e){}}};
   drawPh();
+  // The number artwork can also be regenerated while editing an ad. Existing
+  // photos are never replaced automatically; only a newly generated image is updated.
+  const editedPlate=h('input',{type:'text',maxlength:16,autocomplete:'off',placeholder:'Введите номер',value:(/^Номер:\s*(.*?)\s*·/m.exec(a.description||'')||[])[1]||''});
+  const editedPreview=h('div',{class:'plate-prev'});
+  const editedHint=h('div',{class:'hint'});
+  let newPlatePhoto=null;
+  const addPlate=h('button',{class:'btn sec',type:'button',style:'width:100%;margin-top:8px'},'Добавить оформленный номер');
+  const editedBox=h('div',{style:'display:none'},h('label',{},'Редактор номера'),editedPlate,editedPreview,editedHint,addPlate);
+  function syncEditPlate(){
+    const key=PLATE_FRAMES[subcat.value];const visible=cat.value==='Номера'&&!!key;
+    editedBox.style.display=visible?'block':'none';if(!visible)return;
+    editedPlate.value=sanitizePlateInput(key,editedPlate.value);
+    drawPlatePreview(editedPreview,key,editedPlate.value);
+    addPlate.disabled=!plateValid(key,editedPlate.value);
+    editedHint.textContent='Формат: '+PLATE_RULES[key].fmt+'. Добавьте новое изображение; старые фото останутся в списке.';
+  }
+  cat.addEventListener('change',syncEditPlate);subChips.addEventListener('click',syncEditPlate);subcat.addEventListener('input',syncEditPlate);editedPlate.oninput=syncEditPlate;
+  addPlate.onclick=async()=>{
+    const key=PLATE_FRAMES[subcat.value],value=editedPlate.value;
+    if(!key||!plateValid(key,value))return toast('Проверьте формат номера');
+    const idx=phList.indexOf(newPlatePhoto);
+    if(idx<0&&phList.length>=5)return toast('Уберите одно фото для добавления номера');
+    const info='Номер: '+plateFmt(key,value)+' · '+subcat.value+'\n\n';
+    const newDescription=info+desc.value.replace(/^Номер:.*(?:\r?\n){0,2}/m,'');
+    if(newDescription.length>400)return toast('Сократите описание: вместе с номером максимум 400 символов');
+    addPlate.disabled=true;
+    try{
+      const file=await renderPlate(value,key);newPlatePhoto={src:objURL(file),name:null,file};
+      if(idx>=0)phList[idx]=newPlatePhoto;else phList.push(newPlatePhoto);
+      drawPh();desc.value=newDescription;
+      addPlate.textContent='Обновить новое изображение';toast('Изображение номера добавлено');
+    }catch(e){toast('Не удалось создать номер. Попробуйте ещё раз.')}
+    finally{syncEditPlate()}
+  };
+  syncEditPlate();
   const save=h('button',{class:'btn',type:'button'},'Сохранить и отправить на проверку');
   save.onclick=async()=>{
     if(title.value.trim().length<3)return toast('Заголовок: от 3 символов');
@@ -2646,7 +2691,7 @@ function editAd(a){
     save.disabled=true;try{await api('/api/ad/update',{method:'POST',body:fd});toast('Объявление отправлено на повторную проверку');s.close();load()}catch(e){toast(e.message);save.disabled=false}};
   s.body.append(h('label',{},'Тип объявления'),kind,h('label',{},'Категория'),cat,h('label',{},'Подкатегория'),subChips,subcat,h('label',{},'Заголовок'),title,h('label',{},'Цена'),price,h('label',{},'Описание (кратко)'),desc,
     h('label',{},'Контакт для связи (@username или номер в игре)'),contact,h('label',{},'Ник в игре'),nick,
-    carBox,caseBox,
+    carBox,caseBox,editedBox,
     h('label',{},'Фото ',h('em',{},'до 5 · первое — обложка')),phRow,phFile,
     h('div',{class:'hint',style:'margin-top:10px'},'Новые фото грузятся с устройства, старые можно убрать крестиком. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));

@@ -28,7 +28,7 @@ function plateGlyph(ctx, character, cx, baseline, width, height, ink) {
   ctx.save();
   // Fit the actual outline rather than measuring the font's em box. This
   // also keeps region codes and mixed letter/digit groups aligned on iOS.
-  ctx.font = '600 250px "Bahnschrift SemiCondensed", "DIN Alternate", "Arial Narrow", "Roboto Condensed", Arial, sans-serif';
+  ctx.font = (ink==='#252629'?'500':'600')+' 250px "Bahnschrift SemiCondensed", "DIN Alternate", "Arial Narrow", "Roboto Condensed", Arial, sans-serif';
   ctx.textBaseline = 'alphabetic';
   const m = ctx.measureText(character);
   const l = m.actualBoundingBoxLeft || 0;
