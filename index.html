@@ -41,6 +41,9 @@ html[data-theme="dark"]{
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{padding-bottom:calc(74px + env(safe-area-inset-bottom));min-height:100vh;overflow-x:hidden}
+#root{overflow-x:clip}
+.view,.sheet,.card,.prof,.deal-card,.listing-form{max-width:100%}
+img,video{max-width:100%}
 body.kb{padding-bottom:16px}
 body.kb .nav{display:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -571,6 +574,12 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 
 /* конструктор номеров */
 .plate-mode{display:flex;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
+.car.stock-car{position:relative;aspect-ratio:3/1;display:grid;place-items:center;background:var(--surface2);overflow:hidden}
+.car.stock-car img{width:100%;height:100%;object-fit:contain;opacity:.85}
+.stock-none{display:grid;place-items:center;gap:8px;color:var(--muted);text-align:center;padding:20px}
+.stock-none svg{width:52px;height:52px;opacity:.5}
+.stock-none b{font-size:15px;color:var(--text)}
+.stock-none small{font-size:12px}
 .plate-photo{margin-top:10px}
 .plate-photo .pv{position:relative;width:100%;max-width:340px;aspect-ratio:4/1;border-radius:var(--radius-sm);overflow:hidden;background:var(--soft);border:1px dashed var(--line2);display:grid;place-items:center;color:var(--muted);cursor:pointer}
 .plate-photo .pv img{width:100%;height:100%;object-fit:contain;display:block}
@@ -1021,8 +1030,6 @@ html[data-theme] .sp-hello em{font-size:10px;letter-spacing:.16em;color:var(--mu
 html[data-theme] .sp-line{width:148px;height:3px;background:var(--line)}
 html[data-theme] .sp-line i{background:var(--accent)}
 html[data-theme] .sk .pic,html[data-theme] .skel{background:linear-gradient(90deg,var(--surface2),var(--surface),var(--surface2));background-size:200% 100%;animation:hmSkeleton 1.15s ease-in-out infinite}
-.custom-accent-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;padding:14px 15px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
-.custom-accent-row span{display:grid;gap:3px}.custom-accent-row b{font-size:13px}.custom-accent-row small{font-size:11px;color:var(--muted)}.custom-accent-row input{width:42px;height:36px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--surface);cursor:pointer}
 @keyframes hmSkeleton{to{background-position:-200% 0}}@keyframes hmMarkIn{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
 /* Graphite: compact, technical, low-contrast surfaces and squared geometry. */
 html[data-theme="graphite"] .head{background:#1b1e23;border-bottom-color:#30353d}
@@ -1744,21 +1751,17 @@ function bellBtn(){
     svg('bell'),h('span',{class:'bell-n'},(S.notifUnread>99?'99+':S.notifUnread)||''));
 }
 const THEME_KEY='rps_theme';
-const THEMES_UI={graphite:['Graphite','#17191d','#22252b','#d5d9e0'],paper:['Paper','#f4f1e9','#fffdf8','#333b34'],slate:['Slate','#e8edf2','#f8fafc','#52677e'],custom:['Custom Accent','#f4f5f7','#ffffff','#536b91']};
+const THEMES_UI={graphite:['Graphite','#17191d','#22252b','#d5d9e0'],paper:['Paper','#f4f1e9','#fffdf8','#333b34'],slate:['Slate','#e8edf2','#f8fafc','#52677e'],custom:['Neutral','#f4f5f7','#ffffff','#536b91']};
 const THEME_MIGRATION={light:'paper',dark:'graphite',minimal:'paper',premium:'slate',mint:'paper',violet:'slate'};
-const CUSTOM_ACCENT_KEY='hassle_custom_accent';
-function applyCustomAccent(){if(curTheme()!=='custom')return;let c='#536b91';try{c=localStorage.getItem(CUSTOM_ACCENT_KEY)||c}catch(e){}document.documentElement.style.setProperty('--accent',c);document.documentElement.style.setProperty('--accent-soft',`color-mix(in srgb, ${c} 14%, transparent)`);document.documentElement.style.setProperty('--vip',c);document.documentElement.style.setProperty('--accent-ink',contrastInk(c));}
-function contrastInk(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return '#fff';const n=parseInt(m[1],16),r=n>>16&255,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>155?'#17202a':'#ffffff';}
 const curTheme=()=>document.documentElement.dataset.theme||'light';
-function setTheme(t){t=THEME_MIGRATION[t]||t;t=THEMES_UI[t]?t:'paper';document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME_KEY,t)}catch(e){}applyCustomAccent();
+function setTheme(t){t=THEME_MIGRATION[t]||t;t=THEMES_UI[t]?t:'paper';document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME_KEY,t)}catch(e){}
   document.querySelectorAll('.theme-btn').forEach(b=>{b.innerHTML='';b.append(svg(curTheme()==='dark'?'sun':'moon'))});
   const lbl=document.querySelector('.theme-lbl');if(lbl)lbl.textContent=THEMES_UI[t][0]}
 function themeBtn(){return h('button',{type:'button',class:'ib theme-btn','aria-label':'Настройки дизайна',onclick:themeSheet},svg(curTheme()==='dark'?'sun':'moon'))}
 function themeSheet(){const s=sheetShell('Настройки дизайна');const grid=h('div',{class:'theme-options'});let saving=false;
   const buttons=[];Object.entries(THEMES_UI).forEach(([key,[name,bg,surf,acc]])=>{const b=h('button',{class:'theme-choice'+(key===curTheme()?' on':''),type:'button','aria-pressed':String(key===curTheme())},h('div',{class:'theme-preview',style:'background:'+bg},h('i',{style:'background:'+surf}),h('i',{style:'background:'+acc})),h('b',{},name));buttons.push([key,b]);grid.append(b);
     b.onclick=async()=>{if(saving)return;const old=curTheme();saving=true;setTheme(key);refresh();try{await post('/api/theme',{theme:key});S.me.theme=key;toast('Дизайн сохранён')}catch(e){setTheme(old);toast(e.message)}finally{saving=false;refresh()}}});
-  const accentRow=h('label',{class:'custom-accent-row'},h('span',{},h('b',{},'Акцентный цвет'),h('small',{},'Настройте основной цвет кнопок и выделений')),h('input',{type:'color',value:(()=>{try{return localStorage.getItem(CUSTOM_ACCENT_KEY)||'#536b91'}catch(e){return '#536b91'}})(),'aria-label':'Выбрать акцентный цвет',oninput:e=>{try{localStorage.setItem(CUSTOM_ACCENT_KEY,e.target.value)}catch(_){}if(curTheme()==='custom')applyCustomAccent()}}));
-  function refresh(){buttons.forEach(([key,b])=>{b.disabled=saving;b.classList.toggle('on',key===curTheme());b.setAttribute('aria-pressed',String(key===curTheme()))})}s.body.append(grid,accentRow)}
+  function refresh(){buttons.forEach(([key,b])=>{b.disabled=saving;b.classList.toggle('on',key===curTheme());b.setAttribute('aria-pressed',String(key===curTheme()))})}s.body.append(grid)}
 function mountBell(){
   if(!headEl)return;
   let br=headEl.querySelector('.brand-r');
@@ -2071,7 +2074,7 @@ function openAd(a,fromMine){
       catch(e){toast(e.message)}b.disabled=false};
     return h('div',{style:'margin-top:14px'},b,h('div',{class:'hint',style:'text-align:center'},'Игроки — раз в 6 ч, ютуберы и стримеры — раз в 3 ч · в ТОПе 3 места'))})():null;
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},catLabel(a.category))),
-    a.photos.length?car:h('div',{class:'car',style:'aspect-ratio:3/1;display:grid;place-items:center;color:var(--muted)'},'Без фото'),a.photos.length>1?dots:'',
+    a.photos.length?car:(()=>{const u=stockImgFor(a);return u?h('div',{class:'car stock-car'},h('img',{src:u,alt:'',loading:'lazy'})):h('div',{class:'car stock-car'},h('div',{class:'stock-none'},svg(catIcon(a.category)),h('b',{},a.subcategory||catLabel(a.category)),h('small',{},'Фото нет — модель: '+(a.title||'').split(' ').slice(0,3).join(' '))))})(),a.photos.length>1?dots:'',
     h('div',{class:'pad ad'},h('div',{class:'d-price'},a.kind==='buy'?'Бюджет: '+a.price:a.price),h('div',{class:'d-ttl'},a.title),
       h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.verified?h('span',{class:'v-ad'},svg('check'),'Проверен'):null,a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
       extraBox,
@@ -2262,6 +2265,15 @@ const CAR_NAMES=[...VEHICLES];const _carSeen=new Set(VEHICLES.map(carNorm));
 for(const k in CAR_INDEX){const n=CAR_INDEX[k].n;if(!_carSeen.has(carNorm(n))){_carSeen.add(carNorm(n));CAR_NAMES.push(n)}}
 const VEHICLE_LIST=[...new Map(CAR_NAMES.map(v=>[v.toLowerCase(),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 const carInfo=name=>CAR_INDEX[carNorm(name)]||null;
+/* стоковая картинка по объявлению — если продавец не загрузил фото */
+function stockImgFor(a){try{
+  const cat=a.category||'',sub=a.subcategory||'';
+  const tn=carNorm(((a.title||'')+' '+(a.model||'')+' '+(sub||'')+' '+(a.description||'')).slice(0,400));
+  if(cat==='Транспорт'){let best='';for(const n of CAR_NAMES){const c=carNorm(n);if(c.length>5&&c.length>best.length&&(tn.indexOf(c)>=0||c.indexOf(tn)>=0&&tn.length>5)){best=c}}if(best&&CAR_IMG_DB[best])return CAR_IMG_DB[best]}
+  if(cat==='Кейсы'&&CASE_IMG_DB[sub])return CASE_IMG_DB[sub];
+  if(cat==='Бизнесы'){const bn=bizNorm(((a.title||'')+' '+(a.description||'')).slice(0,300));for(const k in BIZ_IMG_DB){if(bn.indexOf(k)>=0||k.indexOf(bn)>=0&&bn.length>5)return BIZ_IMG_DB[k]}}
+  if(SUB_IMG_DB[cat+'|'+sub])return SUB_IMG_DB[cat+'|'+sub];
+}catch(e){}return ''}
 const BIZ_INDEX=(typeof BIZ_DB==='object'&&BIZ_DB)?BIZ_DB:{};
 const bizNorm=s=>VEH_NORM(s).replace(/[^a-zа-я0-9]+/g,' ').replace(/\s+/g,' ').trim();
 const BIZ_NAMES=Object.keys(BIZ_INDEX).map(k=>BIZ_INDEX[k].n);
@@ -2868,7 +2880,6 @@ function profileMenu(){
   return h('section',{class:'profile-box pf-menu','aria-label':'Разделы профиля'},
     isStaff?row('shield','Штаб',ROLE_LABEL[S.me.role]||'управление',()=>go('staff')):null,
     row('check','Мои сделки','Согласование и передача в игре',()=>dealsSheet(false)),
-    row('sun','Настройки дизайна',(THEMES_UI[curTheme()]||[])[0]||'Светлая',themeSheet),
     row('trophy','Рейтинг игроков','',()=>go('top')),
     row('bolt','Активность рынка','',()=>go('live')),
     row('dice','Казино','Игровые монеты приложения',()=>go('casino')),
