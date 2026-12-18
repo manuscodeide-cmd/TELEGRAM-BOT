@@ -136,6 +136,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .pic img.in{opacity:1}
 .pic img:not(.in),.rc-p img:not(.in),.sim-p img:not(.in){background:linear-gradient(100deg,var(--soft) 35%,var(--surface2) 50%,var(--soft) 65%);background-size:220% 100%;animation:imgShimmer 1.3s linear infinite}
 @keyframes imgShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
+.skel{background:linear-gradient(100deg,var(--soft) 35%,var(--surface2) 50%,var(--soft) 65%);background-size:220% 100%;animation:imgShimmer 1.3s linear infinite;border-radius:10px;flex:none}
 .pic .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .pic .none svg{width:44px;height:44px;stroke-width:1.2;opacity:.5}
 .none.retry{cursor:pointer}
@@ -899,6 +900,8 @@ Object.assign(ICON,{
 const catIcon=v=>({'':'all','Транспорт':'car','Недвижимость':'building','Бизнесы':'biz','Номера':'hash','Аксессуары':'bag','Скины':'gem','Кейсы':'box','Прочее':'box'})[v]||'tag';
 /* иконки категорий — линейные SVG в общем стиле интерфейса */
 const svg=(n,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');if(cls)s.setAttribute('class',cls);s.innerHTML=ICON[n];return s};
+const skel=s=>h('div',{class:'skel',style:s});
+const skelRow=()=>h('div',{style:'display:flex;gap:10px;align-items:center;padding:9px 0'},skel('width:42px;height:42px;border-radius:50%'),h('div',{style:'flex:1;min-width:0'},skel('height:12px;width:62%;margin-bottom:6px'),skel('height:10px;width:34%')));
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n==='class')e.className=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v===true?'':String(v).replace(/^(null|undefined|None)$/,'')||'') }for(const c of k.flat()){if(c==null||c===false)continue;if(typeof c==='object'&&!c.nodeType)continue;const s=(typeof c==='string'||typeof c==='number')?String(c):null;if(s!=null&&(s==='null'||s==='undefined'||s==='None'))continue;e.append(c.nodeType?c:document.createTextNode(s==null?c:s))}return e};
 function closeSheet(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
 function closeView(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
@@ -1487,7 +1490,7 @@ function openNotifLink(n){
 }
 function notifSheet(){
   const s=sheetShell('Уведомления');s.body.classList.add('f');
-  s.body.append(h('div',{class:'hint'},'Загрузка…'));
+  s.body.append(skelRow(),skelRow(),skelRow(),skelRow());
   api('/api/notify').then(r=>{
     s.body.replaceChildren();
     if(r.items&&r.items.length)s.body.append(h('div',{style:'text-align:right;margin-bottom:6px'},
@@ -1549,7 +1552,7 @@ function npClose(el){if(!el||el._dead)return;el._dead=1;el.classList.add('out');
 function streamCard(){
   const box=h('div',{class:'f box'});
   box.append(h('h3',{},'Трансляции'),h('div',{class:'hint',style:'margin-bottom:10px'},'Встави ссылку на Twitch или YouTube и включай «В эфире» — уведомление получат все игроки в колокольчик, а подписчики ещё и в Telegram.'));
-  const body=h('div',{class:'hint'},'Загрузка…');
+  const body=h('div',{},skel('height:14px;width:90%;margin-bottom:8px'),skel('height:40px;margin-top:6px'),skel('height:40px;margin-top:8px'));
   box.append(body);
   api('/api/stream').then(r=>{
     body.classList.remove('hint');body.replaceChildren();
@@ -1620,7 +1623,7 @@ function openProfile(uid){
   const sh=h('div',{class:'sheet'});
   const close=()=>{closeSheet(sh);tg&&tg.BackButton&&tg.BackButton.hide()};
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Профиль')),
-    h('div',{class:'pad'},h('div',{class:'hint'},'Загрузка...')));
+    h('div',{class:'pad'},h('div',{style:'display:flex;gap:12px;align-items:center'},skel('width:56px;height:56px;border-radius:50%;flex:none'),h('div',{style:'flex:1;min-width:0'},skel('height:15px;width:50%;margin-bottom:7px'),skel('height:11px;width:30%'))),skel('height:90px;margin-top:14px'),skel('height:12px;width:80%;margin-top:14px'),skel('height:12px;width:65%;margin-top:8px')));
   document.body.append(sh);
   if(tg&&tg.BackButton){tg.BackButton.show()}
   api('/api/users/'+uid).then(p=>{
@@ -1709,8 +1712,8 @@ function openAd(a,fromMine){
   car.addEventListener('pointerdown',()=>{carMoved=false});
   dragStrip(car,carTrack,Math.max(1,a.photos.length),i=>{[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i))},m=>{if(m)carMoved=true});
   const box=h('div');
-  const sellerBox=h('div',{class:'card',style:'padding:12px'},h('div',{class:'hint'},'Загрузка продавца...'));
-  const revBox=h('div',{class:'card'},h('h3',{},'Отзывы'),h('div',{class:'hint'},'Загрузка...'));
+  const sellerBox=h('div',{class:'card',style:'padding:12px'},h('div',{style:'display:flex;gap:10px;align-items:center'},skel('width:42px;height:42px;border-radius:50%'),h('div',{style:'flex:1;min-width:0'},skel('height:13px;width:55%;margin-bottom:6px'),skel('height:10px;width:30%'))));
+  const revBox=h('div',{class:'card'},h('h3',{},'Отзывы'),skelRow(),skelRow(),skelRow());
   async function loadSeller(){
     try{const p=await api('/api/users/'+a.seller_id);const mini=profileMini(p);if(mini)sellerBox.replaceChildren(mini);else sellerBox.remove()}
     catch(e){sellerBox.replaceChildren(h('div',{class:'hint'},'Профиль продавца недоступен'))}
@@ -2850,7 +2853,7 @@ function liveView(){
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Сделки')));
   const box=h('div');
   root.replaceChildren(headEl,box);
-  box.replaceChildren(h('div',{class:'lb-empty'},'Загрузка...'));
+  box.replaceChildren(skelRow(),skelRow(),skelRow(),skelRow(),skelRow(),skelRow());
   api('/api/activity').then(r=>{
     if(S.tab!=='live')return;
     const items=r.items||[];
@@ -2985,7 +2988,7 @@ async function topView(){
   const box=h('div');
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Рейтинг')));
   root.replaceChildren(headEl,kinds,box);
-  box.replaceChildren(h('div',{class:'lb-empty'},'Загрузка...'));
+  box.replaceChildren(skelRow(),skelRow(),skelRow(),skelRow(),skelRow(),skelRow());
   try{
     const r=await api('/api/leaderboard?kind='+S.lbKind);
     if(S.tab!=='top')return;
@@ -3007,7 +3010,7 @@ function favSellersView(){
   const favs=S.me.fav_sellers||[];
   if(cnt)cnt.textContent=favs.length?favs.length+' '+plural(favs.length,['продавец','продавца','продавцов']):'';
   if(!favs.length){listEl.replaceChildren(h('div',{class:'empty'},h('b',{},'Избранных продавцов нет'),'Нажми на звезду у продавца — и он появится здесь. Уведомления о новых товарах приходят в Telegram.'));return}
-  listEl.replaceChildren(h('div',{class:'lb-empty',style:'margin:24px 16px'},'Загрузка...'));
+  listEl.replaceChildren(skelRow(),skelRow(),skelRow(),skelRow(),skelRow());
   Promise.all(favs.map(f=>api('/api/users/'+f.id).then(p=>({f,p})).catch(()=>null))).then(rows=>{
     rows=rows.filter(Boolean);
     if(!rows.length){listEl.replaceChildren(h('div',{class:'empty'},h('b',{},'Продавцы недоступны'),'Возможно, профили были удалены.'));return}
@@ -3080,6 +3083,8 @@ function rulesGate(onDone,key){
 }
 /* ссылка на объявление для незарегистрированных: показываем лот, просим ключ для контактов */
 function adLanding(id){
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Купи-продай')));
+  root.replaceChildren(headEl,h('div',{class:'pad'},h('div',{class:'card',style:'padding:14px'},skel('height:180px;margin-bottom:12px'),skel('height:20px;width:40%;margin-bottom:10px'),skel('height:14px;width:70%'),skel('height:14px;width:55%;margin-top:8px'))));
   api('/api/ad/'+id).then(j=>{
     const a=j.ad;
     headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Купи-продай')));
