@@ -276,8 +276,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .veh-item:active,.veh-item:hover{background:var(--soft)}
 .veh-mke{width:20px;height:20px;margin-right:0}
 .veh-nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.plate-prev{position:relative;width:100%;max-width:380px;aspect-ratio:24/5;margin-top:8px}
-.plate-prev svg{width:100%;height:100%;display:block}
+.plate-prev{position:relative;width:100%;max-width:380px;aspect-ratio:4.65/1;margin-top:8px}
+.plate-prev svg,.plate-prev img{width:100%;height:100%;display:block}
 .veh-empty{padding:11px 13px;color:var(--muted);font-size:13px}
 .hint{font-size:12px;color:var(--muted);margin-top:6px;line-height:1.4}
 .sec{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:4px 16px 16px;margin-bottom:12px;box-shadow:var(--sh-card)}
@@ -848,15 +848,20 @@ function lazyImg(src,alt='',fallback='',onload){
   i.src=src;return i
 }
 /* рамка госномера + текст → JPEG для объявления (рендер локально, без сторонних сервисов) */
-/* Номерные знаки: строгие форматы по странам + реалистичная пластина
-   (двойная рамка, узкая жирная типографика, цветная полоса, зерно и блик). */
+/* Номерные знаки: реальные шаблоны пластин (pt_*.png — рендеры с флагами/эмблемами)
+   + строгие форматы по ГОСТ. Номер рисуется на canvas поверх чистого шаблона. */
 const PLATE_RULES={
-  rus:{fmt:'А 777 АА 77',test:t=>/^[АВЕКМНОРСТУХ]\d{3}[АВЕКМНОРСТУХ]{2}\d{2,3}$/.test(t)},
-  bel:{fmt:'1234 AB-7',test:t=>/^\d{4}[A-Z]{2}\d{1,2}$/.test(t)},
-  ukr:{fmt:'АА 1234 ВВ',test:t=>/^[АВЕКМНОРСТУХ]{2}\d{4}[АВЕКМНОРСТУХ]{2}$/.test(t)},
-  kaz:{fmt:'123 ABC 02',test:t=>/^\d{3}[A-Z]{3}\d{2}$/.test(t)},
+  rus:{fmt:'А 123 ВС 77',test:t=>/^[АВЕКМНОРСТУХABEKMHOPCTYX]\d{3}[АВЕКМНОРСТУХABEKMHOPCTYX]{2}(?:\d{2}|[1-9]\d{2})$/.test(t)},
+  bel:{fmt:'1234 AB-7',test:t=>/^\d{4}[ABCEHIKMOPTX]{2}[0-8]$/.test(t)},
+  ukr:{fmt:'АА 1234 ВС',test:t=>/^[АВЕКМНОРСТУХІABCDEHIKMOPTX]{2}\d{4}[АВЕКМНОРСТУХІABCDEHIKMOPTX]{2}$/.test(t)},
+  kaz:{fmt:'123 ABC 01',test:t=>/^\d{3}[A-Z]{2,3}\d{2}$/.test(t)},
 };
-const PLATE_LETTERS={rus:'АВЕКМНОРСТУХ0123456789 ',bel:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -',ukr:'АВЕКМНОРСТУХ0123456789 ',kaz:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '};
+const PLATE_LETTERS={
+  rus:'АВЕКМНОРСТУХABEKMHOPCTYX0123456789 ',
+  bel:'ABCEHIKMOPTX0123456789 - ',
+  ukr:'АВЕКМНОРСТУХІABCDEHIKMOPTX0123456789 ',
+  kaz:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '};
+const LAT2CYR={A:'А',B:'В',E:'Е',K:'К',M:'М',H:'Н',O:'О',P:'Р',C:'С',T:'Т',Y:'У',X:'Х',I:'І'};
 function plateNorm(t){return (t||'').toUpperCase().replace(/\s+/g,'').replace(/-/g,'')}
 function plateValid(key,t){const r=PLATE_RULES[key];return !r||r.test(plateNorm(t))}
 function plateFmt(key,t){
@@ -864,9 +869,36 @@ function plateFmt(key,t){
   if(key==='rus'&&r.test(t))return t[0]+' '+t.slice(1,4)+' '+t.slice(4,6)+' '+t.slice(6);
   if(key==='bel'&&r.test(t))return t.slice(0,4)+' '+t.slice(4,6)+'-'+t.slice(6);
   if(key==='ukr'&&r.test(t))return t.slice(0,2)+' '+t.slice(2,6)+' '+t.slice(6);
-  if(key==='kaz'&&r.test(t))return t.slice(0,3)+' '+t.slice(3,6)+' '+t.slice(6);
+  if(key==='kaz'){
+    const m=t.match(/^\d{3}([A-Z]{2,3})\d{2}$/);
+    if(m)return t.slice(0,3)+' '+m[1]+' '+t.slice(-2);
+  }
   return t;
 }
+const PLATE_META_P=fetch('/plates/pt_meta.json').then(r=>r.ok?r.json():null).catch(()=>null);
+const PLATE_TPL={};
+function plateTpl(key){
+  if(!PLATE_TPL[key])PLATE_TPL[key]=new Promise((res,rej)=>{
+    const im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('plate tpl'));im.src='/plates/pt_'+key+'.png'});
+  return PLATE_TPL[key];
+}
+async function plateCanvas(key,text){
+  const [im,meta]=await Promise.all([plateTpl(key),PLATE_META_P]);
+  const m=meta&&meta[key];if(!im||!m)return null;
+  const c=document.createElement('canvas');c.width=m.w;c.height=m.h;
+  const x=c.getContext('2d');x.drawImage(im,0,0);
+  const t=(text||'').trim();if(!t)return c;
+  const zx0=m.zx0,zx1=m.zx1,capH=m.cy1-m.cy0,maxW=(zx1-zx0)*0.95;
+  const font=px=>'700 '+px+'px "Arial Narrow","Roboto Condensed","Liberation Sans Narrow",Arial,sans-serif';
+  let fs=capH/0.72;x.font=font(fs);
+  const tw0=x.measureText(t).width;
+  if(tw0>maxW){fs*=maxW/tw0;x.font=font(fs)}
+  try{x.letterSpacing='0.02em'}catch(_){}
+  x.fillStyle='#101010';x.textBaseline='alphabetic';
+  x.fillText(t,(zx0+zx1-x.measureText(t).width)/2,m.cy1-fs*0.02);
+  return c;
+}
+/* fallback — старый svg-рендер, если png-шаблон не загрузился */
 function plateSVG(key,num){
   const t=plateFmt(key,num)||'А 000 АА 77';
   const len=Math.max(t.length,1);
@@ -886,21 +918,26 @@ function plateSVG(key,num){
   else if(key==='kaz')band=`<rect x="386" y="13" width="84" height="74" fill="#3FA9D0"/>
     <circle cx="428" cy="30" r="8" fill="#FFD200"/>
     <text x="428" y="76" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#ffffff">KZ</text>`;
-  const defs=`<defs><filter id="gr${key||'x'}"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0"/></filter><linearGradient id="sh${key||'x'}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/></linearGradient></defs>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 100">${defs}${inner}${band}${numTxt}<rect width="480" height="100" rx="7" filter="url(#gr${key||'x'})"/><rect width="480" height="100" rx="7" fill="url(#sh${key||'x'})"/></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 100">${inner}${band}${numTxt}</svg>`;
 }
 function renderPlate(num,key){
-  return new Promise(res=>{
-    const svg2=plateSVG(key,num).replace('<svg ',`<svg width="1200" height="250" `);
-    const u=URL.createObjectURL(new Blob([svg2],{type:'image/svg+xml'}));
-    const im=new Image();
-    im.onload=()=>{URL.revokeObjectURL(u);
-      const c=document.createElement('canvas');c.width=1200;c.height=250;const x=c.getContext('2d');
-      x.drawImage(im,0,0,1200,250);
-      c.toBlob(b=>res(b),'image/jpeg',.92)};
-    im.onerror=()=>{URL.revokeObjectURL(u);res(null)};
-    im.src=u;
-  });
+  return (async()=>{
+    try{
+      const cv=await plateCanvas(key,num);
+      if(cv)return await new Promise(res=>cv.toBlob(b=>res(b),'image/jpeg',.92));
+    }catch(e){}
+    return new Promise(res=>{
+      const svg2=plateSVG(key,num).replace('<svg ',`<svg width="1200" height="250" `);
+      const u=URL.createObjectURL(new Blob([svg2],{type:'image/svg+xml'}));
+      const im=new Image();
+      im.onload=()=>{URL.revokeObjectURL(u);
+        const c=document.createElement('canvas');c.width=1200;c.height=250;const x=c.getContext('2d');
+        x.drawImage(im,0,0,1200,250);
+        c.toBlob(b=>res(b),'image/jpeg',.92)};
+      im.onerror=()=>{URL.revokeObjectURL(u);res(null)};
+      im.src=u;
+    });
+  })();
 }
 function progressive(thumb,full,onload){
   const i=h('img',{alt:'',decoding:'async'});
@@ -1858,7 +1895,14 @@ function openForm(){
     photoBox.style.display=st.plateMode==='photo'?'':'none';
     if(f){
       plateNum.value=plateSanitize(plateNum.value);
-      platePrev.innerHTML=plateSVG(f,plateNum.value);platePrev.style.display='block';
+      platePrev.style.display='block';
+      clearTimeout(platePrev._t);
+      platePrev._t=setTimeout(async()=>{
+        try{
+          const cv=await plateCanvas(f,plateNum.value);
+          if(cv)platePrev.replaceChildren(h('img',{src:cv.toDataURL('image/png'),alt:'Номерной знак',draggable:'false'}));
+        }catch(e){platePrev.innerHTML=plateSVG(f,plateNum.value)}
+      },150);
       const rule=PLATE_RULES[f],t=plateNum.value.trim();
       plateHint.textContent='Формат: '+rule.fmt+'. Впиши номер — он появится внутри рамки.'+(t&&!plateValid(f,t)?' Сейчас не подходит под формат.':'');
       plateHint.style.color=t&&!plateValid(f,t)?'var(--danger,#e5484d)':'';
@@ -1868,7 +1912,10 @@ function openForm(){
   function plateSanitize(v){
     const f=PLATE_FRAMES[st.subcat];
     const allow=f?(PLATE_LETTERS[f]||''):'';
-    let s=(v||'').toUpperCase().replace(new RegExp('[^'+allow.replace(/[\]\\^]/g,'\\$&')+']','g'),'').replace(/\s+/g,' ').replace(/-+/g,'-').trimStart().slice(0,16);
+    let s=(v||'').toUpperCase().replace(/Ё/g,'Е')
+      .replace(new RegExp('[^'+allow.replace(/[\]\\^-]/g,'\\$&')+']','g'),'')
+      .replace(/\s+/g,' ').replace(/-+/g,'-').trimStart().slice(0,16);
+    if(f==='rus'||f==='ukr')s=[...s].map(ch=>LAT2CYR[ch]||ch).join('');
     return s;
   }
   mFrame.onclick=()=>{st.plateMode='frame';st.platePick=1;syncPlate()};

@@ -459,7 +459,7 @@ async def start(B, bot, port):
 
     async def plate_file(request):
         name = request.match_info["name"]
-        if not re.fullmatch(r"[a-z0-9]+\.svg", name):
+        if not re.fullmatch(r"[a-z0-9_]+\.(?:svg|png|json)", name):
             return web.Response(status=404)
         path = os.path.join(HERE, "plates", name)
         if not os.path.isfile(path):
