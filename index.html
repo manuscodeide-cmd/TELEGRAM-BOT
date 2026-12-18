@@ -627,6 +627,35 @@ input.invalid{border-color:var(--danger)!important}
 .sheet .pad>*:nth-child(n+7){animation-delay:.3s}
 .rev-wiz .rz-star.on{animation:likePop .25s cubic-bezier(.2,.8,.3,1)}
 
+/* ---------- десктоп-полировка ---------- */
+/* тонкий тематический скроллбар (на мобильных не виден) */
+::-webkit-scrollbar{width:10px;height:10px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 28%,transparent);border-radius:99px;border:3px solid var(--bg)}
+::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 48%,transparent)}
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,transparent) transparent}
+/* прогресс чтения — тонкая акцентная линия сверху */
+#pbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:9;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);pointer-events:none;border-radius:0 3px 3px 0}
+/* hover только для устройств с мышью — на тачах не срабатывает */
+@media(hover:hover) and (pointer:fine){
+  .nf{transition:border-color .15s,transform .15s}
+  .nf:hover{border-color:var(--accent);transform:translateY(-1px)}
+  .sopt{transition:border-color .15s}
+  .sopt:hover{border-color:var(--accent)}
+  .line,.lb-row{transition:background .15s}
+  .line:hover,.lb-row:hover{background:var(--surface2)}
+  .chip{transition:all .15s}
+  .chip:hover{border-color:var(--accent)}
+  .tools .sbtn,.sort .sbtn{transition:all .15s}
+  .tools .sbtn:hover,.sort .sbtn:hover{border-color:var(--accent);color:var(--text)}
+  .nav button{transition:color .15s,transform .12s ease}
+  .nav button:hover{color:var(--text)}
+  .btn{transition:transform .12s ease,box-shadow .12s ease,filter .15s}
+  .btn:hover{filter:brightness(1.06)}
+  .sim,.rc-in{transition:border-color .15s,transform .15s}
+  .sim:hover,.rc-in:hover{border-color:var(--accent)}
+}
+
 /* ---------- сплэш ---------- */
 #splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease,visibility .5s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
@@ -3132,12 +3161,14 @@ function render(){
 let lastY=0,scrollRaf=0;
 const toTop=h('button',{class:'to-top','aria-label':'Наверх',onclick:()=>scrollTo({top:0,behavior:'smooth'})},svg('up'));
 document.body.append(toTop);
+const pbar=h('div',{id:'pbar'});document.body.append(pbar);
 addEventListener('scroll',()=>{
   if(scrollRaf)return;
   scrollRaf=requestAnimationFrame(()=>{
     scrollRaf=0;
     const y=scrollY;
-    toTop.classList.toggle('on',y>700&&(S.tab==='feed'||S.tab==='favs'));
+    toTop.classList.toggle('on',y>700&&(S.tab==='feed'||S.tab==='favs'||S.tab==='live'));
+    {const max=document.documentElement.scrollHeight-innerHeight;pbar.style.transform='scaleX('+(max>0?Math.min(1,Math.max(0,y/max)):0)+')'}
     if(headEl)headEl.classList.toggle('stuck',y>4);
     if(headEl&&(S.tab==='feed'||S.tab==='favs')){
       /* гистерезис пошире: на коротких лентах overscroll-«резинка» дёргает scrollY
