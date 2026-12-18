@@ -55,6 +55,26 @@ class TestDB(unittest.TestCase):
             r = bot.q("SELECT name FROM sqlite_master WHERE type='table' AND name=?", (t,), "one")
             self.assertIsNotNone(r, f"нет таблицы {t}")
 
+    def test_server_migration_preserves_legacy(self):
+        import sqlite3
+        from pathlib import Path
+        from unittest.mock import patch
+        from contextlib import closing
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / 'legacy.db'
+            with closing(sqlite3.connect(path)) as conn:
+                conn.row_factory = sqlite3.Row
+                conn.executescript("CREATE TABLE ads(id INTEGER PRIMARY KEY); INSERT INTO ads VALUES(42);")
+                with patch.object(bot, '_db', return_value=conn), patch.object(bot, 'DB_PATH', str(path)):
+                    bot.ensure_server14()
+                    bot.ensure_server14()
+                self.assertEqual(tuple(conn.execute("SELECT * FROM ads").fetchone()),(42,14))
+                with self.assertRaises(sqlite3.IntegrityError):
+                    conn.execute("INSERT INTO ads VALUES(43,15)")
+            backup, = Path(directory).glob('*.bak')
+            with closing(sqlite3.connect(backup)) as old:
+                self.assertEqual(old.execute("SELECT * FROM ads").fetchall(),[(42,)])
+
     def test_enc_dec_roundtrip(self):
         s = "Продаю BMW M5 за 5кк"
         self.assertEqual(bot.dec(bot.enc(s)), s)

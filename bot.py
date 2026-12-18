@@ -165,7 +165,8 @@ if DATA_DIR != HERE and not os.getenv("DOSKA_SKIP_DATA_MIGRATION"):
             logging.info("Фото из %s перенесены в %s", src_up, UPLOADS_DIR)
         except OSError as e:
             logging.warning("Не удалось перенести фото: %s", e)
-SERVER_NAME = os.getenv("SERVER_NAME", "Radmir RP, сервер 14")
+SERVER_ID = 14
+SERVER_NAME = "HASSLE Online · RADMIR RP · сервер 14"
 BRAND = f"// <b>Купи-продай</b> · {html.escape(SERVER_NAME)}"
 DIV = "━━━━━━━━━━━━━━━"
 _pub = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
@@ -407,6 +408,31 @@ def q(sql, args=(), fetch=None):
         return cur.lastrowid
 
 
+def ensure_server14():
+    """This single-server installation has no server selector or cross-server imports."""
+    conn = _db()
+    with _DB_LOCK:
+        if not any(r['name'] == 'server_id' for r in conn.execute('PRAGMA table_info(ads)')):
+            if conn.execute('SELECT 1 FROM ads LIMIT 1').fetchone():
+                # SQLite backup includes committed WAL pages. Never overwrite an earlier copy.
+                path = f"{DB_PATH}.pre-server14-{time.time_ns()}.bak"
+                fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+                os.close(fd)
+                backup = sqlite3.connect(path)
+                try:
+                    conn.backup(backup)
+                finally:
+                    backup.close()
+            conn.execute('ALTER TABLE ads ADD COLUMN server_id INTEGER NOT NULL DEFAULT 14 CHECK(server_id=14)')
+        if conn.execute('SELECT 1 FROM ads WHERE server_id IS NOT 14 LIMIT 1').fetchone():
+            raise RuntimeError('База содержит объявления другого сервера. Запуск остановлен без удаления данных.')
+        for event in ('INSERT','UPDATE'):
+            conn.execute(f"""CREATE TRIGGER IF NOT EXISTS ads_server14_{event}
+                BEFORE {event} ON ads WHEN NEW.server_id IS NOT 14
+                BEGIN SELECT RAISE(ABORT,'Only server 14'); END""")
+        conn.commit()
+
+
 def init_db():
     q("PRAGMA journal_mode=WAL")   # читатели не блокируют писателя — важно при наплыве
     q("PRAGMA synchronous=NORMAL") # WAL + NORMAL: быстрее, безопасность сохраняется
@@ -424,8 +450,10 @@ def init_db():
         stage TEXT DEFAULT '',
         wear TEXT DEFAULT '',
         vehicle TEXT DEFAULT '',
-        kind TEXT DEFAULT 'sell'
+        kind TEXT DEFAULT 'sell',
+        server_id INTEGER NOT NULL DEFAULT 14 CHECK(server_id=14)
     )""")
+    ensure_server14()
     q("""CREATE TABLE IF NOT EXISTS users (
         user_id INTEGER PRIMARY KEY,
         username_h TEXT DEFAULT '',

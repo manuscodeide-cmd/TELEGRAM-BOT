@@ -8,6 +8,7 @@ import os
 import random
 import re
 import time
+from statistics import median
 import uuid
 from urllib.parse import parse_qsl
 
@@ -77,6 +78,14 @@ def pubtxt(s):
     """Публичное текстовое поле: отсекает мусор вида 'null'/'none', попавший в базу."""
     s = (s or "").strip()
     return "" if s.lower() in JUNK_TXT else s
+
+
+def listing_violation(fields):
+    text = " ".join(str(fields.get(k, "")) for k in ("category","subcategory","title","description","vehicle","tuning","stage"))
+    if re.search(r"(?i)\b(?:вирт(?:ы|а|ов|ами|у|ам|ах)?|виртуальн\w*\s+валют\w*|(?:игров\w*|внутриигров\w*)\s+(?:валют\w*|деньг\w*|денег)|(?:куплю|продам|обменяю|продаю)\s+(?:\d+\s*)?(?:валют\w*|деньги|кк+|kk+))\b",text):
+        return "Торговля игровой валютой запрещена"
+    if re.search(r"(?i)\b(?:сервер(?:а|е)?|server|серв)\s*[-№#:]?\s*(?!14\b)\d+\b|\b(?!14\b)\d+\s+(?:сервер(?:а|е)?|серв)\b",text):
+        return "Разрешены объявления только для сервера №14"
 
 
 def parse_price(text):
@@ -339,6 +348,7 @@ async def start(B, bot, port):
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_offers_ad ON offers(ad_id, status)")
     deals.migrate(B)
+    B.q("CREATE INDEX IF NOT EXISTS idx_deals_market ON deals(status,updated_at,ad_id)")
     for col in ("verified INTEGER DEFAULT 0", "prev_price TEXT DEFAULT ''"):
         try:
             B.q(f"ALTER TABLE ads ADD COLUMN {col}")
@@ -416,6 +426,8 @@ async def start(B, bot, port):
             if not user:
                 return web.json_response({"error": "Открой доску через бота в Telegram"}, status=401)
             uid = user["id"]
+            if any(value != "14" for key,value in request.query.items() if key in ("server","server_id")):
+                return web.json_response({"error":"Доступен только сервер №14"},status=400)
             if not B.user_slot_free(uid):
                 return web.json_response({"error": "Лимит пользователей доски достигнут — попробуй позже"}, status=403)
             uid = B.touch_user(user)
@@ -485,7 +497,7 @@ async def start(B, bot, port):
         if status == "active" and exp and exp <= now:
             status = "expired"
         return {
-            "id": ad["id"], "category": ad["category"], "subcategory": ad.get("subcategory") or "",
+            "id": ad["id"], "server_id": B.SERVER_ID, "category": ad["category"], "subcategory": ad.get("subcategory") or "",
             "kind": ad.get("kind") or "sell",
             "title": ad["title"], "price": B.price_label(ad["price"]) or "Цена не указана",
             "price_num": parse_price(ad["price"]),
@@ -636,7 +648,7 @@ async def start(B, bot, port):
         if first and ads_cache["payload"] is not None and now - ads_cache["ts"] < 15:
             return web.json_response(ads_cache["payload"])
         rows = [B.unpack(r) for r in B.q(
-            AD_SQL + "WHERE status='active' AND (expires_at=0 OR expires_at>?) "
+            AD_SQL + "WHERE ads.server_id=14 AND status='active' AND (expires_at=0 OR expires_at>?) "
                      "AND ads.id<? AND NOT EXISTS (SELECT 1 FROM categories WHERE name=ads.category AND active=0) "
                      "ORDER BY id DESC LIMIT ?", (now,before,limit+1), "all")]
         items = [card(a, now) for a in rows[:limit]]
@@ -647,6 +659,36 @@ async def start(B, bot, port):
         if first:
             ads_cache.update(ts=now,payload=payload)
         return web.json_response(payload)
+
+    async def price_history(request):
+        try:
+            aid = int(request.match_info["id"])
+            if not 0 < aid < 2**63:
+                raise ValueError()
+        except ValueError:
+            return err("Некорректный номер объявления")
+        ad = B.get_ad(aid)
+        if not ad or ad['status'] not in ('active','sold','expired') or ad['server_id'] != 14:
+            return err("Объявление недоступно",404)
+        now = int(time.time())
+        week = 7 * 86400
+        start = now - 4 * week
+        model = ad.get('vehicle') or ''
+        rows = B.q("""SELECT d.updated_at,d.amount,d.title FROM deals d JOIN ads a ON a.id=d.ad_id
+            WHERE d.status='completed' AND d.updated_at BETWEEN ? AND ? AND a.server_id=14
+            AND a.category=? AND COALESCE(a.subcategory,'')=? AND COALESCE(a.vehicle,'')=?
+            AND COALESCE(a.qty,1)=? AND a.kind='sell' AND a.status='sold'
+            ORDER BY d.updated_at DESC,d.id DESC LIMIT 501""",
+            (start,now,ad['category'],ad.get('subcategory') or '',model,ad.get('qty') or 1),'all')
+        buckets = [[] for _ in range(4)]
+        for row in rows[:500]:
+            if not model and (B.dec(row['title']) or '').strip().casefold() != ad['title'].strip().casefold():
+                continue
+            buckets[min(3,(row['updated_at']-start)//week)].append(row['amount'])
+        prices = sum(buckets,[])
+        return web.json_response(dict(server_id=14,match=model or ad['title'],limited=len(rows)>500,
+            count=len(prices),median=median(prices) if prices else None,
+            weeks=[dict(start=start+i*week,count=len(p),median=median(p) if p else None) for i,p in enumerate(buckets)]))
 
     async def ad_one(request):
         """Одно объявление по id — для deep-link ?startapp=ad_ID."""
@@ -1762,6 +1804,10 @@ async def start(B, bot, port):
         data, files, skipped = {}, [], 0
         reader = await request.multipart()
         async for part in reader:
+            if part.name in ("server","server_id"):
+                if await read_part(part,32) != b"14":
+                    return web.json_response({"error":"Доступен только сервер №14"},status=400)
+                continue
             if part.name == "f":
                 if len(files) >= B.MAX_PHOTOS:
                     return web.json_response({'error':'Слишком много фотографий'},status=400)
@@ -1772,6 +1818,9 @@ async def start(B, bot, port):
                     skipped += 1
             elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price"):
                 data[part.name] = B.clean((await read_part(part, 8192)).decode('utf-8')[:700])
+        violation = listing_violation(data)
+        if violation:
+            return web.json_response({"error":violation},status=400)
         cat, title, price, desc, phone = (data.get(k, "") for k in ("category", "title", "price", "description", "phone"))
         kind = data.get("kind") if data.get("kind") in ("buy", "rent") else "sell"
         price = re.sub(r"\D", "", price)[:20]   # цена — только цифры; точки/пробелы-разделители убираем
@@ -1903,6 +1952,10 @@ async def start(B, bot, port):
             data = {}
             reader = await request.multipart()
             async for part in reader:
+                if part.name in ("server","server_id"):
+                    if await read_part(part,32) != b"14":
+                        return err("Доступен только сервер №14")
+                    continue
                 if part.name == "f":
                     if len(files) >= B.MAX_PHOTOS:
                         return err('Слишком много фотографий')
@@ -1927,6 +1980,11 @@ async def start(B, bot, port):
                 d = await request.json()
             except (ValueError, KeyError, TypeError):
                 return err("Ошибка")
+        if not isinstance(d,dict) or any(str(d.get(k,14)) != '14' for k in ('server','server_id')):
+            return err("Доступен только сервер №14")
+        violation = listing_violation(d)
+        if violation:
+            return err(violation)
         try:
             ad = B.get_ad(int(d.get("id", 0)))
         except (ValueError, KeyError, TypeError):
@@ -2893,6 +2951,7 @@ async def start(B, bot, port):
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
+        web.get("/api/prices/{id}", price_history),
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/casino", casino_spin),

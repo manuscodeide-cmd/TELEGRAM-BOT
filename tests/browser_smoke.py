@@ -82,7 +82,12 @@ async def main():
                  addEventListener('unhandledrejection',e=>window.__errors.push(String(e.reason)));
                  window.Telegram={WebApp:{initData:'''+init+''',initDataUnsafe:{user:{username:'tester'}},ready(){},expand(){},BackButton:{show(){},hide(){},onClick(){}},showConfirm(m,cb){cb(true)}}};''')
                 await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                blocked=['https://telegram.org/*','https://fonts.googleapis.com/*','https://fonts.gstatic.com/*']
+                await cdp('Network.setBlockedURLs',urls=blocked+['*/api/me'])
                 await cdp('Page.navigate',url=base)
+                await until("document.querySelector('#splash.failed') && !document.getElementById('spRetry').hidden")
+                await cdp('Network.setBlockedURLs',urls=blocked)
+                await evaluate("document.getElementById('spRetry').click()")
                 await until("typeof S!=='undefined' && S.loaded && !document.getElementById('splash')")
                 assert await evaluate("document.querySelectorAll('.tile').length>=1")
                 screenshot_dir=os.getenv('KP_SCREENSHOT_DIR')
@@ -142,13 +147,23 @@ async def main():
                 await screenshot('plate_card.png')
                 print('Plate form, actual JPEG upload and wide card OK')
                 await evaluate("S.cat='';render()")
+                await evaluate("document.querySelector('.catalog-open').click()")
+                await evaluate("Array.from(document.querySelectorAll('.catalog-options button')).find(b=>b.textContent==='Номера').click()")
+                await until("S.cat==='Номера' && !document.querySelector('.sheet')")
+                await evaluate("document.querySelector('.filter-clear').click()")
+                await until("!S.cat && !document.querySelector('.plate-tile')?.closest('.plates-grid')")
+                await asyncio.sleep(.65)
                 await screenshot('feed.png')
                 await evaluate("document.querySelector('.theme-btn').click()")
                 await until("document.querySelectorAll('.theme-choice').length===6")
+                filters=set()
                 for i,name in enumerate(('light','dark','minimal','premium','mint','violet')):
                     await evaluate(f"document.querySelectorAll('.theme-choice')[{i}].click()")
                     await until(f"document.documentElement.dataset.theme==='{name}' && !document.querySelector('.theme-choice').disabled")
                     assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']==name
+                    await asyncio.sleep(.3)
+                    filters.add(await evaluate("getComputedStyle(document.querySelector('.logo-img')).filter"))
+                assert len(filters)==6,filters
                 await evaluate("document.querySelectorAll('.theme-choice')[3].click()")
                 await until("document.documentElement.dataset.theme==='premium' && !document.querySelector('.theme-choice').disabled")
                 assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']=='premium'
@@ -170,15 +185,29 @@ async def main():
                 await until("document.querySelectorAll('.deal-card').length===1")
                 await asyncio.sleep(.35)
                 await screenshot('deals.png')
-                for w,h in [(320,640),(390,844),(768,1024),(1440,900)]:
+                for w,h in [(320,568),(375,667),(390,844),(430,932),(844,390),(768,1024),(1440,900)]:
                     await cdp('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=1,mobile=w<768)
                     await asyncio.sleep(.15)
                     layout=await evaluate("""({width:innerWidth,doc:document.documentElement.scrollWidth,sheet:document.querySelector('.sheet').scrollWidth,client:document.querySelector('.sheet').clientWidth})""")
                     assert layout['doc']<=layout['width']+1 and layout['sheet']<=layout['client']+1,layout
+                    assert await evaluate("""(()=>{const s=document.querySelector('.deal-sheet');s.scrollTop=s.scrollHeight;const r=s.getBoundingClientRect();return Math.abs(r.height-visualViewport.height)<2&&Math.abs(r.top-visualViewport.offsetTop)<2&&[...s.querySelectorAll('.deal-actions button')].every(b=>{const x=b.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1&&x.bottom<=r.bottom+1&&x.top>=r.top})})()"""),layout
                     print(f'{w}x{h}: layout OK')
                 await evaluate("document.querySelector('.deal-actions .btn').click()")
                 await until("document.querySelector('.deal-status').textContent.includes('Передача')")
                 assert bot.q('SELECT status FROM deals WHERE ad_id=?',(ad['id'],),'one')['status']=='handed_over'
+                await evaluate("document.querySelector('.deal-sheet .top button').click()")
+                await asyncio.sleep(.4)
+                await evaluate(f"openAd(S.ads.find(a=>a.id==={plate_ad['id']}))")
+                await until("!!document.querySelector('.seller')")
+                await evaluate("""document.querySelector('.seller').replaceWith(profileMini({id:99999,game_nick:'Очень_длинное_имя_продавца_123456789',rating:5,verified:true,privilege:'streamer',badge:'Проверенный продавец'}))""")
+                for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
+                    await cdp('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=1,mobile=w<768)
+                    await asyncio.sleep(.35)
+                    assert await evaluate("""(()=>{const el=document.querySelector('.seller'),sheet=el.closest('.sheet');el.scrollIntoView({block:'center'});const r=el.getBoundingClientRect();return sheet.scrollWidth<=sheet.clientWidth+1&&[...el.querySelectorAll('.badge,.seller-name,.seller-fav,.rate')].every(c=>{const x=c.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1&&c.scrollWidth<=c.clientWidth+1})})()"""),(w,h)
+                    if w==320: await screenshot('seller_320.png')
+                await evaluate("document.querySelector('.market-link').click()")
+                await until("document.querySelectorAll('.market-week').length===4")
+                assert await evaluate("document.querySelector('.market-summary strong').textContent==='Пока нет сделок'")
                 errors=await evaluate('window.__errors')
                 assert not errors,errors
                 print('Browser: theme, feed, real HTTP deal action, responsive layout and JS errors OK')

@@ -1,6 +1,7 @@
 nul
 __pycache__/
 data.db
+*.pre-server14-*.bak
 secret.key
 uploads/
 *.db-journal

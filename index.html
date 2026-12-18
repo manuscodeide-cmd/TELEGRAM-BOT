@@ -122,8 +122,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 @media(min-width:480px) and (max-width:699px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr);max-width:960px;margin:0 auto}}
 .tile{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;position:relative;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;box-shadow:var(--sh-card)}
-.tile.vip{animation:vipGlow 2.8s ease-in-out infinite}
-@keyframes vipGlow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),var(--sh-card)}50%{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 75%,transparent),0 8px 26px color-mix(in srgb,var(--accent) 28%,transparent)}}
+.tile.vip{border-color:var(--accent)}
 @media(prefers-reduced-motion:reduce){.tile.vip{animation:none}}
 .tile:active{transform:scale(.98)}
 .tile .pic{aspect-ratio:4/3}
@@ -886,6 +885,52 @@ html[data-theme="dark"]{--bg:#101b22;--surface:#192830;--surface2:#22343e;--line
  @media(max-height:460px){.sp-mark,.sp-logo{width:76px;height:76px}.sp-mark:before{inset:-8px}.sp-hello{margin-top:18px}.sp-loading{margin-top:20px}.sp-foot{margin-top:14px}.sp-in{padding:8px 0}}
  @media(min-width:700px){.head>.brand,.head>.search,.head>.chips,.head>.tools{max-width:1120px;margin-inline:auto}.bar{max-width:1120px;margin-inline:auto}.sheet .theme-options{max-width:900px}.view{padding:16px}}
  @media(prefers-reduced-motion:reduce){.sp-mark:before{animation:none!important}}
+ /* Каталог сервера 14 */
+ .head .market-brand{display:flex;flex-direction:column;min-width:0;line-height:1.2;gap:3px}
+ .market-brand small{color:var(--muted);font-size:11px;font-weight:550;letter-spacing:.01em}
+ .head .search{border-radius:13px;margin-bottom:10px}
+ .head .rq{max-height:76px;overflow:auto}
+ .catsbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px max(12px,calc((100% - 1096px)/2));row-gap:0}
+ .catsbar .chips{min-width:0;flex:1;padding:0;gap:4px}
+ .catsbar .chips:last-child{flex-basis:100%;margin-top:7px}
+ .catsbar .chip,.catalog-open{border-radius:10px;padding:9px 11px;font-size:13px;border:0;color:var(--muted)}
+ .catsbar .chip.on{color:var(--accent-ink);background:var(--accent)}
+ .catalog-open{display:flex;align-items:center;gap:6px;flex:none;background:var(--surface2);color:var(--text);font-weight:650;min-height:40px}
+ .catalog-open svg{width:17px;height:17px}
+ .catalog-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:10px}
+ .catalog-options button{display:flex;gap:12px;align-items:center;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:16px;min-width:0;overflow-wrap:anywhere;font-weight:600}
+ .catalog-options button.on{border-color:var(--accent);background:var(--accent-soft)}
+ .catalog-options svg{color:var(--accent)}
+ .bar .tools{margin-top:0;gap:6px}.bar #cnt{white-space:normal;overflow-wrap:anywhere;font-size:12px}
+ .bar .tools .sbtn{max-width:34%;padding:8px 10px;border-radius:10px}
+ .bar .filter-clear{flex:none;width:34px;height:34px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+ .bar .filter-clear svg{width:15px;height:15px}
+ .kinds{gap:3px;background:var(--surface);padding:3px;border-radius:13px;border:1px solid var(--line)}
+ .kinds .sbtn{border:0;border-radius:10px;padding:8px 4px}
+ .grid{padding-top:12px;gap:12px}.tile{border-radius:16px;box-shadow:none;border:1px solid var(--line)}
+ .tile .price{font-size:clamp(15px,4vw,19px);letter-spacing:-.025em}
+ .tile .sub{flex-wrap:wrap;gap:4px 10px}
+ .tile .pic .tag+.tag{top:36px}
+ .tile .tb{display:flex;flex-direction:column;gap:5px}
+ .tile .tb .ttl{margin:0 0 5px}
+ .tile .tb .sub{margin-top:auto}
+ .market-link{width:100%;display:flex;align-items:center;text-align:left;gap:10px;padding:14px;margin-top:16px;background:var(--surface);border:1px solid var(--line);border-radius:14px;font-weight:650}
+ .market-link svg:first-child{color:var(--accent)}.market-link svg:last-child{margin-left:auto}
+ .market-summary{display:grid;gap:5px;background:var(--surface);padding:18px;border:1px solid var(--line);border-radius:16px}
+ .market-summary strong{font-size:25px;letter-spacing:-.03em}
+ .market-week{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:19px;font-size:13px}
+ .market-week span{color:var(--muted)}.market-week b{font-variant-numeric:tabular-nums}
+ .market-track{grid-column:1/-1;background:var(--line);border-radius:5px;height:8px}
+ .market-track i{display:block;height:100%;background:var(--accent);border-radius:inherit}
+ @media(min-width:760px){.bar{flex-direction:row;align-items:center;gap:16px;padding-block:14px}.bar .tools{flex:1}.bar .kinds{width:42%;max-width:420px}.grid{gap:18px}.head>.brand{margin-bottom:10px}.recent{max-width:1120px;margin:auto}}
+ @media(max-width:480px){.catalog-open{padding:10px}.grid{gap:9px;padding-inline:10px}.tile .tb{padding:10px}.bar .tools .sbtn{font-size:12px;padding:8px}.head .rq{flex-wrap:nowrap;overflow-x:auto}.head .rq .chip{max-width:80%;white-space:normal}}
+ @media(max-height:500px){.head,.catsbar,.bar{position:static;transform:none!important}}
+ .tile.plate-tile .tb{padding-right:45px}
+ .grid:not(.plates-grid) .tile .pic{aspect-ratio:4/3!important}
+ .grid:not(.plates-grid) .plate-tile .pic .ps{inset:0 6px}
+ .grid:not(.plates-grid) .plate-tile .tb{padding-right:10px}
+ .grid:not(.plates-grid) .plate-tile .tb .like{top:auto;bottom:calc(100% + 6px);right:6px}
+ .grid:not(.plates-grid) .tile .pic .tag+.tag{top:auto;bottom:6px}
  </style>
 <script>try{document.documentElement.dataset.theme=localStorage.getItem('rps_theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
 </head>
@@ -1183,7 +1228,7 @@ async function toggleSellerFav(p,btn){
 const fmtGameId=v=>{v=(v||'').replace(/\D/g,'');return v.length===6?v.slice(0,3)+'-'+v.slice(3):v.length===7?v.slice(0,3)+'-'+v.slice(3):v};
 const GAME_ID_OK=/^\d{6,7}$/;
 const gameIdOk=v=>{const d=(v||'').replace(/[\s\-]/g,'');return !d||GAME_ID_OK.test(d)};
-const goHome=()=>{S.tab='feed';S.cat='';S.sub='';S.kind='';S.q='';saved();S.shown=20;render()};
+const goHome=()=>{S.tab='feed';S.cat='';S.sub='';S.kind='';S.q='';S.pmin=S.pmax=null;localStorage.pmin=localStorage.pmax='';saved();S.shown=20;render()};
 const gpRow=(l,v,extra='',ic=null)=>v==null||v===''?null:h('div',{class:'gp-row'},ic?h('span',{class:'gp-ic'},svg(ic)):null,h('div',{class:'gp-l'},h('small',{},l),h('b',{},v)),extra?h('span',{class:'val'},extra):null);
 const gpCard=rows=>rows.filter(Boolean).length?h('div',{class:'card',style:'margin-top:12px;padding:2px 14px'},...rows.filter(Boolean)):null;
 
@@ -1298,14 +1343,14 @@ function shell(){
     const sortBtn=h('button',{type:'button',class:'sbtn sortbtn',onclick:sortSheet},SORT_SHORT[S.sort]||'Сортировка');
     const tools=h('div',{class:'tools'},h('span',{id:'cnt'}),
       S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmtShort(S.pmin):'')+(S.pmax!=null?' до '+fmtShort(S.pmax):''):'Цена'):null,
-      sortBtn);
+      sortBtn,S.tab==='feed'?h('button',{class:'filter-clear',type:'button','aria-label':'Сбросить фильтры',onclick:goHome},svg('x')):null);
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14')),
+      h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('div',{class:'market-brand'},h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('small',{},'HASSLE · RADMIR RP · №14'))),
       h('div',{class:'brand-r'})),
       searchEl,favChips,rqEl);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
        а разделы всегда остаются под рукой и не перекрываются лентой */
-    catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
+    catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},h('button',{class:'catalog-open',type:'button',onclick:catalogSheet},svg(catIcon('')),'Каталог'),chips,chips2):null;
     recentEl=S.tab==='feed'?h('div',{class:'recent'}):null;
     listEl=h('div');
     barEl=h('div',{class:'bar'},kindsRow,tools);
@@ -1368,10 +1413,20 @@ addEventListener('scroll',hideSug,{passive:true});
 // ВАЖНО: поиск и подсказки НЕ закрываются по тапу мимо и по blur —
 // недописанный запрос не должен пропадать. Закрытие только по «Очистить»/крестику.
 /* Категории берём и из объявлений: свои категории появляются в фильтре автоматически */
+function marketCategories(){
+  return [...new Set([...CATS.map(c=>c.v),...S.ads.map(a=>a.category)])].filter(c=>c&&!S.hidden.has(c)&&!/аккаунт|account/i.test(c));
+}
+function catalogSheet(){
+  const s=sheetShell('Каталог');
+  s.body.append(h('div',{class:'catalog-options'},['',...marketCategories()].map(c=>
+    h('button',{type:'button',class:S.cat===c?'on':'','aria-pressed':String(S.cat===c),onclick:()=>{
+      S.cat=c;S.sub='';S.shown=20;saved();s.close();render();
+    }},svg(catIcon(c)),c?catLabel(c):'Все категории'))));
+}
 function drawChips(){
   if(!chipsEl)return;
-  const syncHead=()=>{if(headEl&&headEl.classList.contains('hide'))measureHead();else layoutCats()};
-  const cats=[...new Set([...CATS.map(c=>c.v),...S.ads.map(a=>a.category).filter(c=>c&&!S.hidden.has(c)&&!/аккаунт|account/i.test(c))])];
+  const syncHead=()=>measureHead();
+  const cats=marketCategories();
   chipsEl.replaceChildren(...[{v:'',l:'Все'},...cats.map(v=>({v,l:catLabel(v)}))].map(c=>
     h('button',{class:'chip'+(S.cat===c.v?' on':''),onclick:()=>{
       S.cat=c.v;if(!(CAT_SUBS[c.v]||[]).includes(S.sub))S.sub='';saved();S.shown=20;drawChips();drawList();
@@ -1430,6 +1485,7 @@ function drawRecent(){
 let gridEl=null,renderKey='',rendered=0;
 function drawList(){
   if(!listEl)return;
+  const clear=document.querySelector('.filter-clear');if(clear)clear.hidden=!(S.kind||S.cat||S.sub||S.q||S.pmin!=null||S.pmax!=null);
   if(S.tab==='favs'&&S.favTab==='sellers'){favSellersView();renderKey='';rendered=0;gridEl=null;return}
   const r=filtered();
   const cnt=document.getElementById('cnt');if(cnt)cnt.textContent=S.loaded?(r.length?r.length+' '+plural(r.length,['объявление','объявления','объявлений'])+(S.feedNext?' · загруженная часть':''):''):'';
@@ -1757,6 +1813,27 @@ function reviewWizard(adId,onDone){
 }
 
 /* ---------- объявление ---------- */
+function marketPrices(a){
+  const s=sheetShell('Цены сделок');
+  const price=v=>v==null?'Нет сделок':v.toLocaleString('ru-RU')+' ₽';
+  async function refresh(){
+    s.body.replaceChildren(skelRow(),skelRow());
+    try{
+      const d=await api('/api/prices/'+a.id);
+      const peak=Math.max(1,...d.weeks.map(w=>w.median||0));
+      s.body.replaceChildren(h('div',{class:'market-summary'},h('b',{},d.match),
+        h('span',{class:'hint'},'Медиана за 28 дней · сервер №14'),
+        h('strong',{},d.count?price(d.median):'Пока нет сделок'),
+        h('span',{class:'hint'},'Завершённых сделок на площадке — '+d.count)),
+        h('p',{class:'hint'},'Сравниваем '+(a.vehicle?'одинаковые модели':'одинаковые названия')+' в одной категории и подкатегории с тем же количеством. Состояние и комплектация могут отличаться.'),
+        ...d.weeks.map(w=>h('div',{class:'market-week'},
+          h('span',{},'С '+new Date(w.start*1000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'})+' · '+w.count+' '+plural(w.count,['сделка','сделки','сделок'])),
+          h('b',{},price(w.median)),h('div',{class:'market-track','aria-hidden':'true'},h('i',{style:'width:'+100*(w.median||0)/peak+'%'})))),
+        h('p',{class:'hint'},'Суммы указаны в игровых рублях по сделкам, которые подтвердили оба игрока.'+(d.limited?' Выборка ограничена 500 последними сделками до сравнения названий.':'')));
+    }catch(e){s.body.replaceChildren(h('p',{},e.message),h('button',{class:'btn',type:'button',onclick:refresh},'Повторить'))}
+  }
+  refresh();
+}
 function openAd(a,fromMine){
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
   if(!fromMine){post('/api/view',{id:a.id}).then(r=>{if(r&&r.new&&!a._v){a._v=1;a.views++}}).catch(()=>{});
@@ -1817,6 +1894,7 @@ function openAd(a,fromMine){
     h('div',{class:'pad ad'},h('div',{class:'d-price'},a.kind==='buy'?'Бюджет: '+a.price:a.price),h('div',{class:'d-ttl'},a.title),
       h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.verified?h('span',{class:'v-ad'},svg('check'),'Проверен'):null,a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
       extraBox,
+      ['active','sold','expired'].includes(a.status)&&a.kind!=='rent'?h('button',{type:'button',class:'market-link',onclick:()=>marketPrices(a)},svg('clock'),'Цены сделок за 28 дней',svg('next')):null,
       fromMine?null:h('div',{style:'margin-top:14px'},box),
       h('div',{class:'card'},h('h3',{},'Описание'),h('p',{class:'desc'},a.description)),
       (a.vehicle||a.tuning||a.stage||a.wear)?h('div',{class:'card',style:'margin-top:10px'},
@@ -3332,7 +3410,7 @@ function render(){
   else if(S.tab==='live'){shell();liveView()}
   else if(S.tab==='casino'){shell();casinoView()}
   else{shell();drawList();if(!S.loaded&&!S.loading)load()}
-  mountBell();
+  mountBell();measureHead();
 }
 let lastY=0,scrollRaf=0;
 const toTop=h('button',{class:'to-top','aria-label':'Наверх',onclick:()=>scrollTo({top:0,behavior:'smooth'})},svg('up'));

@@ -14,3 +14,4 @@ venv/
 mkimg_bak/
 carimg_dl/
 index_original.html
+*.pre-server14-*.bak

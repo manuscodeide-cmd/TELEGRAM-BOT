@@ -31,5 +31,3 @@ services:
         value: "1"
       - key: DATA_DIR
         value: /data
-      - key: SERVER_NAME
-        value: "Radmir RP, сервер 14"

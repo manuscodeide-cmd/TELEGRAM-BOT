@@ -151,6 +151,23 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         ok, msg = await bot.approve_ad(self.stub, bot.get_ad(ad_id), actor)
         self.assertTrue(ok, msg)
 
+    async def test_server14(self):
+        import sqlite3
+        await self.post_ad(server_id=15,expect=400)
+        await self.post_ad(title='Продам вирты',expect=400)
+        await self.post_ad(title='Куплю скин сервер №12',expect=400)
+        ad=await self.post_ad(title='Скин сервер 14')
+        self.assertEqual(bot.get_ad(ad['id'])['server_id'],14)
+        with self.assertRaises(sqlite3.IntegrityError):
+            bot.q('UPDATE ads SET server_id=12 WHERE id=?',(ad['id'],))
+        bot._db().rollback()
+        self.assertEqual((await self.api('get','/api/ads?server=2'))[0],400)
+        self.assertEqual((await self.api('post','/api/ad/update',json={'id':ad['id'],'server':1}))[0],400)
+        await self.approve(ad['id'])
+        code,data=await self.api('get',f"/api/prices/{ad['id']}")
+        self.assertEqual(code,200,data)
+        self.assertIsNone(data['median'])
+
     async def test_deals_lifecycle_and_permissions(self):
         seller, buyer, other = 71001, 71002, 71003
         ad = await self.post_ad(uid=seller, title='Скин для сделки')
@@ -190,6 +207,9 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result['deal']['title'],'Скин для сделки')
         self.assertEqual(bot.get_ad(aid)['buyer_id'],buyer)
         self.assertEqual(bot.get_ad(aid)['status'],'sold')
+        code,prices=await self.api('get',f'/api/prices/{aid}',uid=other)
+        self.assertEqual(code,200,prices)
+        self.assertEqual((prices['count'],prices['median'],prices['weeks'][-1]['median']),(1,900000,900000))
         # A fresh server over the same temporary DB restores the actual history.
         await self.runner.cleanup(); self.runner = await webapp.start(bot,self.stub,PORT)
         code,data = await self.api('get','/api/deals',uid=buyer)
