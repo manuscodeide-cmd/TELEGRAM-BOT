@@ -413,7 +413,7 @@ def ensure_server14():
     conn = _db()
     with _DB_LOCK:
         if not any(r['name'] == 'server_id' for r in conn.execute('PRAGMA table_info(ads)')):
-            if conn.execute('SELECT 1 FROM ads LIMIT 1').fetchone():
+            if conn.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='users'").fetchone() or conn.execute('SELECT 1 FROM ads LIMIT 1').fetchone():
                 # SQLite backup includes committed WAL pages. Never overwrite an earlier copy.
                 path = f"{DB_PATH}.pre-server14-{time.time_ns()}.bak"
                 fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
@@ -1863,8 +1863,10 @@ def _search_hit(qq, ad):
     кириллица транслитерируется ('бмв' найдёт 'BMW')."""
     if not qq or len(qq) < 2:
         return False
+    if qq.startswith('cat:'):
+        return qq[4:] == (ad.get('category') or '').strip().lower()
     text = " ".join(str(ad.get(k) or "") for k in
-                    ("title", "vehicle", "category", "subcategory",
+                    ("title", "description", "vehicle", "category", "subcategory",
                      "tuning", "stage", "wear", "kind")).lower()
     tl = _cyr_lat(text)
     ql = _cyr_lat(qq)
@@ -1893,26 +1895,27 @@ def log_activity(kind, ad, actor_id=0):
 async def notify_search_subs(bot, ad):
     """Новое объявление на доске -> пуш всем, у кого подписка на похожий запрос."""
     try:
-        subs = q("SELECT user_id, q FROM search_subs LIMIT 500", fetch="all")
+        subs = q("""SELECT s.user_id,s.q FROM search_subs s JOIN users u ON u.user_id=s.user_id
+                    WHERE COALESCE(u.tg_link,1)=1 AND COALESCE(u.banned,0)=0""", fetch="all")
         if not subs:
             return
-        hits = []
+        hits = {}
         for s in subs:
             uid = s["user_id"]
             if uid == ad["user_id"]:
                 continue
             qq = (s["q"] or "").strip().lower()
             if _search_hit(qq, ad):
-                hits.append((uid, qq))
+                hits.setdefault(uid, qq)
         if not hits:
             return
         link = f"ad:{ad['id']}"
         txt = f"«{esc(ad['title'])}» — {esc(ad.get('price') or 'цена не указана')}"
-        for uid, qq in hits:
+        for uid, qq in hits.items():
             try:
                 q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
                      VALUES (?,?,?,?,?,?,0)""",
-                  (uid, "search", "Появилось по твоему поиску",
+                    (uid, "search", "Появилось по твоему поиску",
                    f"Запрос «{qq}»: {txt}", link, int(time.time())))
             except Exception:
                 pass

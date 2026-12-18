@@ -39,7 +39,7 @@ async def main():
             ad = await post('/api/ads',seller,data=ad_form(title='Browser smoke item'))
             ok,msg = await bot.approve_ad(stub,bot.get_ad(ad['id']),111)
             assert ok,msg
-            await post('/api/offer',buyer,json={'id':ad['id'],'at_price':True})
+            await post('/api/offer',buyer,json={'id':ad['id'],'amount':900000})
             oid=bot.q('SELECT id FROM offers WHERE ad_id=?',(ad['id'],),'one')['id']
             await post('/api/offer/act',seller,json={'id':oid,'action':'accept'})
             process = subprocess.Popen([edge,'--headless=new','--disable-gpu','--no-first-run','--disable-extensions',
@@ -72,7 +72,7 @@ async def main():
                     for _ in range(timeout*10):
                         if await evaluate(expression): return
                         await asyncio.sleep(.1)
-                    raise AssertionError('Timed out: '+expression)
+                    raise AssertionError((expression,await evaluate("[window.__errors,document.querySelector('.toast')?.innerText,document.querySelector('.draft-note')?.innerText]")))
                 await cdp('Page.enable')
                 await cdp('Network.enable')
                 await cdp('Network.setBlockedURLs',urls=['https://telegram.org/*','https://fonts.googleapis.com/*','https://fonts.gstatic.com/*'])
@@ -123,6 +123,12 @@ async def main():
                 await until("document.querySelector('.plate-prev canvas')?.getAttribute('aria-label')?.endsWith('199')")
                 await evaluate("document.querySelector('.plate-prev').scrollIntoView({block:'center'})")
                 await screenshot('plate_form.png')
+                await asyncio.sleep(.5)
+                await evaluate("document.querySelector('.listing-form .top button').click()")
+                await asyncio.sleep(.35)
+                await evaluate("openForm()")
+                await until("document.querySelector('.draft-note')?.textContent.includes('восстановлен')")
+                await until("document.querySelector('.plate-prev canvas')?.getAttribute('aria-label')?.endsWith('199')")
                 await evaluate("Array.from(document.querySelectorAll('.sheet button')).find(b=>b.textContent.trim()==='Своя фотография').click()")
                 assert await evaluate("document.querySelector('.sheet input[placeholder=\"Введите номер, который продаёте\"]').getBoundingClientRect().height>0")
                 await evaluate("document.querySelector('.sheet .top button').click()")
@@ -199,6 +205,13 @@ async def main():
                 await asyncio.sleep(.4)
                 await evaluate(f"openAd(S.ads.find(a=>a.id==={plate_ad['id']}))")
                 await until("!!document.querySelector('.seller')")
+                assert await evaluate("!document.body.innerText.includes('Запросить сделку')")
+                await evaluate("""window.Telegram.WebApp.openTelegramLink=u=>window.lastLink=u;
+                    Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.lastCopy=t},configurable:true});
+                    document.querySelector('.reveal-contact').click()""")
+                await until("!!document.querySelector('.telegram-write')")
+                await evaluate("document.querySelector('.telegram-write').click();document.querySelector('.telegram-contact .ib').click()")
+                assert await evaluate("new URL(window.lastLink).origin==='https://t.me' && new URL(window.lastLink).pathname==='/tester' && window.lastCopy==='@tester'")
                 await evaluate("""document.querySelector('.seller').replaceWith(profileMini({id:99999,game_nick:'Очень_длинное_имя_продавца_123456789',rating:5,verified:true,privilege:'streamer',badge:'Проверенный продавец'}))""")
                 for w,h in [(320,568),(390,844),(844,390),(1440,900)]:
                     await cdp('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=1,mobile=w<768)
@@ -208,6 +221,21 @@ async def main():
                 await evaluate("document.querySelector('.market-link').click()")
                 await until("document.querySelectorAll('.market-week').length===4")
                 assert await evaluate("document.querySelector('.market-summary strong').textContent==='Пока нет сделок'")
+                await evaluate("document.querySelectorAll('.sheet').forEach(closeSheet)")
+                await asyncio.sleep(.5)
+                await evaluate("go('feed');openForm()")
+                await until("document.querySelector('.draft-note')?.textContent.includes('восстановлен')")
+                await evaluate("""(()=>{const form=document.querySelector('.listing-form');
+                  const put=(q,v)=>{const el=form.querySelector(q);el.value=v;el.dispatchEvent(new Event('input',{bubbles:true}))};
+                  [...form.querySelectorAll('button')].find(b=>b.textContent==='Шаблон номера').click();
+                  put('input[maxlength="80"]','Номер для проверки');
+                  put('input[placeholder="Например: 5.200.000"]','780000');
+                  put('textarea','Номер автомобиля в игре для проверки');
+                  form.querySelector('.dock button').click()})()""")
+                await until("!!document.querySelector('.listing-preview canvas')")
+                await evaluate("document.querySelector('.listing-form .chk input').click();document.querySelector('.listing-form .cf-acts button:last-child').click()")
+                await until("document.querySelector('.listing-form .top h2')?.textContent==='Готово'")
+                assert await evaluate("draftStore('14:'+S.me.id,'get').then(d=>!d)")
                 errors=await evaluate('window.__errors')
                 assert not errors,errors
                 print('Browser: theme, feed, real HTTP deal action, responsive layout and JS errors OK')

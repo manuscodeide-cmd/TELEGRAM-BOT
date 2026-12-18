@@ -55,6 +55,9 @@ BASE = f"http://127.0.0.1:{PORT}"
 
 
 class StubBot:
+    async def get_chat(self, uid):
+        return SimpleNamespace(id=uid,username=getattr(self,'contact_name','tester'))
+
     def __init__(self):
         self.sent = []
 
@@ -151,6 +154,24 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         ok, msg = await bot.approve_ad(self.stub, bot.get_ad(ad_id), actor)
         self.assertTrue(ok, msg)
 
+    async def test_verified_contact(self):
+        await self.post_ad(phone='@someoneelse',expect=400)
+        aid=(await self.post_ad(phone='@tester',game_phone='222288'))['id']
+        await self.approve(aid)
+        code,_=await self.api('post','/api/ad/update',json=dict(id=aid,contact='@someoneelse'))
+        self.assertEqual(code,400)
+        self.stub.contact_name='changed'
+        code,_=await self.api('post','/api/tear',uid=81002,json={'id':aid})
+        self.assertEqual(code,404)
+        self.assertEqual(bot.get_ad(aid)['tears'],0)
+        self.stub.contact_name='tester'
+        code,d=await self.api('post','/api/tear',uid=81002,json={'id':aid})
+        self.assertEqual(code,200,d)
+        self.assertEqual(d,dict(username='tester',author_id=5000,nick='Test_Player'))
+        self.assertEqual((await self.api('get','/api/admin/errors',uid=81002))[0],403)
+        self.assertEqual((await self.api('get','/api/admin/errors',uid=111))[0],200)
+        self.assertEqual((await self.api('post','/api/offer',uid=81002,json=dict(id=aid,at_price=True)))[0],400)
+
     async def test_server14(self):
         import sqlite3
         await self.post_ad(server_id=15,expect=400)
@@ -220,7 +241,7 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         ad=await self.post_ad(uid=seller,title='Скин отмена сделки')
         aid=ad['id']; await self.approve(aid)
         for _ in range(2):
-            code,data=await self.api('post','/api/offer',uid=buyer,json={'id':aid,'at_price':True})
+            code,data=await self.api('post','/api/offer',uid=buyer,json={'id':aid,'amount':900000})
             self.assertEqual(code,200,data)
             oid=bot.q("SELECT id FROM offers WHERE ad_id=? AND status='new'",(aid,),'one')['id']
             code,data=await self.api('post','/api/offer/act',uid=seller,json={'id':oid,'action':'accept'})

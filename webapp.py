@@ -9,6 +9,7 @@ import random
 import re
 import time
 from statistics import median
+from collections import deque
 import uuid
 from urllib.parse import parse_qsl
 
@@ -78,6 +79,11 @@ def pubtxt(s):
     """Публичное текстовое поле: отсекает мусор вида 'null'/'none', попавший в базу."""
     s = (s or "").strip()
     return "" if s.lower() in JUNK_TXT else s
+
+
+def author_username(user):
+    name = str(user.get('username') or '')
+    return name if re.fullmatch(r'[A-Za-z][A-Za-z0-9_]{3,30}[A-Za-z0-9]',name) else ''
 
 
 def listing_violation(fields):
@@ -401,6 +407,13 @@ async def start(B, bot, port):
     IP_LIMIT = 300          # запросов в минуту с одного IP на все пути
     IP_WINDOW = 60
 
+    incidents = deque(maxlen=50)
+
+    async def errors_list(request):
+        if not B.is_admin(request['user']['id']):
+            return err('Нет доступа',403)
+        return web.json_response({'items':list(incidents)})
+
     @web.middleware
     async def ip_guard(request, handler):
         fwd = request.headers.get("X-Forwarded-For", "")
@@ -468,7 +481,10 @@ async def start(B, bot, port):
             if not request.path.startswith('/api/'):
                 raise
             resp = web.json_response({'error': 'Некорректные данные запроса'}, status=400)
-        except Exception:
+        except Exception as exc:
+            incidents.appendleft(dict(ts=int(time.time()),method=request.method,
+                route=request.match_info.route.resource.canonical if request.match_info.route.resource else 'unknown',
+                error=type(exc).__name__))
             logging.exception('API request failed: %s %s', request.method, request.path)
             resp = web.json_response({'error': 'Ошибка сервера. Попробуйте позже'}, status=500)
         if request.method == 'POST' and 200 <= resp.status < 300 and request.path.startswith(('/api/ad','/api/staff/act','/api/sold','/api/deals/action','/api/promote','/api/fav','/api/view')):
@@ -655,7 +671,7 @@ async def start(B, bot, port):
         # ТОП: выше тот, кто поднял позже (vip_until позже); админский ТОП на дни тоже учитывается
         items.sort(key=lambda a: (not a["vip"], -(a["vip_until"] if a["vip"] else 0), -a["id"]))
         hidden = [r["name"] for r in B.q("SELECT name FROM categories WHERE active=0", fetch="all")]
-        payload = {"items":items,"hidden":hidden,"next":rows[limit-1]['id'] if len(rows)>limit else None}
+        payload = {"items":items,"hidden":hidden,"categories":B.category_list(),"next":rows[limit-1]['id'] if len(rows)>limit else None}
         if first:
             ads_cache.update(ts=now,payload=payload)
         return web.json_response(payload)
@@ -686,7 +702,24 @@ async def start(B, bot, port):
                 continue
             buckets[min(3,(row['updated_at']-start)//week)].append(row['amount'])
         prices = sum(buckets,[])
-        return web.json_response(dict(server_id=14,match=model or ad['title'],limited=len(rows)>500,
+        offers = B.q("""SELECT id,title,price FROM ads WHERE server_id=14 AND status='active'
+            AND kind='sell' AND (expires_at=0 OR expires_at>?) AND category=? AND COALESCE(subcategory,'')=?
+            AND COALESCE(vehicle,'')=? AND COALESCE(qty,1)=?
+            AND NOT EXISTS (SELECT 1 FROM categories WHERE name=ads.category AND active=0)
+            ORDER BY id DESC LIMIT 501""",(now,ad['category'],ad.get('subcategory') or '',model,ad.get('qty') or 1),'all')
+        matches=[]
+        for item in offers[:500]:
+            title=B.dec(item['title']) or ''
+            if not model and title.strip().casefold()!=ad['title'].strip().casefold():
+                continue
+            price=parse_price(B.dec(item['price']))
+            if price:
+                matches.append(dict(id=item['id'],title=title,price=price))
+        matches.sort(key=lambda i:i['price'])
+        return web.json_response(dict(server_id=14,updated=now,match=model or ad['title'],limited=len(rows)>500 or len(offers)>500,
+            minimum=min(prices,default=None),maximum=max(prices,default=None),
+            average=round(sum(prices)/len(prices),2) if prices else None,
+            offers=len(matches),similar=[m for m in matches if m['id']!=aid][:5],
             count=len(prices),median=median(prices) if prices else None,
             weeks=[dict(start=start+i*week,count=len(p),median=median(p) if p else None) for i,p in enumerate(buckets)]))
 
@@ -698,7 +731,7 @@ async def start(B, bot, port):
         except (ValueError, TypeError):
             return err("Не найдено", 404)
         ad = B.get_ad(ad_id)
-        if not ad or ad["status"] not in ("active", "sold", "expired"):
+        if not ad or ad["status"] not in ("active", "sold", "expired") or ad["category"] not in B.category_list():
             return err("Объявление недоступно", 404)
         out = {"ad": card(ad, now)}
         uid = request["user"]["id"]
@@ -1776,6 +1809,7 @@ async def start(B, bot, port):
             return err("Категория: 2–40 символов, без ссылок")
         if name in B.CATEGORIES:
             return err("Базовую категорию нельзя выключить")
+        ads_cache['payload'] = None
         if on:
             B.q("INSERT INTO categories (name, active, sort, created_by, ts) VALUES (?,1,999,?,?) "
                 "ON CONFLICT(name) DO UPDATE SET active=1", (name, uid, int(time.time())))
@@ -1787,7 +1821,19 @@ async def start(B, bot, port):
                                          ("кем", f"id {uid}"), ("когда", B.fmt_msk())))
         return web.json_response({"ok": True})
 
+    publishing = set()
+
     async def create(request):
+        uid = request['user']['id']
+        if uid in publishing:
+            return err('Объявление уже отправляется',409)
+        publishing.add(uid)
+        try:
+            return await create_listing(request)
+        finally:
+            publishing.discard(uid)
+
+    async def create_listing(request):
         user = request["user"]
         uid = user["id"]
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND status IN ('pending','publishing')", (uid,), "one")["n"] >= B.MAX_PENDING:
@@ -1851,8 +1897,14 @@ async def start(B, bot, port):
             _wm = re.fullmatch(r"\s*(\d{1,3})\s*%?\s*", wear)
             if _wm:
                 wear = f"{int(_wm.group(1))}%"
-        if not phone and user.get("username") and data.get("tg") != "0":
-            phone = "@" + user["username"]   # связь через Telegram, привязана автоматически
+        name = author_username(user)
+        if not name:
+            return web.json_response({'error':'Укажите имя пользователя в Telegram'},status=400)
+        if phone and phone.casefold() != '@'+name.casefold():
+            return web.json_response({'error':'Можно указать только свой Telegram username'},status=400)
+        phone = '@'+name if name and (phone or data.get('tg')!='0') else ''
+        if not phone or cat not in B.category_list():
+            return web.json_response({'error':'Проверьте категорию и согласие на показ Telegram-контакта'},status=400)
         err = None
         if not 2 <= len(cat) <= B.MAX_CATEGORY or B.ACC_RE.search(cat) or B.ACC_RE.search(title):
             err = f"Категория: от 2 до {B.MAX_CATEGORY} символов. Аккаунты продавать нельзя"
@@ -2031,8 +2083,14 @@ async def start(B, bot, port):
             _wm = re.fullmatch(r"\s*(\d{1,3})\s*%?\s*", wear)
             if _wm:
                 wear = f"{int(_wm.group(1))}%"
-        if not phone and user.get("username") and d.get("tg") != "0":
-            phone = "@" + user["username"]
+        name = author_username(user)
+        if not name:
+            return err('Укажите имя пользователя в Telegram')
+        if phone and phone.casefold() != '@'+name.casefold():
+            return err('Можно указать только свой Telegram username')
+        phone = '@'+name if name and (phone or d.get('tg')!='0') else ''
+        if not phone or cat not in B.category_list():
+            return err('Проверьте категорию и согласие на показ Telegram-контакта')
         problem = None
         if not 2 <= len(cat) <= B.MAX_CATEGORY or B.ACC_RE.search(cat) or B.ACC_RE.search(title):
             problem = "Категория: от 2 до 40 символов. Аккаунты продавать нельзя"
@@ -2159,8 +2217,22 @@ async def start(B, bot, port):
             ad = B.get_ad(int((await request.json())["id"]))
         except (ValueError, KeyError, TypeError):
             return web.json_response({"error": "Ошибка"}, status=400)
-        if not ad or ad["status"] not in ("active", "sold"):
+        if not ad or ad["status"] not in ("active", "sold") or ad['category'] not in B.category_list():
             return web.json_response({"error": "Объявление недоступно"}, status=404)
+        if ad['status']=='active' and ad.get('expires_at') and ad['expires_at']<=time.time():
+            return err('Срок объявления истёк',404)
+        name = author_username(ad)
+        if not name or (ad.get('contact') or '').casefold()!='@'+name.casefold():
+            return err('Автор не указал доступный контакт Telegram',404)
+        try:
+            owner = await asyncio.wait_for(bot.get_chat(ad['user_id']),timeout=5)
+        except Exception:
+            return err('Не удалось проверить Telegram автора. Повторите позже.',503)
+        if owner.id!=ad['user_id'] or (owner.username or '').casefold()!=name.casefold():
+            return err('Контакт автора изменился или недоступен',404)
+        current = B.get_ad(ad['id'])
+        if not current or any(current.get(k)!=ad.get(k) for k in ('user_id','status','contact','username','expires_at')):
+            return err('Объявление изменилось. Откройте его заново.',409)
         had_unlock = B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad["id"], uid), "one") is not None
         if ad["status"] == "sold" and not had_unlock:
             return web.json_response({"error": "Контакты недоступны — объявление снято с доски"}, status=404)
@@ -2170,9 +2242,7 @@ async def start(B, bot, port):
         if opened:
             B.q("UPDATE ads SET tears=COALESCE(tears,0)+1 WHERE id=?", (ad["id"],))
             B.award_xp(uid, f"contact:{ad['id']}:{uid}", 2, ad["title"])
-        contact = ad["contact"] or ""
-        return web.json_response({"phone": contact, "username": ad["username"] if contact.startswith("@") else "",
-                                  "nick": ad.get("nick") or "", "game_phone": ad.get("game_phone") or ""})
+        return web.json_response({"username":name,"nick":ad.get("nick") or "", "author_id":ad["user_id"]})
 
     async def avatar_upload(request):
         """Загрузка своего фото профиля: квадрат 256px JPEG в uploads, avatar_url=/u/..."""
@@ -2548,11 +2618,12 @@ async def start(B, bot, port):
         try:
             d = await request.json()
             ad_id = int(d.get("id") or 0)
-            at_price = d.get('at_price') is True
+            if 'at_price' in d:
+                return err('Прямой запрос сделки отключён',400)
             raw = str(d.get("amount") or "")
-            if not at_price and not re.fullmatch(r"[0-9]{1,10}", raw):
+            if not re.fullmatch(r"[0-9]{1,10}", raw):
                 raise ValueError()
-            amount = 0 if at_price else int(raw)
+            amount = int(raw)
         except Exception:
             return err("Сумма: только цифры")
         ad = B.get_ad(ad_id)
@@ -2561,10 +2632,6 @@ async def start(B, bot, port):
             return err("Объявление недоступно", 404)
         if ad["user_id"] == uid:
             return err("Это твоё объявление", 400)
-        if at_price:
-            if ad.get('kind') not in ('sell',None,''):
-                return err('Запрос сделки доступен для продажи')
-            amount = parse_price(ad.get('price')) or 0
         if B.q("SELECT 1 FROM deals WHERE ad_id=? AND status IN ('agreed','handed_over','completed')", (ad_id,), "one"):
             return err("По объявлению уже согласована сделка", 409)
         if not 1 <= amount <= 1_000_000_000:
@@ -2952,6 +3019,7 @@ async def start(B, bot, port):
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
         web.get("/api/prices/{id}", price_history),
+        web.get("/api/admin/errors", errors_list),
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/casino", casino_spin),
