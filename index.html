@@ -3225,7 +3225,7 @@ if(['localhost','127.0.0.1'].includes(location.hostname)){
 <script>/* страховка: если основной скрипт упал — сплэш не висит вечно */
 /* pull-to-refresh: тянем ленту вниз у самого верха — стрелка крутится, отпустил — обновилось */
 (function(){const el=document.getElementById('ptr');if(!el)return;
-  const ic=el.querySelector('.ptr-in');ic.innerHTML=svg('refresh');
+  const ic=el.querySelector('.ptr-in');ic.replaceChildren(svg('refresh'));
   let sy=0,dy=0,arm=false;
   const can=()=>S.loaded&&!S.loading&&scrollY<=0;
   addEventListener('touchstart',e=>{if(can()&&e.touches.length===1){sy=e.touches[0].clientY;arm=true;dy=0}},{passive:true});
