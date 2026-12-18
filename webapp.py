@@ -2808,9 +2808,13 @@ async def start(B, bot, port):
                             u.display_name, u.game_nick
                      FROM activity a LEFT JOIN users u ON u.user_id=a.actor
                      ORDER BY a.ts DESC LIMIT 40""", fetch="all")
-        items = [{"kind": r["kind"], "ad_id": r["ad_id"], "title": r["title"],
+        FEED_OK = re.compile(r"[^\w\sА-Яа-яЁёЇїІіЄєҐґ''«»()\-–—.,:;!?№]+")
+        def clean(v, n):
+            v = FEED_OK.sub("", str(v or "")).strip()
+            return re.sub(r"\s+", " ", v)[:n] if v else ""
+        items = [{"kind": r["kind"], "ad_id": r["ad_id"], "title": clean(r["title"], 120),
                   "price": r["price"], "ts": r["ts"],
-                  "name": r["game_nick"] or r["display_name"] or ""} for r in rows]
+                  "name": clean(r["game_nick"] or r["display_name"], 30)} for r in rows]
         return web.json_response({"items": items})
 
     async def casino_spin(request):

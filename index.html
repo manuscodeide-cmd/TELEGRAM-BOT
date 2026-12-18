@@ -3396,8 +3396,15 @@ function lbRow(x,metric){
 /* ---------- лента сделок: кто выставил лот и кто отметил «Продано» ---------- */
 /* чистка текста ленты: только буквы/цифры/пробелы — без эмодзи, иероглифов и битых символов */
 function cleanFeedTxt(v,max){return String(v||'')
-  .replace(/[^\w\sА-Яа-яЁёЇїІіЄєҐґ'-]/g,'')
+  .replace(/[^\w\sА-Яа-яЁёЇїІіЄєҐґ''«»()\-–—.,:;!?№]/g,'')
   .replace(/\s+/g,' ').trim().slice(0,max||80)}
+/* Убираем из заголовка лота зашитую цену и мусорные цифры — цена показывается отдельным блоком */
+function feedTitle(t){t=cleanFeedTxt(t,120);
+  t=t.replace(/\b\d{1,3}(?:[ \u00a0]\d{3})+\b/g,'')
+     .replace(/\b\d{5,}\b/g,'')
+     .replace(/\b\d[\d.,]*\s*(?:ккк|kkk|млрд|млн|кк|kk|₽|руб(?:лей|ля)?|[ккмm])(?![А-Яа-яЁёa-zA-Z0-9])/gi,'')
+     .replace(/\s+/g,' ').replace(/^[\s\-–—:;,.]+|[\s\-–—:;,.]+$/g,'').trim();
+  return t||'Объявление'}
 function liveView(){
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Сделки')));
   const box=h('div');
@@ -3411,7 +3418,7 @@ function liveView(){
     box.replaceChildren(...items.map(it=>{
       const sold=it.kind==='sold';
       const who=cleanFeedTxt(it.name,30)||'Игрок';
-      const ttl=cleanFeedTxt(it.title,60)||'Объявление';
+      const ttl=feedTitle(it.title);
       const row=h('div',{class:'live-row',role:'button'},
         h('div',{class:'live-ic'+(sold?' sold':'')},svg(sold?'check':'tag')),
         h('div',{class:'live-b'},
