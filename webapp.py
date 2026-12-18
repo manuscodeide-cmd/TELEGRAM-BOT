@@ -1027,7 +1027,7 @@ async def start(B, bot, port):
             f"автор: id {ad['user_id']}\n"
             f"пожаловался: id {uid}\n"
             f"причина: {B.esc(reason) or '—'}\n"
-            f"открытых жалоб: {n}")
+            f"открытых жалоб: {n}", keep=True)
         if n >= 3 and B.q("UPDATE ads SET status='pending', channel_msg_ids='[]', moderation_msg_ids='[]', moderated_by=0, moderated_at=0 WHERE id=? AND status='active' AND (expires_at=0 OR expires_at>?)",
                           (ad["id"], int(time.time())), "rows"):
             await B.remove_from_channel(bot, ad)
@@ -1059,7 +1059,7 @@ async def start(B, bot, port):
         await notify_mod(
             "// <b>репорт о баге</b>\n━━━━━━━━━━━━━━━\n\n"
             f"от: id {uid}\n"
-            f"{B.esc(text)}")
+            f"{B.esc(text)}", keep=True)
         return web.json_response({"ok": True})
 
     async def queue(request):
@@ -2123,7 +2123,7 @@ async def start(B, bot, port):
             f"автор отзыва: id {rev['user_id']}\n"
             f"продавец: id {rev['seller_id']}\n"
             f"пожаловался: id {uid}\n"
-            f"причина: {B.esc(reason) or '—'}")
+            f"причина: {B.esc(reason) or '—'}", keep=True)
         return web.json_response({"ok": True})
 
     async def review_helpful(request):
