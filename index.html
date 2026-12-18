@@ -3776,18 +3776,20 @@ document.addEventListener('focusin',queueViewport);document.addEventListener('fo
 if(window.visualViewport){visualViewport.addEventListener('resize',queueViewport);visualViewport.addEventListener('scroll',queueViewport)}
 tgReady.then(()=>{if(tg&&tg.onEvent)try{tg.onEvent('viewportChanged',queueViewport)}catch(e){}});
 new MutationObserver(()=>{document.body.classList.toggle('overlay-open',!!document.querySelector('.sheet,.view'));queueViewport()}).observe(document.body,{childList:true});
-/* уведомление об обновлении: версия = mtime index.html на сервере */
+/* уведомление об обновлении: версия = хэш index.html на сервере.
+   localStorage в WebView может кидать ошибки — безопасная обёртка с памятью. */
+const _ls={m:{},get(k){try{const v=localStorage.getItem(k);if(v!=null)return v}catch(e){}return this.m[k]||null},set(k,v){this.m[k]=v;try{localStorage.setItem(k,v)}catch(e){}}};
 let _appV=null;
 async function checkVer(){try{await tgReady;const j=await (await fetch('/api/version',{cache:'no-store',headers:{'X-Init-Data':tg?tg.initData:''}})).json();if(j.v==null)return;
-  if(_appV===null){_appV=j.v;const old=localStorage.getItem('appV');
-    if(old&&old!==j.v)toast('Установлена новая версия');
-    localStorage.setItem('appV',j.v);return}
-  if(j.v!==_appV){_appV=j.v;localStorage.setItem('appV',j.v);showUpd()}}catch(e){}}
+  if(_appV===null){_appV=j.v;const old=_ls.get('appV');
+    if(old&&old!==j.v){toast('Вышла новая версия — обнови приложение');showUpd()}
+    _ls.set('appV',j.v);return}
+  if(j.v!==_appV){_appV=j.v;_ls.set('appV',j.v);showUpd()}}catch(e){}}
 function showUpd(){if(document.getElementById('updBar'))return;document.body.append(h('div',{class:'upd on',id:'updBar'},h('div',{},h('b',{},'Вышло обновление'),h('small',{},'Перезапусти приложение, чтобы получить новую версию')),h('button',{class:'btn sm',onclick:()=>location.reload()},'Обновить')))}
-checkVer();setInterval(checkVer,60000);
+checkVer();setInterval(checkVer,30000);
 /* WebView засыпает в фоне — проверяем версию сразу при возврате в приложение */
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
-addEventListener('focus',checkVer);
+addEventListener('focus',checkVer);addEventListener('pageshow',checkVer);
 S.loaded=false;shell();drawList();load();
 </script>
 <script>
