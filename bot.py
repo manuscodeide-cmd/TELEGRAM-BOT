@@ -2372,7 +2372,7 @@ router = Router()
 # ======================= КЛАВИАТУРЫ / FSM =======================
 
 # Интерфейс подачи объявлений — в Mini App (index.html / webapp.py).
-# Бот — точка входа: /start открывает приложение, /my и /help работают и без него.
+# Бот — точка входа: только /start открывает приложение. Других команд для игроков нет.
 
 @router.message(CommandStart())
 async def cmd_start(m: Message, command: CommandObject):
@@ -2411,7 +2411,7 @@ async def cmd_start(m: Message, command: CommandObject):
         "Продавай и покупай на Radmir RP: вещи, транспорт, услуги. "
         "Каждое объявление проходит проверку — на доске только честные лоты.\n\n"
         + ("Жми кнопку ниже — откроется приложение." if kb else
-           "Приложение пока не настроено — загляни позже или напиши /help."),
+           "Приложение пока не настроено — загляни позже."),
         reply_markup=kb)
 
 
@@ -2893,8 +2893,6 @@ async def main():
     try:
         await bot.set_my_commands([
             BotCommand(command="start", description="Открыть доску объявлений"),
-            BotCommand(command="my", description="Мои объявления"),
-            BotCommand(command="help", description="Справка по боту"),
         ])
     except Exception:
         logging.warning("Не удалось обновить меню команд")
@@ -2928,46 +2926,6 @@ async def main():
         await bot.session.close()
     except Exception:
         pass
-
-
-@router.message(Command("help"))
-async def cmd_help(m: Message):
-    await m.answer(
-        f"{BRAND}\n{DIV}\n\n"
-        "// <b>доска объявлений</b>\n\n"
-        "Здесь торгуют на Radmir RP: вещи, транспорт, услуги. "
-        "Подаёшь объявление — модератор проверяет — оно попадает в ленту и канал.\n\n"
-        "<b>Команды:</b>\n"
-        "/start — открыть доску\n"
-        "/my — твои объявления и их статусы\n"
-        "/help — эта справка\n\n"
-        "Что-то не работает или есть вопрос — кнопка «!» в профиле внутри приложения."
-    )
-
-
-@router.message(Command("my"))
-async def cmd_my(m: Message):
-    uid = m.from_user.id
-    now = int(time.time())
-    rows = q("""SELECT id, category, subcategory, title, price, status, created_at, expires_at
-                FROM ads WHERE user_id=? ORDER BY id DESC LIMIT 10""", (uid,), "all")
-    if not rows:
-        await m.answer("Объявлений пока нет. Открой доску (кнопка меню или /start) и подай первое — это минута.")
-        return
-    lines = [f"Твои объявления — последние {len(rows)}:\n"]
-    st_txt = {"pending": "на проверке", "active": "на доске", "rejected": "отклонено",
-              "sold": "продано", "removed": "снято", "expired": "срок истёк"}
-    for r in rows:
-        status = r["status"]
-        if status == "active" and r["expires_at"] and r["expires_at"] <= now:
-            status = "expired"
-        status_emoji = {"pending": "⏳", "active": "✅", "rejected": "❌", "sold": "💸", "removed": "🗑", "expired": "⌛"}.get(status, "❓")
-        lines.append(
-            f"#{r['id']} {status_emoji} {st_txt.get(status, status)} · {r['category']}"
-            + (f" · {r['subcategory']}" if r.get("subcategory") else "")
-            + f"\n   {r['title']} — {price_label(r['price'])}"
-        )
-    await m.answer("\n".join(lines))
 
 
 @router.message(Command("modchat"))
