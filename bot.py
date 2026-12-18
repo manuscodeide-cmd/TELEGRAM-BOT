@@ -1229,11 +1229,17 @@ def award_xp(uid, event_key, xp, meta=""):
     return True
 
 
-def award_coins(uid, n, reason=""):
-    """Начисляет койны на серверный баланс (users.coins). Только положительные."""
-    if not uid or n <= 0:
-        return
+def award_coins(uid, n, event_key, reason=""):
+    """Начисляет койны один раз на серверное событие — повторное одобрение не дублирует."""
+    if not uid or not event_key or n <= 0:
+        return False
+    try:
+        q("INSERT INTO xp_events (event_key, user_id, xp, meta, ts) VALUES (?,?,?,?,?)",
+          (event_key, uid, 0, clean(reason or event_key)[:200], int(time.time())))
+    except sqlite3.IntegrityError:
+        return False
     q("UPDATE users SET coins=COALESCE(coins,0)+? WHERE user_id=?", (int(n), uid))
+    return True
 
 
 def profile_stats(uid):
@@ -1808,7 +1814,7 @@ async def approve_ad(bot: Bot, ad, actor_id):
                 pass
         return False, "Уже обработано"
     award_xp(ad["user_id"], f"ad_approved:{ad_id}", 10, ad["title"])
-    award_coins(ad["user_id"], 10)
+    award_coins(ad["user_id"], 10, f"coins_ad:{ad_id}")
     log_moderation(ad_id, actor_id, "approve", "", 0)
     who = await actor_name(bot, actor_id)
     await mod_log(bot, log_block("Объявление одобрено и опубликовано",
@@ -2437,6 +2443,7 @@ async def recover_moderation(bot: Bot):
         q("UPDATE ads SET status='active', channel_msg_ids=?, moderated_at=? WHERE id=?",
           (json.dumps(ids), int(time.time()), ad["id"]))
         award_xp(ad["user_id"], f"ad_approved:{ad['id']}", 10, ad["title"])
+        award_coins(ad["user_id"], 10, f"coins_ad:{ad['id']}")
         log_moderation(ad["id"], ad.get("moderated_by") or 0, "approve_recovered", "", 0)
     if not mod_chat_id():
         return
