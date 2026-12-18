@@ -104,6 +104,9 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 @media(min-width:480px) and (max-width:699px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr);max-width:960px;margin:0 auto}}
 .tile{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;position:relative;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;box-shadow:var(--sh-card);content-visibility:auto;contain-intrinsic-size:auto 340px}
+.tile.vip{animation:vipGlow 2.8s ease-in-out infinite}
+@keyframes vipGlow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--vip) 45%,transparent),var(--sh-card)}50%{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--vip) 85%,transparent),0 8px 26px color-mix(in srgb,var(--vip) 30%,transparent)}}
+@media(prefers-reduced-motion:reduce){.tile.vip{animation:none}}
 .tile:active{transform:scale(.98)}
 .tile .pic{aspect-ratio:4/3}
 .tile .tb{padding:11px 12px 12px}
@@ -809,6 +812,18 @@ async function api(p,o={}){
 }
 const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)});
 const haptic=k=>{try{tg&&tg.HapticFeedback&&tg.HapticFeedback.impactOccurred(k||'light')}catch(e){}};
+/* конфетти в фирменных цветах — на публикацию и «Продано». Canvas, без библиотек. */
+function confetti(){try{if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+  const cv=document.createElement('canvas');cv.style.cssText='position:fixed;inset:0;z-index:80;pointer-events:none';cv.width=innerWidth;cv.height=innerHeight;document.body.append(cv);
+  const x=cv.getContext('2d'),cs=getComputedStyle(document.documentElement),
+    C=[(cs.getPropertyValue('--accent')||'').trim()||'#3b82f6',(cs.getPropertyValue('--vip')||'').trim()||'#f0b35c','#22c55e','#ffffff'],
+    ps=[];
+  for(let i=0;i<30;i++)ps.push({x:cv.width/2+(Math.random()-.5)*cv.width*.5,y:cv.height*.34,vx:(Math.random()-.5)*10,vy:-Math.random()*12-5,g:.3,s:Math.random()*7+4,r:Math.random()*6.28,vr:(Math.random()-.5)*.35,c:C[i%C.length],l:1});
+  let t=0;(function fr(){t++;x.clearRect(0,0,cv.width,cv.height);let alive=false;
+    for(const p of ps){p.vy+=p.g;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;p.l-=.011;
+      if(p.l>0&&p.y<cv.height+40)alive=true;
+      x.save();x.globalAlpha=Math.max(0,p.l);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);x.restore()}
+    if(alive&&t<260)requestAnimationFrame(fr);else cv.remove()})()}catch(e){}}
 function ago(ts){const s=Date.now()/1000-ts;if(s<3600){const m=Math.max(1,Math.floor(s/60));return m+' '+plural(m,['минуту','минуты','минут'])+' назад'}if(s<86400){const h=Math.floor(s/3600);return h+' '+plural(h,['час','часа','часов'])+' назад'}const d=Math.floor(s/86400);if(d===1)return'вчера';if(d<30)return d+' '+plural(d,['день','дня','дней'])+' назад';return new Date(ts*1000).toLocaleDateString('ru')}
 function parsePrice(t){t=(t||'').toLowerCase();const m=t.match(/(\d+(?:[ .,]\d+)*)\s*(млрд|ккк|kkk|млн|кк|kk|к|k|м|m)?(?![a-zа-я])/);if(!m)return null;const mul={'млрд':1e9,'ккк':1e9,'kkk':1e9,'млн':1e6,'кк':1e6,'kk':1e6,'м':1e6,'m':1e6,'к':1e3,'k':1e3}[m[2]]||1;const v=m[2]?parseFloat(m[1].replace(/ /g,'').replace(',','.')):parseFloat(m[1].replace(/[ .,]/g,''));return isNaN(v)?null:Math.round(v*mul)}
 const fmtGP=s=>{let d=(s||'').replace(/\D/g,'').slice(0,8),p=[];while(d.length>2){p.unshift(d.slice(-2));d=d.slice(0,-2)}if(d)p.unshift(d);return p.join('-')};
@@ -1038,7 +1053,7 @@ function tile(a,i){
   const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),like,picCount);
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
-  return h('div',{class:'tile'+(a.status==='sold'?' sold':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
+  return h('div',{class:'tile'+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
     h('div',{class:'sub'},h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
 }
 async function toggleFav(a,btn){
@@ -2040,7 +2055,7 @@ function openForm(){
     x.upload.onprogress=e=>{if(e.lengthComputable)prog.firstChild.style.width=(e.loaded/e.total*100)+'%'};
     const fail=m=>{toast(m||'Не удалось отправить');loadNotifs();send.disabled=false;pubBtn.disabled=false;prog.style.display='none'};
     x.onload=()=>{let j={};try{j=JSON.parse(x.responseText)}catch(e){}
-      if(x.status>=200&&x.status<300){haptic('medium');sh.replaceChildren(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Готово')),h('div',{class:'pad'},h('div',{class:'empty'},h('b',{},'Объявление на проверке'),'Модератор проверит его — после одобрения объявление появится в ленте. Сообщение придёт в Telegram.'),h('div',{class:'acts'},h('button',{class:'btn',onclick:()=>{close();go('mine');load()}},'В профиль'))))}
+      if(x.status>=200&&x.status<300){haptic('medium');confetti();sh.replaceChildren(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Готово')),h('div',{class:'pad'},h('div',{class:'empty'},h('b',{},'Объявление на проверке'),'Модератор проверит его — после одобрения объявление появится в ленте. Сообщение придёт в Telegram.'),h('div',{class:'acts'},h('button',{class:'btn',onclick:()=>{close();go('mine');load()}},'В профиль'))))}
       else fail(j.error)};
     x.onerror=()=>fail('Нет связи, попробуй ещё раз');
     x.send(fd);
@@ -2349,7 +2364,7 @@ function mineView(){
   const mineItem=a=>{
     const tools=h('div',{class:'tools'},
       ['pending','rejected','active','expired'].includes(a.status)&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();editAd(a)}},a.status==='expired'?'Продлить':'Редактировать'),
-      a.status==='active'&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();ask('Отметить объявление проданным?',async()=>{try{await post('/api/sold',{id:a.id});toast('Объявление продано');load()}catch(x){toast(x.message)}})}},'Отметить проданным'),
+      a.status==='active'&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();ask('Отметить объявление проданным?',async()=>{try{await post('/api/sold',{id:a.id});toast('Объявление продано');confetti();load()}catch(x){toast(x.message)}})}},'Отметить проданным'),
       !['sold','removed'].includes(a.status)&&h('button',{class:'btn sm sec danger',onclick:e=>{e.stopPropagation();ask('Снять объявление с доски?',async()=>{try{await post('/api/ad/remove',{id:a.id});toast('Объявление снято');load()}catch(x){toast(x.message)}})}},'Снять'));
     const reason=a.status==='rejected'&&a.reject_reason?h('div',{class:'hint',style:'margin-top:6px'},'Причина: '+a.reject_reason):null;
     const left=a.status==='active'&&a.expires_at?h('div',{class:'hint',style:'margin-top:4px'},'В ленте: '+leftTxt(a)):null;
