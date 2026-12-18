@@ -89,7 +89,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .head .chip:hover{border-color:var(--muted)}
 .head .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .head .chips{scroll-padding:0 16px}
-.bar{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px}
+.bar{position:sticky;z-index:3;top:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px;background:var(--bg);border-bottom:1px solid var(--line)}
 .bar #cnt{flex:none;white-space:nowrap}
 .sort{display:flex;align-items:center;gap:8px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .sort::-webkit-scrollbar{display:none}
@@ -1089,7 +1089,7 @@ async function toggleFav(a,btn){
 }
 
 /* ---------- каркас ---------- */
-let headEl,listEl,chipsEl,chips2El,catsBarEl,recentEl,sentinel,io,rqEl;
+let headEl,listEl,chipsEl,chips2El,catsBarEl,recentEl,sentinel,io,rqEl,barEl;
 function scramblePh(input){
   const words=['Тачка','Недвижка','Участок','Бизнес','Номерок','Скин'];
   const chars='!<>-_\\/[]{}=+*^?#';
@@ -1144,7 +1144,8 @@ function shell(){
     catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
     recentEl=S.tab==='feed'?h('div',{class:'recent'}):null;
     listEl=h('div');
-    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),h('div',{class:'bar'},count,sel),listEl);
+    barEl=h('div',{class:'bar'},count,sel);
+    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),barEl,listEl);
     measureHead();
   }
   nav();
@@ -1197,9 +1198,13 @@ function measureHead(){
   layoutCats();
 }
 function layoutCats(){
-  if(!catsBarEl)return;
-  const t=(headEl&&headEl.classList.contains('hide'))?'0px':headH+'px';
-  if(catsBarEl._top!==t){catsBarEl._top=t;catsBarEl.style.top=t}
+  const headHidden=!!(headEl&&headEl.classList.contains('hide'));
+  const catsTop=headHidden?'0px':headH+'px';
+  if(catsBarEl&&catsBarEl._top!==catsTop){catsBarEl._top=catsTop;catsBarEl.style.top=catsTop}
+  if(barEl){ // строка «N объявлений + фильтры» липнет сразу под панелью категорий — не уезжает под неё
+    const t=(parseFloat(catsTop)+(catsBarEl?catsBarEl.offsetHeight:0))+'px';
+    if(barEl._top!==t){barEl._top=t;barEl.style.top=t}
+  }
 }
 /* недавно просмотренные — полоса под категориями; × убирает карточку только из истории */
 function drawRecent(){
