@@ -797,7 +797,7 @@ function toast(m){const t=h('div',{class:'toast'},m);document.body.append(t);set
 async function api(p,o={}){
   const headers={'X-Init-Data':tg?tg.initData:'',...(o.headers||{})};
   if(typeof o.body==='string'&&!(o.headers&&o.headers['Content-Type']))headers['Content-Type']='application/json';
-  const r=await fetch(p,{...o,headers});
+  let r;try{r=await fetch(p,{...o,headers})}catch(e){throw new Error('Нет связи — проверь интернет и попробуй ещё')}
   const j=await r.json().catch(()=>({}));
   if(!r.ok){if(r.status===403&&/ключ/i.test(j.error||''))keyGate();throw new Error(j.error||'Нет связи, попробуй ещё раз')}
   return j
@@ -2426,12 +2426,23 @@ function staffTasks(body){
   const lRep=staffMini();dRep.append(lRep);
   api('/api/admin/reports').then(r=>{
     const rows=[];
-    (r.ads||[]).forEach(x=>rows.push(h('div',{class:'mini-row'},h('div',{},h('b',{},'Объявление #'+x.ad_id+' · '+(x.title||'?')),h('small',{},'от '+x.user_id+(x.reason?' · '+x.reason:'')+' · '+ago(x.ts))),
-      h('button',{class:'btn sm sec',onclick:async()=>{try{await post('/api/admin/report',{kind:'ad',id:x.id});toast('Жалоба закрыта');staffView()}catch(e){toast(e.message)}}},'Закрыть'))));
+    const closeRep=(kind,id,reply)=>post('/api/admin/report',{kind,id,...(reply?{reply}:{})});
+    const repActs=(kind,id,extra)=>{
+      const a=h('div',{class:'tools',style:'margin:0'});
+      a.append(h('button',{class:'btn sm sec',onclick:async()=>{try{await closeRep(kind,id);toast('Жалоба закрыта — жалобщик уведомлён');staffView()}catch(e){toast(e.message)}}},'Закрыть'));
+      a.append(h('button',{class:'btn sm',onclick:()=>{
+        const inp=h('input',{type:'text',placeholder:'Ответ жалобщику (необязательно)…',maxlength:'500',style:'flex:1;min-width:110px;font-size:13px;padding:7px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text)'});
+        a.replaceChildren(inp,h('button',{class:'btn sm',onclick:async()=>{try{await closeRep(kind,id,inp.value.trim());toast('Жалоба закрыта — ответ отправлен');staffView()}catch(e){toast(e.message)}}},'Отправить'));
+        setTimeout(()=>inp.focus(),50);
+      }},'Ответ'));
+      if(extra)a.append(extra);
+      return a;
+    };
+    (r.ads||[]).forEach(x=>rows.push(h('div',{class:'mini-row'},h('div',{},h('b',{},'Объявление #'+x.ad_id+' · '+(x.title||'?')),h('small',{},'от '+x.user_id+(x.reason?' · '+x.reason:'')+' · '+ago(x.ts))),repActs('ad',x.id))));
     (r.reviews||[]).forEach(x=>{
-      const acts=[h('button',{class:'btn sm sec',onclick:async()=>{try{await post('/api/admin/report',{kind:'review',id:x.id});toast('Жалоба закрыта');staffView()}catch(e){toast(e.message)}}},'Закрыть')];
-      if(!isSup)acts.push(h('button',{class:'btn sm',onclick:()=>ask('Удалить отзыв #'+x.review_id+'?',async()=>{try{await post('/api/admin/review/delete',{id:x.review_id});toast('Отзыв удалён');staffView()}catch(e){toast(e.message)}})},'Удалить'));
-      rows.push(h('div',{class:'mini-row'},h('div',{},h('b',{},'Отзыв #'+x.review_id+' · '+x.rating+' / 5'),h('small',{},(x.text||'').slice(0,80)+(x.reason?' · '+x.reason:'')+' · '+ago(x.ts))),h('div',{class:'tools',style:'margin:0'},...acts)));
+      let del=null;
+      if(!isSup)del=h('button',{class:'btn sm',onclick:()=>ask('Удалить отзыв #'+x.review_id+'?',async()=>{try{await post('/api/admin/review/delete',{id:x.review_id});toast('Отзыв удалён');staffView()}catch(e){toast(e.message)}})},'Удалить');
+      rows.push(h('div',{class:'mini-row'},h('div',{},h('b',{},'Отзыв #'+x.review_id+' · '+x.rating+' / 5'),h('small',{},(x.text||'').slice(0,80)+(x.reason?' · '+x.reason:'')+' · '+ago(x.ts))),repActs('review',x.id,del)));
     });
     lRep.replaceChildren(...(rows.length?rows:[h('div',{class:'hint'},'Открытых жалоб нет')]));
   }).catch(e=>lRep.replaceChildren(h('div',{class:'hint'},e.message)));

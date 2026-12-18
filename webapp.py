@@ -1502,12 +1502,24 @@ async def start(B, bot, port):
         table = "reports" if kind == "ad" else "review_reports" if kind == "review" else None
         if not table:
             return err("Неизвестный тип")
+        row = B.q(f"SELECT user_id FROM {table} WHERE id=?", (rid,), "one")
+        reply = B.clean(str(d.get("reply") or ""))[:500]
         B.q(f"UPDATE {table} SET status='closed' WHERE id=?", (rid,))
+        notified = False
+        if row and row["user_id"]:
+            try:
+                txt = "Твоя жалоба рассмотрена."
+                if reply:
+                    txt += f"\n\nОтвет штаба: {reply}"
+                await bot.send_message(row["user_id"], txt)
+                notified = True
+            except Exception as e:
+                logging.info("Не удалось уведомить жалобщика %s: %s", row["user_id"], e)
         await B.mod_log(bot, B.log_block("Жалоба закрыта",
                                          ("тип", "на объявление" if kind == "ad" else "на отзыв"),
                                          ("id", f"#{rid}"), ("кем", f"id {request['user']['id']}"),
                                          ("когда", B.fmt_msk())))
-        return web.json_response({"ok": True})
+        return web.json_response({"ok": True, "notified": notified})
 
     async def admin_ad_remove(request):
         uid = need(request, True)
