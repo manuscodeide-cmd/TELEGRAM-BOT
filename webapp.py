@@ -834,37 +834,41 @@ async def start(B, bot, port):
             (uid, url, 1 if live else 0, now if live else 0, now))
         notified = 0
         if live and not was_live:
-            me = B.q("SELECT display_name, game_nick FROM users WHERE user_id=?", (uid,), "one") or {}
-            who = pubtxt(B.dec(me.get("game_nick"))) or pubtxt(me.get("display_name")) or f"Игрок {uid}"
-            kind = "Стример" if u.get("privilege") == "streamer" else "Ютубер"
-            fans = B.q("SELECT user_id FROM fav_sellers WHERE seller_id=? AND notify=1 AND user_id<>?",
-                       (uid, uid), "all")
-            # Колокольчик — всем игрокам доски: каждый узнает, что начался эфир.
-            # Личку в Telegram шлём только подписчикам — не спамим всем подряд.
-            allu = B.q("SELECT user_id FROM users WHERE user_id<>? LIMIT 5000", (uid,), "all")
-            title = f"{kind} в эфире"
-            text = f"{who} начал прямой эфир — заходи смотреть"
-            for i in range(0, len(allu), 1000):
-                chunk = allu[i:i + 1000]
-                vals = ",".join(["(?,?,?,?,?,?,0)"] * len(chunk))
-                B.q("INSERT INTO notifications (user_id, kind, title, text, link, ts, read) VALUES " + vals,
-                    tuple(v for u2 in chunk for v in (u2["user_id"], "stream", title, text, url, now)))
-            notified = len(allu)
-            # То же самое в Telegram — с кнопкой, которая сразу открывает эфир
-            if url and fans:
-                kb = B.InlineKeyboardMarkup(inline_keyboard=[[
-                    B.InlineKeyboardButton(text="Смотреть эфир", url=url)]])
-                for f in fans:
-                    try:
-                        await bot.send_message(
-                            f["user_id"],
-                            f"{B.BRAND}\n{B.DIV}\n\n// <b>в эфире</b>\n\n{B.esc(who)} запустил прямой эфир — заходи смотреть.",
-                            reply_markup=kb)
-                        await asyncio.sleep(0.05)   # не упираемся в flood-лимиты
-                    except Exception:
-                        pass   # юзер не запускал бота/заблокировал — пропускаем
-            # не раздуваем таблицу: старше 90 дней чистим
-            B.q("DELETE FROM notifications WHERE ts<?", (now - 90 * 86400,))
+            try:
+                me = B.q("SELECT display_name, game_nick FROM users WHERE user_id=?", (uid,), "one") or {}
+                who = pubtxt(B.dec(me.get("game_nick"))) or pubtxt(me.get("display_name")) or f"Игрок {uid}"
+                kind = "Стример" if u.get("privilege") == "streamer" else "Ютубер"
+                fans = B.q("SELECT user_id FROM fav_sellers WHERE seller_id=? AND notify=1 AND user_id<>?",
+                           (uid, uid), "all")
+                # Колокольчик — всем игрокам доски: каждый узнает, что начался эфир.
+                # Личку в Telegram шлём только подписчикам — не спамим всем подряд.
+                allu = B.q("SELECT user_id FROM users WHERE user_id<>? LIMIT 5000", (uid,), "all")
+                title = f"{kind} в эфире"
+                text = f"{who} начал прямой эфир — заходи смотреть"
+                # Пачками по 100: старые сборки SQLite режут запрос на >999 переменных
+                for i in range(0, len(allu), 100):
+                    chunk = allu[i:i + 100]
+                    vals = ",".join(["(?,?,?,?,?,?,0)"] * len(chunk))
+                    B.q("INSERT INTO notifications (user_id, kind, title, text, link, ts, read) VALUES " + vals,
+                        tuple(v for u2 in chunk for v in (u2["user_id"], "stream", title, text, url, now)))
+                notified = len(allu)
+                # То же самое в Telegram — с кнопкой, которая сразу открывает эфир
+                if url and fans:
+                    kb = B.InlineKeyboardMarkup(inline_keyboard=[[
+                        B.InlineKeyboardButton(text="Смотреть эфир", url=url)]])
+                    for f in fans:
+                        try:
+                            await bot.send_message(
+                                f["user_id"],
+                                f"{B.BRAND}\n{B.DIV}\n\n// <b>в эфире</b>\n\n{B.esc(who)} запустил прямой эфир — заходи смотреть.",
+                                reply_markup=kb)
+                            await asyncio.sleep(0.05)   # не упираемся в flood-лимиты
+                        except Exception:
+                            pass   # юзер не запускал бота/заблокировал — пропускаем
+                # не раздуваем таблицу: старше 90 дней чистим
+                B.q("DELETE FROM notifications WHERE ts<?", (now - 90 * 86400,))
+            except Exception:
+                logging.exception("stream_save: рассылка «в эфире» не удалась")
         subs = B.q("SELECT COUNT(*) AS n FROM fav_sellers WHERE seller_id=? AND notify=1", (uid,), "one")["n"]
         return web.json_response({"ok": True, "url": url, "live": live, "subs": subs or 0,
                                   "notified": notified})
