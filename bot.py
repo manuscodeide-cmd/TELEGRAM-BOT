@@ -8,6 +8,7 @@ import json
 import logging
 import os
 import queue
+import random
 import re
 import signal
 import shutil
@@ -1027,6 +1028,19 @@ def log_card(text: str, markup=None) -> bool:
     return _enqueue((text, True, markup, 0))
 
 
+MUSIC_DIR = os.path.join(HERE, "music")
+
+
+def _music_file():
+    """Случайный аудиофайл из music/ — «открытка» к логу. Нет папки/файлов — None."""
+    try:
+        fs = [f for f in os.listdir(MUSIC_DIR)
+              if f.lower().endswith((".mp3", ".m4a", ".ogg", ".opus", ".wav"))]
+        return os.path.join(MUSIC_DIR, random.choice(fs)) if fs else None
+    except OSError:
+        return None
+
+
 async def _log_delete_later(bot, chat_id, message_id, delay=LOG_TTL):
     """Удаляет рутинное уведомление из чата журнала через delay секунд."""
     try:
@@ -1053,6 +1067,13 @@ async def _deliver(bot, item):
         except Exception as e:
             logging.warning("Уведомление не доставлено в %s: %s", target, e)
     if delivered:
+        # «Открытка» — случайный трек из music/ уходит в админ-чат следом за логом
+        mf = _music_file()
+        if mf:
+            try:
+                await bot.send_audio(targets[0], FSInputFile(mf))
+            except Exception as e:
+                logging.info("Трек к логу не отправлен: %s", e)
         return
     # Ни один чат не принял — временный сбой? Возвращаем в очередь (до 5 кругов).
     if tries < 5:
