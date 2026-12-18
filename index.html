@@ -1058,7 +1058,8 @@ html[data-theme] .sk .pic,html[data-theme] .skel{background:linear-gradient(90de
 @keyframes hmSkeleton{to{background-position:-200% 0}}@keyframes hmMarkIn{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
 /* Graphite: compact, technical, low-contrast surfaces and squared geometry. */
 html[data-theme="graphite"] .head{background:#1b1e23;border-bottom-color:#30353d}
-html[data-theme="graphite"] .search,html[data-theme="graphite"] .sort .sbtn,html[data-theme="graphite"] .kinds .sbtn{background:#252930;border-color:#343a44;border-radius:var(--radius-sm)}
+html[data-theme="graphite"] .sort .sbtn,html[data-theme="graphite"] .kinds .sbtn{background:#252930;border-color:#343a44;border-radius:var(--radius-sm)}
+html[data-theme="graphite"] .search{border-radius:999px}
 html[data-theme="graphite"] .kinds .sbtn,html[data-theme="graphite"] .sort .sbtn,html[data-theme="graphite"] .tools .sbtn{color:#dfe3ea}
 
 html[data-theme="graphite"] .tile{border-color:#30353d;border-radius:var(--radius)}
@@ -3127,7 +3128,7 @@ function mineView(){
   if(!S.me.mine.length){root.append(h('div',{class:'empty'},h('b',{},'Здесь пока пусто'),'Твои объявления появятся после публикации — жми «+» внизу.'));return}
   const mineItem=a=>{
     const tools=h('div',{class:'tools'},
-      ['pending','rejected','active','expired'].includes(a.status)&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();editAd(a)}},a.status==='expired'?'Продлить':'Редактировать'),
+      ['pending','rejected','active','expired','removed'].includes(a.status)&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();editAd(a)}},a.status==='expired'?'Продлить':a.status==='removed'?'Повторить':'Редактировать'),
       a.status==='active'&&h('button',{class:'btn sm sec',onclick:e=>{e.stopPropagation();ask('Отметить объявление проданным?',async()=>{try{await post('/api/sold',{id:a.id});toast('Объявление продано');confetti();load()}catch(x){toast(x.message)}})}},'Отметить проданным'),
       !['sold','removed'].includes(a.status)&&h('button',{class:'btn sm sec danger',onclick:e=>{e.stopPropagation();ask('Снять объявление с доски?',async()=>{try{await post('/api/ad/remove',{id:a.id});toast('Объявление снято');load()}catch(x){toast(x.message)}})}},'Снять'));
     const reason=a.status==='rejected'&&a.reject_reason?h('div',{class:'hint',style:'margin-top:6px'},'Причина: '+a.reject_reason):null;

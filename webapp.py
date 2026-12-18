@@ -2110,7 +2110,7 @@ async def start(B, bot, port):
             return err("Ошибка")
         if not ad or ad["user_id"] != uid:
             return err("Нет доступа", 403)
-        if ad["status"] not in ("pending", "rejected", "active", "expired"):
+        if ad["status"] not in ("pending", "rejected", "active", "expired", "removed"):
             return err("Это объявление нельзя редактировать")
         if B.q("SELECT 1 FROM deals WHERE ad_id=? AND status IN ('agreed','handed_over')", (ad['id'],), 'one'):
             return err("Сначала завершите или отмените сделку", 409)
