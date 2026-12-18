@@ -1230,12 +1230,10 @@ function sheetShell(title,locked){
 function priceSheet(){
   const s=sheetShell('Цена');s.body.classList.add('f');
   const pmaxN=1000000000;
-  const cleanPriceInput=inp=>{inp.oninput=()=>{inp.value=inp.value.replace(/[^\d\s.,кКмМ]/g,'').replace(/\.{2,}/g,'.').replace(/\s{2,}/g,' ');
-    const n=parsePrice(inp.value);if(n!=null&&n>pmaxN){inp.value=fmt(pmaxN)}}};
-  const lo=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'от, например 500000',value:S.pmin!=null?fmt(S.pmin):''});
-  const hi=h('input',{type:'text',inputmode:'text',maxlength:15,placeholder:'до, например 5000000',value:S.pmax!=null?fmt(S.pmax):''});
-  cleanPriceInput(lo);cleanPriceInput(hi);livePriceFormat(lo);livePriceFormat(hi);
-  const hint=h('div',{class:'hint'},'Только цифры, до 1.000.000.000. Объявления с ценой «договорная» под фильтр не попадают.');
+  const mk=(ph,val)=>{const i=h('input',{type:'text',inputmode:'numeric',maxlength:15,placeholder:ph,value:val,style:'font-size:17px;font-weight:600'});livePriceFormat(i);return i};
+  const lo=mk('от, например 500.000',S.pmin!=null?fmt(S.pmin):'');
+  const hi=mk('до, например 5.000.000',S.pmax!=null?fmt(S.pmax):'');
+  const hint=h('div',{class:'hint'},'Можно просто цифры — точки расставятся сами. «5кк» = 5.000.000. Договорные цены под фильтр не попадают.');
   const apply=h('button',{class:'btn',type:'button',onclick:()=>{
     const a=lo.value.trim()?parsePrice(lo.value):null,b=hi.value.trim()?parsePrice(hi.value):null;
     if((lo.value.trim()&&a==null)||(hi.value.trim()&&b==null))return toast('Не понял цену, напиши число');
@@ -2623,7 +2621,7 @@ function casinoView(){
   const bal=h('div',{class:'cz-balance'},
     h('div',{class:'cz-coin'},h('span',{class:'cz-coin-ic'},'K'),coinN,h('span',{style:'font-weight:600;font-size:13px;color:var(--muted)'},'койнов')),
     bonus);
-  const rules=h('div',{class:'cz-rules'},h('b',{},'Как играть: '),'выбери фишку и тапай по числам на столе. Жми «Крутить»: число платит <b>×35</b>, дюжины и шансы — <b>×2</b>. Койны начисляются за игру на доске: <b>+10</b> за одобренное объявление, <b>+20</b> за «Продано», бонус раз в день.');
+  const rules=h('div',{class:'cz-rules'},h('b',{},'Как играть: '),'выбери фишку и тапай по числам на столе. Жми «Крутить»: число платит ',h('b',{},'×35'),', дюжины и шансы — ',h('b',{},'×2'),'. Койны начисляются за игру на доске: ',h('b',{},'+10'),' за одобренное объявление, ',h('b',{},'+20'),' за «Продано», бонус раз в день.');
   const denWrap=h('div',{class:'cz-chips'});
   CZ_DENOMS.forEach(d=>denWrap.append(h('button',{class:'cz-chip'+(_cz.denom===d?' on':''),type:'button',onclick:()=>{_cz.denom=d;denWrap.querySelectorAll('.cz-chip').forEach(b=>b.classList.toggle('on',+b.textContent===d));haptic&&haptic()}},d)));
   const totN=h('b',{},'0');
