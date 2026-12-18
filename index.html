@@ -6,6 +6,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no, interactive-widget=resizes-content">
 <title>Купи-продай</title>
 <link rel="icon" href="/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <script>
 /* Telegram WebApp грузим неблокирующе: вне Telegram (локальный запуск) скрипт может быть недоступен */
 const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';const t=setTimeout(res,2000);s.onload=s.onerror=()=>{clearTimeout(t);res()};document.head.appendChild(s)});
@@ -21,8 +24,8 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --accent:#2563eb;--accent-ink:#ffffff;--accent-soft:rgba(37,99,235,.12);
   --vip:#b45309;--danger:#dc2626;
   --radius:18px;--radius-sm:12px;
-  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --font-disp:var(--font);
+  --font:"Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --font-disp:"Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --sh-card:0 1px 2px rgba(24,24,27,.06),0 4px 10px rgba(24,24,27,.06);
   --sh-pop:0 2px 8px rgba(24,24,27,.12),0 10px 20px rgba(24,24,27,.14);
   --sh-btn:0 1px 0 rgba(255,255,255,.25) inset,0 3px 8px rgba(24,24,27,.14);
