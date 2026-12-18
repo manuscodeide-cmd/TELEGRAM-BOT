@@ -275,7 +275,7 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
 
     async def test_theme_and_malformed_requests(self):
         uid=72001
-        for theme in ('light','dark','minimal','premium','mint','violet'):
+        for theme in ('graphite','paper','slate','custom','light','dark','minimal','premium','mint','violet'):
             code, data = await self.api('post','/api/theme',uid=uid,json={'theme':theme})
             self.assertEqual(code,200,data)
             code, data = await self.api('get','/api/me',uid=uid)

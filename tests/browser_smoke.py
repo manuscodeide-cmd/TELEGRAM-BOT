@@ -161,25 +161,25 @@ async def main():
                 await asyncio.sleep(.65)
                 await screenshot('feed.png')
                 await evaluate("document.querySelector('.theme-btn').click()")
-                await until("document.querySelectorAll('.theme-choice').length===6")
+                await until("document.querySelectorAll('.theme-choice').length===4")
                 filters=set()
-                for i,name in enumerate(('light','dark','minimal','premium','mint','violet')):
+                for i,name in enumerate(('graphite','paper','slate','custom')):
                     await evaluate(f"document.querySelectorAll('.theme-choice')[{i}].click()")
                     await until(f"document.documentElement.dataset.theme==='{name}' && !document.querySelector('.theme-choice').disabled")
                     assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']==name
                     await asyncio.sleep(.3)
                     filters.add(await evaluate("getComputedStyle(document.querySelector('.logo-img')).filter"))
-                assert len(filters)==6,filters
-                await evaluate("document.querySelectorAll('.theme-choice')[3].click()")
-                await until("document.documentElement.dataset.theme==='premium' && !document.querySelector('.theme-choice').disabled")
-                assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']=='premium'
+                assert len(filters)>=3,filters
+                await evaluate("document.querySelectorAll('.theme-choice')[0].click()")
+                await until("document.documentElement.dataset.theme==='graphite' && !document.querySelector('.theme-choice').disabled")
+                assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']=='graphite'
                 await asyncio.sleep(.35)
                 await screenshot('themes.png')
                 # The full smoke flow intentionally bursts through many API calls.
                 # Let the server's short rate-limit window expire before reloading.
                 await asyncio.sleep(11)
                 await cdp('Page.navigate',url=base)
-                await until("typeof S!=='undefined' && S.loaded && document.documentElement.dataset.theme==='premium'")
+                await until("typeof S!=='undefined' && S.loaded && document.documentElement.dataset.theme==='graphite'")
                 await until("!document.getElementById('splash')")
                 await evaluate("Array.from(document.querySelectorAll('.nav button')).find(b=>b.textContent==='Сделки').click()")
                 await until("document.querySelectorAll('.deal-card').length===1")

@@ -4,8 +4,8 @@
 <meta charset="utf-8">
 <meta name="google" content="notranslate">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
-<title>Купи-продай</title>
-<link rel="icon" href="/logo.png">
+<title>HASSLE Market — сервер №14</title>
+<link rel="icon" href="/logo.svg">
 <script>
 /* Telegram WebApp грузим неблокирующе: вне Telegram (локальный запуск) скрипт может быть недоступен */
 const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='https://telegram.org/js/telegram-web-app.js';const t=setTimeout(res,2000);s.onload=s.onerror=()=>{clearTimeout(t);res()};document.head.appendChild(s)});
@@ -974,13 +974,98 @@ html[data-theme="dark"]{--bg:#101b22;--surface:#192830;--surface2:#22343e;--line
  .market-link[aria-pressed=true]{background:var(--accent-soft);border-color:var(--accent)}
  .listing-form .dock{padding-bottom:calc(10px + var(--safe-bottom))}
  @media(min-width:780px){#root>.line,#root>.profile-box{max-width:760px;margin-inline:auto}}
+
+/* ============================================================
+   HASSLE MARKET 2.0 — four independent visual languages
+   Components consume tokens; theme selectors define geometry,
+   typography, density and interaction as well as color.
+   ============================================================ */
+:root{
+ --bg:#f4f1e9;--surface:#fffdf8;--surface2:#f0ede5;--line:#e4dfd4;--line2:#ebe6dc;
+ --text:#252923;--muted:#77796f;--accent:#333c34;--accent-ink:#fff;--accent-soft:#e7e9e3;--soft:#efede6;
+ --vip:var(--accent);--danger:#c94c4c;--ok:#327c58;--radius:14px;--radius-sm:9px;
+ --font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--font-disp:Georgia,serif;
+ --sh-card:0 1px 2px rgba(37,41,35,.035);--sh-pop:0 18px 48px rgba(37,41,35,.14);--sh-btn:none;
+}
+html[data-theme="paper"]{color-scheme:light;--bg:#f4f1e9;--surface:#fffdf8;--surface2:#f0ede5;--line:#e4dfd4;--line2:#ebe6dc;--text:#252923;--muted:#77796f;--accent:#333c34;--accent-ink:#fff;--accent-soft:#e7e9e3;--soft:#efede6;--vip:#65785e;--radius:14px;--radius-sm:9px;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--sh-card:0 1px 2px rgba(37,41,35,.035)}
+html[data-theme="graphite"]{color-scheme:dark;--bg:#17191d;--surface:#202329;--surface2:#282c33;--line:#363b44;--line2:#2c3038;--text:#f0f1f3;--muted:#9ba2ad;--accent:#d5d9e0;--accent-ink:#202329;--accent-soft:#343a44;--soft:#282c33;--vip:#b8c2d0;--danger:#f07878;--ok:#7bc49b;--radius:12px;--radius-sm:8px;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--sh-card:0 1px 2px rgba(0,0,0,.2)}
+html[data-theme="slate"]{color-scheme:light;--bg:#e8edf2;--surface:#f8fafc;--surface2:#edf1f5;--line:#d5dde6;--line2:#e1e7ed;--text:#202d3b;--muted:#657487;--accent:#526b86;--accent-ink:#fff;--accent-soft:#dce5ee;--soft:#e5ebf1;--vip:#657d99;--danger:#bd5555;--ok:#3d8065;--radius:18px;--radius-sm:12px;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--sh-card:0 5px 18px rgba(42,59,78,.055)}
+html[data-theme="custom"]{color-scheme:light;--bg:#f4f5f7;--surface:#fff;--surface2:#f0f2f5;--line:#dfe3e8;--line2:#e9ecf0;--text:#202832;--muted:#737e8b;--accent:#536b91;--accent-ink:#fff;--accent-soft:#e6ebf2;--soft:#edf0f4;--vip:var(--accent);--radius:15px;--radius-sm:10px;--font:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--sh-card:0 2px 9px rgba(34,48,66,.055)}
+html[data-theme] body{background:var(--bg);color:var(--text)}
+html[data-theme] .head{background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:saturate(140%) blur(16px);border-color:var(--line)}
+html[data-theme] .market-brand b{font-size:18px;letter-spacing:-.045em;font-weight:780}
+html[data-theme] .market-brand small{letter-spacing:.11em;font-size:9px;font-weight:750}
+html[data-theme] .tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--sh-card);overflow:hidden}
+html[data-theme] .tile .pic{position:relative;isolation:isolate;aspect-ratio:4/3!important;background:var(--surface2)}
+html[data-theme] .tile .tb{padding:12px 12px 13px;display:flex;flex-direction:column;gap:3px}
+html[data-theme] .tile .price{font-size:18px;font-weight:780;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+html[data-theme] .tile .ttl{font-size:13px;font-weight:620;line-height:1.4;min-height:2.8em}
+html[data-theme] .tile-info{font-size:11px;color:var(--muted)}
+html[data-theme] .tile .sub{border-top:1px solid var(--line2);padding-top:8px;margin-top:7px;gap:10px;font-size:11px}
+html[data-theme] .like{position:absolute;top:10px;right:10px;bottom:auto;z-index:5;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:color-mix(in srgb,var(--surface) 94%,transparent);border:1px solid var(--line);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.12);backdrop-filter:blur(10px)}
+html[data-theme] .like svg{width:17px;height:17px}
+html[data-theme] .like.on{color:var(--danger)}
+html[data-theme] .tag.vip{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html[data-theme] .btn:not(.sec),html[data-theme] .chip.on,html[data-theme] .sbtn.on,.kinds .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html[data-theme] input,html[data-theme] textarea,html[data-theme] select{background:var(--surface);border-color:var(--line);color:var(--text)}
+html[data-theme] .sheet,html[data-theme] .view{background:var(--bg);color:var(--text)}
+html[data-theme] .card,html[data-theme] .prof,html[data-theme] .deal-card{background:var(--surface);border-color:var(--line);box-shadow:var(--sh-card)}
+html[data-theme] .nav{background:color-mix(in srgb,var(--surface) 96%,transparent);border-color:var(--line);backdrop-filter:blur(18px)}
+html[data-theme] .nav button.active,html[data-theme] .nav button.on{color:var(--accent)}
+html[data-theme] .badge.role,html[data-theme] .badge.ubadge,html[data-theme] .lb-crown{background:var(--accent-soft);border-color:var(--line);color:var(--text)}
+html[data-theme] .sp-mark{width:64px;height:64px;border-radius:16px;animation:hmMarkIn .24s ease-out both}
+html[data-theme] .sp-logo{width:64px;height:64px;object-fit:contain;filter:none}
+html[data-theme] .sp-mark:before{display:none}
+html[data-theme] .sp-hello b{font:650 22px/1.1 var(--font);letter-spacing:-.055em}
+html[data-theme] .sp-hello em{font-size:10px;letter-spacing:.16em;color:var(--muted)}
+html[data-theme] .sp-line{width:148px;height:3px;background:var(--line)}
+html[data-theme] .sp-line i{background:var(--accent)}
+html[data-theme] .sk .pic,html[data-theme] .skel{background:linear-gradient(90deg,var(--surface2),var(--surface),var(--surface2));background-size:200% 100%;animation:hmSkeleton 1.15s ease-in-out infinite}
+.custom-accent-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-top:14px;padding:14px 15px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface)}
+.custom-accent-row span{display:grid;gap:3px}.custom-accent-row b{font-size:13px}.custom-accent-row small{font-size:11px;color:var(--muted)}.custom-accent-row input{width:42px;height:36px;padding:3px;border:1px solid var(--line);border-radius:9px;background:var(--surface);cursor:pointer}
+@keyframes hmSkeleton{to{background-position:-200% 0}}@keyframes hmMarkIn{from{opacity:0;transform:translateY(5px) scale(.96)}to{opacity:1;transform:none}}
+/* Graphite: compact, technical, low-contrast surfaces and squared geometry. */
+html[data-theme="graphite"] .head{background:#1b1e23;border-bottom-color:#30353d}
+html[data-theme="graphite"] .search,html[data-theme="graphite"] .sort .sbtn,html[data-theme="graphite"] .kinds .sbtn{background:#252930;border-color:#343a44;border-radius:8px}
+html[data-theme="graphite"] .tile{border-color:#30353d;border-radius:10px}
+html[data-theme="graphite"] .tile .tb{padding:10px}
+html[data-theme="graphite"] .pic .n,html[data-theme="graphite"] .tag{background:#20242a;color:#c4cbd5;border-color:#3a414c}
+html[data-theme="graphite"] .nav{border-radius:0;border-left:0;border-right:0}
+html[data-theme="graphite"] .btn,html[data-theme="graphite"] .chip{border-radius:8px}
+html[data-theme="graphite"] .bar{background:#1b1e23}
+/* Paper: editorial, warm, spacious cards and serif display hierarchy. */
+html[data-theme="paper"] .market-brand b,html[data-theme="paper"] .top h2,html[data-theme="paper"] .view h1{font-family:Georgia,"Times New Roman",serif;font-weight:600;letter-spacing:-.035em}
+html[data-theme="paper"] .tile{border-radius:7px;border-color:#e8e2d7;box-shadow:none}
+html[data-theme="paper"] .tile .tb{padding:14px}
+html[data-theme="paper"] .tile .price{font-family:Georgia,serif;font-size:20px;font-weight:600}
+html[data-theme="paper"] .pic{background:#e9e5dc}
+html[data-theme="paper"] .head{background:#fffdf8}
+html[data-theme="paper"] .chip,html[data-theme="paper"] .sbtn{border-radius:6px}
+html[data-theme="paper"] .nav{border-radius:0;box-shadow:0 -4px 20px rgba(40,38,31,.035)}
+/* Slate: spacious, soft elevation, rounded controls and blue-grey structure. */
+html[data-theme="slate"] .head{border-radius:0 0 20px 20px;padding-bottom:4px}
+html[data-theme="slate"] .search{border-radius:14px;background:#eef2f6}
+html[data-theme="slate"] .tile{border-radius:20px;box-shadow:0 8px 24px rgba(47,65,84,.07)}
+html[data-theme="slate"] .tile .pic{aspect-ratio:1/1!important}
+html[data-theme="slate"] .tile .tb{padding:14px}
+html[data-theme="slate"] .chip,html[data-theme="slate"] .sbtn,html[data-theme="slate"] .btn{border-radius:14px}
+html[data-theme="slate"] .nav{border-radius:20px 20px 0 0;box-shadow:0 -8px 30px rgba(47,65,84,.08)}
+html[data-theme="slate"] .bar{background:#e8edf2}
+/* Custom Accent: neutral product shell; all active states inherit the selected accent. */
+html[data-theme="custom"] .tile{border-radius:15px;border-color:color-mix(in srgb,var(--accent) 15%,var(--line))}
+html[data-theme="custom"] .head{border-bottom:2px solid color-mix(in srgb,var(--accent) 22%,var(--line))}
+html[data-theme="custom"] .chip.on,html[data-theme="custom"] .btn:not(.sec),html[data-theme="custom"] .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+html[data-theme="custom"] .nav button.active,html[data-theme="custom"] .nav button.on{color:var(--accent)}
+@media(min-width:700px){html[data-theme="slate"] .grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:22px}html[data-theme="paper"] .grid{gap:18px}html[data-theme="graphite"] .grid{gap:12px}}
+@media(max-width:480px){html[data-theme="slate"] .grid{gap:12px}html[data-theme="paper"] .grid{gap:10px}html[data-theme="graphite"] .grid{gap:8px}}
+@media(prefers-reduced-motion:reduce){html[data-theme] .sk .pic,html[data-theme] .skel{animation:none}}
  </style>
-<script>try{document.documentElement.dataset.theme=localStorage.getItem('rps_theme')||'light'}catch(e){document.documentElement.dataset.theme='light'}</script>
+<script>try{document.documentElement.dataset.theme=({light:'paper',dark:'graphite',minimal:'paper',premium:'slate',mint:'paper',violet:'slate'}[localStorage.getItem('rps_theme')]||localStorage.getItem('rps_theme')||'paper')}catch(e){document.documentElement.dataset.theme='light'}</script>
 </head>
 <body>
 <div id="root"></div>
 <div class="ptr" id="ptr"><div class="ptr-in"></div></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><button class="sp-mark" id="spBadge" type="button" aria-label="Купи-продай"><img class="sp-logo" src="/logo.png" alt="" draggable="false"></button><div class="sp-hello"><b>Купи-продай</b><em>HASSLE Online / RADMIR RP</em></div><div class="sp-loading"><div class="sp-line" id="spProgress" role="progressbar" aria-label="Загрузка приложения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spBar"></i></div><div class="sp-caption"><div class="sp-status" id="spStatus" role="status" aria-live="polite">Запуск приложения…</div><span class="sp-pct" id="spPct">0%</span></div><button class="btn sp-retry" type="button" id="spRetry" hidden>Повторить загрузку</button></div><p class="sp-foot">Сервер №14</p></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>HASSLE Market</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><button class="sp-mark" id="spBadge" type="button" aria-label="HASSLE Market"><img class="sp-logo" src="/logo.svg" alt="" draggable="false"></button><div class="sp-hello"><b>HASSLE Market</b><em>MARKETPLACE · SERVER 14</em></div><div class="sp-loading"><div class="sp-line" id="spProgress" role="progressbar" aria-label="Загрузка приложения" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="spBar"></i></div><div class="sp-caption"><div class="sp-status" id="spStatus" role="status" aria-live="polite">Запуск приложения…</div><span class="sp-pct" id="spPct">0%</span></div><button class="btn sp-retry" type="button" id="spRetry" hidden>Повторить загрузку</button></div><p class="sp-foot">Сервер №14</p></div></div>
 <script>
 /* Even when an external script fails, keep a useful recovery action instead of a blank screen. */
 window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash');if(!s||s.classList.contains('out'))return;s.classList.add('failed');document.getElementById('spStatus').textContent='Запуск занял слишком много времени. Проверьте соединение и повторите.';const b=document.getElementById('spRetry');b.hidden=false;b.onclick=()=>location.reload()},45000);
@@ -998,7 +1083,7 @@ if(!Object.fromEntries)Object.fromEntries=function(a){var o={};for(var i=0;i<a.l
 /* Один фирменный знак, цветовой вариант автоматически следует за темой. */
 function logoEl(cls){
   const t=document.createElement('template');
-  t.innerHTML='<span class="logo-wrap"><img class="'+cls+'" src="/logo.png" alt="Купи-продай" draggable="false"></span>';
+  t.innerHTML='<span class="logo-wrap"><img class="'+cls+'" src="/logo.svg" alt="HASSLE Market" draggable="false"></span>';
   return t.content.firstChild;
 }
 let tg=null;
@@ -1335,10 +1420,10 @@ function tile(a,i){
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
   }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
-  const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),isPlate?null:like,picCount);
+  const pic=h('div',{class:'pic'},picInner,a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю'),like,picCount);
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
-  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},isPlate?like:null,h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
+  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
     h('div',{class:'tile-info'},(a.kind==='buy'?'Куплю':a.kind==='rent'?'Сдаю':'Продам')+' · '+catLabel(a.category)),
     h('div',{class:'tile-info'},a.nick||a.seller_name||'',a.ts?' · '+new Date(a.ts*1000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):''),
     a.status!=='active'?h('span',{class:'st'},['sold','expired'].includes(a.status)?'Архив':'Недоступно'):null,
@@ -1403,7 +1488,7 @@ function shell(){
       S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена ✓':'Цена'):null,
       sortBtn,S.tab==='feed'?h('button',{class:'filter-clear',type:'button','aria-label':'Сбросить фильтры',onclick:goHome},svg('x')):null);
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
-      h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('div',{class:'market-brand'},h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('small',{},'HASSLE / RADMIR · №14'))),
+      h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('div',{class:'market-brand'},h('b',{},S.tab==='favs'?'Избранное':'HASSLE Market'),h('small',{},'MARKETPLACE · SERVER 14'))),
       h('div',{class:'brand-r'},S.tab==='feed'?h('button',{class:'ib','aria-label':'Сохранённые поиски',onclick:savedSearches},svg('star')):null)),
       searchEl,favChips,rqEl);
     /* категории живут в отдельной липкой панели — шапка может уезжать при скролле,
@@ -1656,16 +1741,21 @@ function bellBtn(){
     svg('bell'),h('span',{class:'bell-n'},(S.notifUnread>99?'99+':S.notifUnread)||''));
 }
 const THEME_KEY='rps_theme';
-const THEMES_UI={light:['Светлая','#edf3f5','#fff','#087b73'],dark:['Тёмная','#101b22','#192830','#317eac'],minimal:['Минимализм','#f7f7f5','#fff','#343735'],premium:['Премиум','#edf0f5','#fff','#354e78'],mint:['Мята','#e9f5ee','#fcfffd','#207646'],violet:['Сиреневая','#f1effb','#fff','#6845c1']};
+const THEMES_UI={graphite:['Graphite','#17191d','#22252b','#d5d9e0'],paper:['Paper','#f4f1e9','#fffdf8','#333b34'],slate:['Slate','#e8edf2','#f8fafc','#52677e'],custom:['Custom Accent','#f4f5f7','#ffffff','#536b91']};
+const THEME_MIGRATION={light:'paper',dark:'graphite',minimal:'paper',premium:'slate',mint:'paper',violet:'slate'};
+const CUSTOM_ACCENT_KEY='hassle_custom_accent';
+function applyCustomAccent(){if(curTheme()!=='custom')return;let c='#536b91';try{c=localStorage.getItem(CUSTOM_ACCENT_KEY)||c}catch(e){}document.documentElement.style.setProperty('--accent',c);document.documentElement.style.setProperty('--accent-soft',`color-mix(in srgb, ${c} 14%, transparent)`);document.documentElement.style.setProperty('--vip',c);document.documentElement.style.setProperty('--accent-ink',contrastInk(c));}
+function contrastInk(hex){const m=/^#?([0-9a-f]{6})$/i.exec(hex||'');if(!m)return '#fff';const n=parseInt(m[1],16),r=n>>16&255,g=n>>8&255,b=n&255;return (r*299+g*587+b*114)/1000>155?'#17202a':'#ffffff';}
 const curTheme=()=>document.documentElement.dataset.theme||'light';
-function setTheme(t){t=THEMES_UI[t]?t:'light';document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME_KEY,t)}catch(e){}
+function setTheme(t){t=THEME_MIGRATION[t]||t;t=THEMES_UI[t]?t:'paper';document.documentElement.dataset.theme=t;try{localStorage.setItem(THEME_KEY,t)}catch(e){}applyCustomAccent();
   document.querySelectorAll('.theme-btn').forEach(b=>{b.innerHTML='';b.append(svg(curTheme()==='dark'?'sun':'moon'))});
   const lbl=document.querySelector('.theme-lbl');if(lbl)lbl.textContent=THEMES_UI[t][0]}
 function themeBtn(){return h('button',{type:'button',class:'ib theme-btn','aria-label':'Настройки дизайна',onclick:themeSheet},svg(curTheme()==='dark'?'sun':'moon'))}
 function themeSheet(){const s=sheetShell('Настройки дизайна');const grid=h('div',{class:'theme-options'});let saving=false;
   const buttons=[];Object.entries(THEMES_UI).forEach(([key,[name,bg,surf,acc]])=>{const b=h('button',{class:'theme-choice'+(key===curTheme()?' on':''),type:'button','aria-pressed':String(key===curTheme())},h('div',{class:'theme-preview',style:'background:'+bg},h('i',{style:'background:'+surf}),h('i',{style:'background:'+acc})),h('b',{},name));buttons.push([key,b]);grid.append(b);
     b.onclick=async()=>{if(saving)return;const old=curTheme();saving=true;setTheme(key);refresh();try{await post('/api/theme',{theme:key});S.me.theme=key;toast('Дизайн сохранён')}catch(e){setTheme(old);toast(e.message)}finally{saving=false;refresh()}}});
-  function refresh(){buttons.forEach(([key,b])=>{b.disabled=saving;b.classList.toggle('on',key===curTheme());b.setAttribute('aria-pressed',String(key===curTheme()))})}s.body.append(grid)}
+  const accentRow=h('label',{class:'custom-accent-row'},h('span',{},h('b',{},'Акцентный цвет'),h('small',{},'Настройте основной цвет кнопок и выделений')),h('input',{type:'color',value:(()=>{try{return localStorage.getItem(CUSTOM_ACCENT_KEY)||'#536b91'}catch(e){return '#536b91'}})(),'aria-label':'Выбрать акцентный цвет',oninput:e=>{try{localStorage.setItem(CUSTOM_ACCENT_KEY,e.target.value)}catch(_){}if(curTheme()==='custom')applyCustomAccent()}}));
+  function refresh(){buttons.forEach(([key,b])=>{b.disabled=saving;b.classList.toggle('on',key===curTheme());b.setAttribute('aria-pressed',String(key===curTheme()))})}s.body.append(grid,accentRow)}
 function mountBell(){
   if(!headEl)return;
   let br=headEl.querySelector('.brand-r');
@@ -3000,7 +3090,7 @@ function editAd(a){
     h('div',{class:'hint',style:'margin-top:10px'},'Новые фото грузятся с устройства, старые можно убрать крестиком. После сохранения объявление снова уйдёт на проверку.'),
     h('div',{style:'margin-top:16px'},save));
 }
-const brandBtn=(label)=>h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),h('b',{},label||'Купи-продай'),h('span',{class:'srv'},'RP·14'));
+const brandBtn=(label)=>h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),h('b',{},label||'HASSLE Market'),h('span',{class:'srv'},'SERVER 14'));
 function mineView(){
   const p=S.me.profile||{};
   headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Ваш профиль'),
@@ -3488,11 +3578,11 @@ function rulesGate(onDone,key){
 }
 /* ссылка на объявление для незарегистрированных: показываем лот, просим ключ для контактов */
 function adLanding(id){
-  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Купи-продай')));
+  headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('HASSLE Market')));
   root.replaceChildren(headEl,h('div',{class:'pad'},h('div',{class:'card',style:'padding:14px'},skel('height:180px;margin-bottom:12px'),skel('height:20px;width:40%;margin-bottom:10px'),skel('height:14px;width:70%'),skel('height:14px;width:55%;margin-top:8px'))));
   api('/api/ad/'+id).then(j=>{
     const a=j.ad;
-    headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Купи-продай')));
+    headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('HASSLE Market')));
     const photo=a.photos&&a.photos[0]
       ?h('div',{class:'rc-p',style:'border-radius:12px;overflow:hidden;margin-bottom:12px'},lazyImg((a.thumbs&&a.thumbs[0])||a.photos[0],'',a.photos[0],'',true))
       :null;
