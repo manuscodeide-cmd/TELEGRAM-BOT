@@ -2027,7 +2027,7 @@ async def start(B, bot, port):
         stat = B.q("SELECT ROUND(AVG(rating), 1) AS av, COUNT(*) AS n FROM reviews WHERE seller_id=? AND status='active'",
                    (seller_id,), "one")
         rows = B.q("""SELECT rv.id, rv.ad_id, rv.rating, rv.text, rv.tips, rv.ts, rv.user_id,
-                            u.display_name, u.game_nick, u.xp, a.title AS ad_title,
+                            u.display_name, u.game_nick, u.xp, u.avatar_url, a.title AS ad_title,
                             (SELECT COUNT(*) FROM review_helpful h WHERE h.review_id=rv.id) AS helpful,
                             (SELECT 1 FROM review_helpful h WHERE h.review_id=rv.id AND h.user_id=?) AS helped
                       FROM reviews rv
@@ -2049,7 +2049,7 @@ async def start(B, bot, port):
                        "rating": r["rating"], "text": B.dec(r["text"]),
                        "tips": B.dec(r["tips"] or ""), "ts": r["ts"],
                        "author": pubtxt(B.dec(r["game_nick"] or "")) or pubtxt(r["display_name"]) or "Покупатель",
-                       "author_id": r["user_id"],
+                       "author_id": r["user_id"], "avatar": r["avatar_url"] or "",
                        "level": B.level_info(r["xp"] or 0)["level"], "helpful": r["helpful"] or 0,
                        "helped": bool(r["helped"])} for r in rows],
         })

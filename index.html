@@ -240,6 +240,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .rev .rev-h b{color:var(--text);font-weight:600}
 .rev p{margin:4px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .rev-who{display:flex;align-items:center;gap:8px;min-width:0}
+.rev-who-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.rev-who-t small{color:var(--muted);font-size:11px}
 .rev-who b{color:var(--text);font-weight:600;overflow-wrap:anywhere}
 .rev .rev-h .acts-mini{display:flex;gap:6px;align-items:center}
 .rev-form{margin-top:12px;border-top:1px solid var(--line2);padding-top:12px}
@@ -1474,7 +1476,7 @@ function openAd(a,fromMine){
         b.onclick=async()=>{try{const r=await post('/api/review/helpful',{id:v.id});v.helpful=r.helpful;v.helped=r.on;b.textContent=(r.on?'✓ ':'')+'Полезно'+(r.helpful?' · '+r.helpful:'');b.classList.toggle('on',r.on);haptic()}catch(x){toast(x.message)}};return b};
       const items=r.items.map(v=>h('div',{class:'rev'},
         h('div',{class:'rev-h'},
-          h('div',Object.assign({class:'rev-who'},v.author_id?{style:'cursor:pointer',onclick:()=>openProfile(v.author_id)}:{}),avFallback({game_nick:v.author||'?'},'avatar xs'),h('b',{},v.author||'Покупатель'),v.level?lvlBadge(v.level,'ур. '+v.level):null),
+          h('div',Object.assign({class:'rev-who'},v.author_id?{style:'cursor:pointer',onclick:()=>openProfile(v.author_id)}:{}),avatarEl({avatar:v.avatar,game_nick:v.author,name:v.author},'avatar xs'),h('div',{class:'rev-who-t'},h('b',{},v.author||'Покупатель'),v.level?h('small',{},'ур. '+v.level):null)),
           h('span',{},(v.rating==null?'—':v.rating)+' / 5 · ',ago(v.ts)),
           h('button',{class:'ib','aria-label':'Пожаловаться на отзыв',style:'width:30px;height:30px',onclick:()=>ask('Пожаловаться на этот отзыв?',async()=>{try{await post('/api/review/report',{id:v.id,reason:'Похоже на фейковый отзыв'});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},svg('flag'))),
         v.ad?h('div',{class:'hint',style:'margin:-4px 0 4px'},'к объявлению «'+v.ad+'»'):null,
