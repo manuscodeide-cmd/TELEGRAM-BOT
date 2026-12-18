@@ -899,6 +899,18 @@ async function plateCanvas(key,text){
   try{x.letterSpacing='0.02em'}catch(_){}
   x.fillStyle='#101010';x.textBaseline='alphabetic';
   x.fillText(t,(zx0+zx1-x.measureText(t).width)/2,m.cy1-fs*0.02);
+  /* фото-эффект: зерно, мягкий свет сверху, виньетка по краям — пластина выглядит снятой */
+  try{
+    const id=x.getImageData(0,0,c.width,c.height),d=id.data;
+    for(let i=0;i<d.length;i+=4){const n=(Math.random()-.5)*13;d[i]+=n;d[i+1]+=n;d[i+2]+=n}
+    x.putImageData(id,0,0);
+    let g=x.createLinearGradient(0,0,0,c.height);
+    g.addColorStop(0,'rgba(255,255,255,.12)');g.addColorStop(.45,'rgba(255,255,255,0)');g.addColorStop(1,'rgba(0,0,0,.14)');
+    x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+    g=x.createRadialGradient(c.width/2,c.height/2,c.height*.4,c.width/2,c.height/2,c.width*.55);
+    g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.16)');
+    x.fillStyle=g;x.fillRect(0,0,c.width,c.height);
+  }catch(e){}
   return c;
 }
 /* fallback — старый svg-рендер, если png-шаблон не загрузился */
