@@ -848,10 +848,27 @@ function lazyImg(src,alt='',fallback='',onload){
   i.src=src;return i
 }
 /* рамка госномера + текст → JPEG для объявления (рендер локально, без сторонних сервисов) */
-/* Номерной знак по ГОСТ: белое поле, двойная рамка, узкий жирный шрифт,
-   цветная полоса страны справа с флагом и кодом. Один SVG на превью и на файл. */
+/* Номерные знаки: строгие форматы по странам + реалистичная пластина
+   (двойная рамка, узкая жирная типографика, цветная полоса, зерно и блик). */
+const PLATE_RULES={
+  rus:{fmt:'А 777 АА 77',test:t=>/^[АВЕКМНОРСТУХ]\d{3}[АВЕКМНОРСТУХ]{2}\d{2,3}$/.test(t)},
+  bel:{fmt:'1234 AB-7',test:t=>/^\d{4}[A-Z]{2}\d{1,2}$/.test(t)},
+  ukr:{fmt:'АА 1234 ВВ',test:t=>/^[АВЕКМНОРСТУХ]{2}\d{4}[АВЕКМНОРСТУХ]{2}$/.test(t)},
+  kaz:{fmt:'123 ABC 02',test:t=>/^\d{3}[A-Z]{3}\d{2}$/.test(t)},
+};
+const PLATE_LETTERS={rus:'АВЕКМНОРСТУХ0123456789 ',bel:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -',ukr:'АВЕКМНОРСТУХ0123456789 ',kaz:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '};
+function plateNorm(t){return (t||'').toUpperCase().replace(/\s+/g,'').replace(/-/g,'')}
+function plateValid(key,t){const r=PLATE_RULES[key];return !r||r.test(plateNorm(t))}
+function plateFmt(key,t){
+  t=plateNorm(t);const r=PLATE_RULES[key];if(!r)return t;
+  if(key==='rus'&&r.test(t))return t[0]+' '+t.slice(1,4)+' '+t.slice(4,6)+' '+t.slice(6);
+  if(key==='bel'&&r.test(t))return t.slice(0,4)+' '+t.slice(4,6)+'-'+t.slice(6);
+  if(key==='ukr'&&r.test(t))return t.slice(0,2)+' '+t.slice(2,6)+' '+t.slice(6);
+  if(key==='kaz'&&r.test(t))return t.slice(0,3)+' '+t.slice(3,6)+' '+t.slice(6);
+  return t;
+}
 function plateSVG(key,num){
-  const t=(num||'').trim().toUpperCase().replace(/\s+/g,' ')||'А 000 АА 77';
+  const t=plateFmt(key,num)||'А 000 АА 77';
   const len=Math.max(t.length,1);
   const fs=Math.max(30,Math.min(58,Math.floor(390/(len*0.56))));
   const numTxt=`<text x="196" y="55" text-anchor="middle" dominant-baseline="central" font-family="Arial Narrow,Arial,sans-serif" font-weight="700" font-size="${fs}" letter-spacing="1.5" fill="#171717">${t}</text>`;
@@ -869,7 +886,8 @@ function plateSVG(key,num){
   else if(key==='kaz')band=`<rect x="386" y="13" width="84" height="74" fill="#3FA9D0"/>
     <circle cx="428" cy="30" r="8" fill="#FFD200"/>
     <text x="428" y="76" text-anchor="middle" font-family="Arial,sans-serif" font-size="13" font-weight="800" fill="#ffffff">KZ</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 100">${inner}${band}${numTxt}</svg>`;
+  const defs=`<defs><filter id="gr${key||'x'}"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"/><feColorMatrix type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .07 0"/></filter><linearGradient id="sh${key||'x'}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".30"/><stop offset=".45" stop-color="#ffffff" stop-opacity="0"/><stop offset="1" stop-color="#000000" stop-opacity=".10"/></linearGradient></defs>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 100">${defs}${inner}${band}${numTxt}<rect width="480" height="100" rx="7" filter="url(#gr${key||'x'})"/><rect width="480" height="100" rx="7" fill="url(#sh${key||'x'})"/></svg>`;
 }
 function renderPlate(num,key){
   return new Promise(res=>{
@@ -1810,6 +1828,7 @@ function openForm(){
   const PLATE_FRAMES={'Россия':'rus','Беларусь':'bel','Украина':'ukr','Казахстан':'kaz'};
   const plateNum=h('input',{type:'text',maxlength:16,placeholder:'Введите номер, который продаёте',autocomplete:'off'});
   const platePrev=h('div',{class:'plate-prev',style:'display:none'});
+  const plateHint=h('div',{class:'hint',style:'margin-top:6px'});
   const plateFile=h('input',{type:'file',accept:'image/*',style:'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0'});
   const platePv=h('div',{class:'pv'});
   const drawPlatePv=()=>{platePv.replaceChildren(
@@ -1818,8 +1837,7 @@ function openForm(){
   platePv.onclick=()=>plateFile.click();
   plateFile.onchange=async()=>{const f=plateFile.files[0];plateFile.value='';if(!f)return;
     try{st.platePhoto=await shrink(f)||f}catch(e){st.platePhoto=f}drawPlatePv()};
-  const frameBox=h('div',{},h('label',{},'Номерной знак'),plateNum,platePrev,
-    h('div',{class:'hint',style:'margin-top:6px'},'Впиши номер — он появится внутри рамки. Рамка с номером уйдёт в объявление картинкой.'));
+  const frameBox=h('div',{},h('label',{},'Номерной знак'),plateNum,platePrev,plateHint);
   const photoBox=h('div',{class:'plate-photo'},h('label',{},'Своя фотография'),platePv,plateFile,
     h('div',{class:'hint',style:'margin-top:6px'},'Без рамки — в объявление уйдёт именно это фото. Его можно удалить или заменить.'));
   const mFrame=h('button',{type:'button',class:'chip'},'В рамке'),mPhoto=h('button',{type:'button',class:'chip'},'Своя фотография');
@@ -1838,12 +1856,24 @@ function openForm(){
     mPhoto.classList.toggle('on',st.plateMode==='photo');
     frameBox.style.display=st.plateMode==='frame'?'':'none';
     photoBox.style.display=st.plateMode==='photo'?'':'none';
-    if(f){platePrev.innerHTML=plateSVG(f,plateNum.value);platePrev.style.display='block'}
-    else platePrev.style.display='none';
+    if(f){
+      plateNum.value=plateSanitize(plateNum.value);
+      platePrev.innerHTML=plateSVG(f,plateNum.value);platePrev.style.display='block';
+      const rule=PLATE_RULES[f],t=plateNum.value.trim();
+      plateHint.textContent='Формат: '+rule.fmt+'. Впиши номер — он появится внутри рамки.'+(t&&!plateValid(f,t)?' Сейчас не подходит под формат.':'');
+      plateHint.style.color=t&&!plateValid(f,t)?'var(--danger,#e5484d)':'';
+    }
+    else {platePrev.style.display='none';plateHint.textContent=''}
+  }
+  function plateSanitize(v){
+    const f=PLATE_FRAMES[st.subcat];
+    const allow=f?(PLATE_LETTERS[f]||''):'';
+    let s=(v||'').toUpperCase().replace(new RegExp('[^'+allow.replace(/[\]\\^]/g,'\\$&')+']','g'),'').replace(/\s+/g,' ').replace(/-+/g,'-').trimStart().slice(0,16);
+    return s;
   }
   mFrame.onclick=()=>{st.plateMode='frame';st.platePick=1;syncPlate()};
   mPhoto.onclick=()=>{st.plateMode='photo';st.platePick=1;syncPlate()};
-  plateNum.oninput=()=>{plateNum.value=plateNum.value.toUpperCase().replace(/[^A-ZА-Я0-9 ]/g,'').replace(/\s+/g,' ').trimStart().slice(0,16);syncPlate()};
+  plateNum.oninput=()=>{plateNum.value=plateSanitize(plateNum.value);syncPlate()};
   drawPlatePv();
   const ph=h('div',{class:'ph'});const file=h('input',{type:'file',accept:'image/*',multiple:true,style:'position:fixed;left:-10000px;top:0;width:1px;height:1px;opacity:0'});
   const drawPh=()=>{ph.replaceChildren(...st.files.map((b,i)=>h('div',{},h('img',{src:objURL(b)}),i===0&&h('span',{class:'cover'},'Обложка'),h('button',{class:'x',type:'button',onclick:()=>{st.files.splice(i,1);drawPh()}},svg('x')))),...(st.files.length<5?[h('button',{type:'button',class:'add',onclick:()=>file.click()},svg('img'),st.files.length+' / 5')]:[]))};
@@ -1899,6 +1929,8 @@ function openForm(){
     const needSubs=CAT_SUBS[cat]||[];
     if(needSubs.length&&!needSubs.includes(st.subcat)){toast(cat==='Кейсы'?'Выбери кейс из списка':'Выбери подкатегорию');return null}
     if(cat==='Номера'&&!plateNum.value.trim()){toast('Впиши номер, который продаёшь');return null}
+    if(cat==='Номера'&&st.plateMode==='frame'&&PLATE_FRAMES[st.subcat]&&!plateValid(PLATE_FRAMES[st.subcat],plateNum.value)){
+      toast('Неверный формат номера. Пример: '+PLATE_RULES[PLATE_FRAMES[st.subcat]].fmt);return null}
     if(cat==='Номера'&&st.plateMode==='photo'&&!st.platePhoto){toast('Загрузи фото номера');return null}
     let caseQty=1,caseUnit=0;
     if(cat==='Кейсы'){
@@ -1921,7 +1953,9 @@ function openForm(){
       descText='Киоск №'+kn+' · ТЦ «Leka»\n\n'+descText;
     }
     if(cat==='Номера'&&plateNum.value.trim()){
-      descText='Номер: '+plateNum.value.trim()+' · '+st.subcat+'\n\n'+descText;
+      const fk=PLATE_FRAMES[st.subcat];
+      const pv=fk?plateFmt(fk,plateNum.value.trim()):plateNum.value.trim();
+      descText='Номер: '+pv+' · '+st.subcat+'\n\n'+descText;
     }
     if(specTxt)descText=(descText?descText.replace(/\s+$/,'')+'\n':'')+specTxt;
     return {cat,pn,c,descText,caseQty,caseUnit};
