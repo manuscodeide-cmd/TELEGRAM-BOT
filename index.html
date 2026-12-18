@@ -1850,7 +1850,8 @@ async function offerAct(o,action,box,fromMine,a){
 }
 function offerSheet(a){
   const s=sheetShell('Предложить цену');s.body.classList.add('f');
-  const inp=h('input',{type:'text',inputmode:'decimal',placeholder:'Сумма: 3500000, 3.5кк или 3кк',maxlength:20,autocomplete:'off'});
+  const inp=h('input',{type:'text',inputmode:'decimal',placeholder:'Сумма: 20.000.000, 3.5кк или 3кк',maxlength:20,autocomplete:'off'});
+  livePriceFormat(inp);
   const err=h('div',{class:'err'});
   const go=h('button',{class:'btn',type:'button'},'Отправить предложение');
   go.onclick=async()=>{const n=parsePrice(inp.value);if(!n||n<1){err.textContent='Введи сумму — например 3500000 или 3кк';return}
