@@ -2733,7 +2733,10 @@ async def deploy_changelog(bot):
     if not log_notice(text) and not _notify_targets():
         logging.error("Журнал обновлений не доставлен: нет чатов-приёмников")
         return
-    seen.update(hashlib.sha1(l.encode()).hexdigest() for l in lines)
+    # Помечаем прочитанными ТОЛЬКО строки, попавшие в сообщение (new[:30]):
+    # если накопилось больше 30, остаток уйдёт следующим деплоем, а не потеряется.
+    sent = new[:30]
+    seen.update(hashlib.sha1(l.encode()).hexdigest() for l in sent)
     seen = set(list(seen)[-2000:]) if len(seen) > 2000 else seen
     q("INSERT INTO meta (key, value) VALUES ('changelog_seen', ?) "
       "ON CONFLICT(key) DO UPDATE SET value=excluded.value", (json.dumps(sorted(seen)),))

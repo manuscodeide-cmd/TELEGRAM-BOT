@@ -3771,6 +3771,9 @@ async function checkVer(){try{await tgReady;const j=await (await fetch('/api/ver
   if(j.v!==_appV){_appV=j.v;localStorage.setItem('appV',j.v);showUpd()}}catch(e){}}
 function showUpd(){if(document.getElementById('updBar'))return;document.body.append(h('div',{class:'upd on',id:'updBar'},h('div',{},h('b',{},'Вышло обновление'),h('small',{},'Перезапусти приложение, чтобы получить новую версию')),h('button',{class:'btn sm',onclick:()=>location.reload()},'Обновить')))}
 checkVer();setInterval(checkVer,60000);
+/* WebView засыпает в фоне — проверяем версию сразу при возврате в приложение */
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkVer()});
+addEventListener('focus',checkVer);
 S.loaded=false;shell();drawList();load();
 </script>
 <script>
