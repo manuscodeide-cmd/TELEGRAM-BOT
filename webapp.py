@@ -1069,6 +1069,8 @@ async def start(B, bot, port):
 
     async def notify_list(request):
         uid = request["user"]["id"]
+        # Автоочистка: уведомления старше 2 дней удаляются навсегда
+        B.q("DELETE FROM notifications WHERE user_id=? AND ts<?", (uid, int(time.time()) - 172800))
         rows = B.q("""SELECT id, kind, title, text, link, ts, read FROM notifications
                       WHERE user_id=? ORDER BY ts DESC LIMIT 50""", (uid,), "all")
         unread = B.q("SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read=0",
@@ -1086,6 +1088,12 @@ async def start(B, bot, port):
             d = {}
         if d.get("all"):
             B.q("UPDATE notifications SET read=1 WHERE user_id=? AND read=0", (uid,))
+        elif d.get("del"):
+            try:
+                B.q("DELETE FROM notifications WHERE id=? AND user_id=?",
+                    (int(d.get("id", 0)), uid))
+            except (ValueError, TypeError):
+                pass
         else:
             try:
                 B.q("UPDATE notifications SET read=1 WHERE id=? AND user_id=?",
