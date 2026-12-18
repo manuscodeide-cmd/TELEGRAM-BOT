@@ -2786,16 +2786,16 @@ async def start(B, bot, port):
         return web.json_response({"ok": True, "status": status})
 
     async def ad_verify(request):
-        """Продавец подтверждает: товар в игре, готов к сделке."""
-        uid = request["user"]["id"]
+        """Галочка «Проверен» на лоте — только staff (модераторы и выше)."""
+        need(request)
         try:
             d = await request.json()
             ad_id = int(d.get("id") or 0)
         except Exception:
             return err("Ошибка")
         ad = B.get_ad(ad_id)
-        if not ad or ad["user_id"] != uid:
-            return err("Нет доступа", 403)
+        if not ad:
+            return err("Объявление не найдено", 404)
         if ad["status"] != "active":
             return err("Отметить можно только активное объявление")
         on = bool(d.get("on", True))

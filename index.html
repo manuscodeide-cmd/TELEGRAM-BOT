@@ -481,8 +481,8 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .badge.role{box-shadow:0 1px 2px rgba(24,24,27,.07)}
 .v-check{width:18px;height:18px;border:0;padding:0;background:none;color:var(--accent);display:inline-grid;place-items:center;flex:none;cursor:pointer;vertical-align:-3px}
 .v-check svg{width:100%;height:100%;display:block}
-.v-badge{display:inline-flex;align-items:center;gap:4px;border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);border-radius:999px;padding:2px 9px 2px 7px;font-size:10.5px;font-weight:800;letter-spacing:.02em;vertical-align:1px;cursor:pointer;flex:none}
-.v-badge svg{width:12px;height:12px;flex:none}
+.v-badge{display:inline-flex;align-items:center;justify-content:center;border:1px solid color-mix(in srgb,var(--ok) 45%,var(--line));background:color-mix(in srgb,var(--ok) 12%,transparent);color:var(--ok);border-radius:999px;padding:3px;flex:none}
+.v-badge svg{width:13px;height:13px;flex:none}
 .stat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
 .stat{background:var(--surface2);border:1px solid var(--line2);border-radius:var(--radius);padding:12px 8px;text-align:center}
 .stat b{display:block;font-size:17px;font-variant-numeric:tabular-nums}
@@ -735,11 +735,11 @@ html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,tra
 [data-theme=dark] .mke-w{background:none;padding:0;box-sizing:content-box}
 [data-theme=dark] .mke-dk{filter:brightness(0) invert(1)}
 [data-theme=dark] .mke-pl{border-radius:var(--radius-sm)}
-/* эмблемы марок — единый аккуратный чип во всех темах */
-html[data-theme] .mke,html[data-theme] .veh-mke{background:var(--surface2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:2px;box-sizing:border-box}
+/* эмблемы марок — плашка в цвете темы: на светлых тонированная, в Graphite тёмная */
+html[data-theme] .mke,html[data-theme] .veh-mke{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 24%,var(--line));border-radius:var(--radius-sm);padding:2px;box-sizing:border-box}
 html[data-theme] .mke-w,html[data-theme] .veh-mke.mke-w{background:color-mix(in srgb,var(--text) 82%,transparent);border-color:transparent}
-/* Graphite: эмблемы не инвертируем — все логотипы на светлой плашке, цвета брендов сохраняются */
-html[data-theme="graphite"] .mke,html[data-theme="graphite"] .veh-mke{background:#edf0f4;border-color:#e2e6ec}
+/* Graphite: цветные логотипы на тёмной плашке; тёмные/серебряные эмблемы — на светлой, белые — на тёмной */
+html[data-theme="graphite"] .mke-dk,html[data-theme="graphite"] .mke-pl{background:#edf0f4;border-color:#e2e6ec}
 html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{background:#2b2e35;border-color:#2b2e35}
 .mke-lg{width:38px;height:38px;object-fit:contain;flex:none}
 .cat-wrap{display:flex;gap:10px;height:62vh}
@@ -1920,7 +1920,7 @@ const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r
 const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
 const privBadge=p=>p&&PRIV_LABEL[p.privilege]?h('span',{class:'badge role r-'+p.privilege},PRIV_LABEL[p.privilege]):null;
 /* Галочка «за помощь проекту» — выдаёт только владелец. Тап → подсказка. */
-const verifiedBadge=p=>p&&p.verified?h('button',{class:'v-badge',type:'button','aria-label':'Проверенный продавец',title:'Проверенный продавец — помогал проекту',onclick:e=>{e.stopPropagation();toast('Проверенный продавец — отмечен за помощь проекту')}},svg('vbadge'),'Проверен'):null;
+const verifiedBadge=p=>p&&p.verified?h('span',{class:'v-badge','aria-label':'Проверенный продавец',title:'Проверенный продавец'},svg('vbadge')):null;
 /* Пользовательский статус («Крутой перекуп» и т.п.) — выбирается в профиле */
 const USER_BADGE_LABELS=['','Перекуп','Крутой перекуп','Дилер','Проверенный продавец'];
 const userBadge=p=>p&&p.badge?h('span',{class:'badge ubadge'},p.badge):null;
@@ -2149,12 +2149,14 @@ function loadAdExtras(a,box,fromMine){
     const kids=[];
     if(a.status==='active'){
       if(fromMine){
-        const ver=h('button',{class:'btn'+(a.verified?'':' sec'),type:'button',style:'width:100%',onclick:async()=>{ver.disabled=true;
-          try{const r=await post('/api/ad/verify',{id:a.id,on:!a.verified});a.verified=r.verified;haptic('medium');toast(a.verified?'Отмечено «Проверен»':'Отметка снята');loadAdExtras(a,box,fromMine)}
-          catch(e){toast(e.message);ver.disabled=false}}},
-          a.verified?'✓ Товар в игре — нажми, чтобы снять':'Подтвердить: товар в игре, готов к сделке');
-        kids.push(h('div',{class:'card',style:'padding:12px'},h('h3',{},'Мой лот'),ver,
-          h('div',{class:'hint',style:'margin-top:6px'},'Галочка «Проверен» видна покупателям — снимает страх «кидалова». При редактировании слетает.')));
+        if(['admin','owner','support','dev','creator'].includes(S.me&&S.me.role)){
+          const ver=h('button',{class:'btn'+(a.verified?'':' sec'),type:'button',style:'width:100%',onclick:async()=>{ver.disabled=true;
+            try{const r=await post('/api/ad/verify',{id:a.id,on:!a.verified});a.verified=r.verified;haptic('medium');toast(a.verified?'Отмечено «Проверен»':'Отметка снята');loadAdExtras(a,box,fromMine)}
+            catch(e){toast(e.message);ver.disabled=false}}},
+            a.verified?'✓ Проверен — нажми, чтобы снять':'Отметить лот «Проверен»');
+          kids.push(h('div',{class:'card',style:'padding:12px'},h('h3',{},'Проверка лота'),ver,
+            h('div',{class:'hint',style:'margin-top:6px'},'Галочка видна покупателям. Выдаётся только staff — продавец сам отметить не может.')));
+        }
         const offers=st.offers||[];
         const fresh=offers.filter(o=>o.status==='new').length;
         if(offers.length)kids.push(h('div',{class:'card',style:'padding:4px 12px;margin-top:10px'},
