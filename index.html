@@ -1132,7 +1132,7 @@ function nav(){
   const b=(id,ic,t,extra)=>h('button',{class:S.tab===id?'on':'',onclick:()=>go(id)},svg(ic),t,extra);
   const n=h('div',{class:'nav'},b('feed','home','Лента'),b('top','trophy','Рейтинг'),
     h('button',{class:'add',onclick:openForm,'aria-label':'Подать объявление'},h('div',{class:'plus'},svg('plus')),'Подать'),
-    b('favs','heart','Избранное'),b('casino','dice','Казино'),b('mine','user','Профиль'));
+    b('favs','heart','Избранное'),b('mine','user','Профиль'));
   document.body.append(n);
 }
 function go(t){S.tab=t;S.shown=20;render()}
@@ -2828,7 +2828,6 @@ function render(){
   if(S.tab==='mine'){shell();mineView()}
   else if(S.tab==='staff'){shell();staffView()}
   else if(S.tab==='top'){shell();topView()}
-  else if(S.tab==='casino'){shell();casinoView()}
   else{shell();drawList();if(!S.loaded&&!S.loading)load()}
   mountBell();
 }
