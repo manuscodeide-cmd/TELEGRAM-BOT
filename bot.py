@@ -2803,6 +2803,28 @@ async def cmd_testlog(m: Message, bot: Bot):
     await m.answer(rep)
 
 
+@router.message(Command("addyric"))
+async def cmd_addlyric(m: Message):
+    """Добавляет строку в lyrics.txt — она будет попадаться в «открытках» к логам.
+    Использование: /addyric текст строки. Только для модераторов."""
+    if not is_mod(m.from_user.id):
+        await m.answer("Команда только для модераторов.")
+        return
+    text = (m.text or "").split(None, 1)
+    line = clean(text[1])[:200] if len(text) > 1 else ""
+    if len(line) < 2:
+        await m.answer("Использование: <code>/addyric строка песни</code>")
+        return
+    global _LYRICS
+    try:
+        with open(LYRICS_PATH, "a", encoding="utf-8") as f:
+            f.write(line + "\n")
+        _LYRICS = None  # перечитать файл при следующем логе
+        await m.answer(f"Строка добавлена в ротацию:\n<i>«{esc(line)}»</i>")
+    except OSError as e:
+        await m.answer(f"Не удалось записать: {e}")
+
+
 @router.message(Command("backup"))
 async def cmd_backup(m: Message):
     """Принудительный бэкап базы+фото на GitHub — только для владельца."""
