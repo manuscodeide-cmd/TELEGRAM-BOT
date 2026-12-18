@@ -94,8 +94,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .head .chip:hover{border-color:var(--muted)}
 .head .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .head .chips{scroll-padding:0 16px}
-.bar{position:sticky;z-index:3;top:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);max-height:260px;overflow:hidden;transition:max-height .25s ease,opacity .18s ease,padding .25s ease,border-color .2s}
-.bar.hide{max-height:0;opacity:0;padding-top:0;padding-bottom:0;border-bottom-width:0}
+.bar{position:sticky;z-index:3;top:0;display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px;background:var(--bg);border-bottom:1px solid var(--line);transition:transform .3s cubic-bezier(.32,.72,.35,1),box-shadow .2s;will-change:transform}
+.bar.hide{transform:translateY(-130%)}
 .bar #cnt{flex:none;white-space:nowrap}
 .sort{display:flex;align-items:center;gap:8px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
 .sort::-webkit-scrollbar{display:none}
@@ -114,8 +114,6 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .sopt svg{width:18px;height:18px;flex:none}
 .catsbar{position:sticky;z-index:4;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:0 12px;transition:top .3s cubic-bezier(.32,.72,.35,1),border-color .2s}
 .catsbar:empty{display:none}
-.catsbar .bar{position:static;padding:8px 0 10px;background:transparent;border-bottom:0}
-.catsbar .bar .tools{margin-top:2px}
 
 /* ---------- лента ---------- */
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px}
@@ -1181,11 +1179,9 @@ function shell(){
     recentEl=S.tab==='feed'?h('div',{class:'recent'}):null;
     listEl=h('div');
     barEl=h('div',{class:'bar'},kindsRow,tools);
-    /* Фильтры — часть липкой панели категорий: один sticky-блок, не два.
-       Иначе bar цеплялся на вычисленную высоту catsbar и при резком
-       скролле уезжал/пропадал — теперь геометрия не нужна вообще. */
-    if(catsBarEl)catsBarEl.append(barEl);
-    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),...(catsBarEl?[]:[barEl]),listEl);
+    /* панель фильтров — отдельный sticky-блок под catsbar; прячется
+       transform'ом (как шапка), без reflow — нет скачков и лагов */
+    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),barEl,listEl);
     measureHead();
   }
   nav();
@@ -1275,8 +1271,8 @@ function layoutCats(){
   const headHidden=!!(headEl&&headEl.classList.contains('hide'));
   const catsTop=headHidden?'0px':headH+'px';
   if(catsBarEl&&catsBarEl._top!==catsTop){catsBarEl._top=catsTop;catsBarEl.style.top=catsTop}
-  // .bar внутри catsbar — статичен, top не нужен; отдельно (вкладки без категорий) — липнет под шапкой
-  if(barEl&&!catsBarEl&&barEl._top!==catsTop){barEl._top=catsTop;barEl.style.top=catsTop}
+  // bar липнет сразу под catsbar (её высота постоянна — только чипы)
+  if(barEl){const t=(parseFloat(catsTop)+(catsBarEl?catsBarEl.offsetHeight:0))+'px';if(barEl._top!==t){barEl._top=t;barEl.style.top=t}}
 }
 /* недавно просмотренные — полоса под категориями; × убирает карточку только из истории */
 function drawRecent(){
