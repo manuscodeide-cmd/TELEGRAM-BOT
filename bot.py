@@ -564,7 +564,7 @@ def init_db():
                 "last_active INTEGER DEFAULT 0", "privilege TEXT DEFAULT ''", "last_promote INTEGER DEFAULT 0",
                 "game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
                 "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "verified INTEGER DEFAULT 0",
-                "badge TEXT DEFAULT ''"):
+                "badge TEXT DEFAULT ''", "coins INTEGER DEFAULT 0", "last_bonus INTEGER DEFAULT 0"):
         try:
             q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -1228,6 +1228,13 @@ def award_xp(uid, event_key, xp, meta=""):
     return True
 
 
+def award_coins(uid, n, reason=""):
+    """Начисляет койны на серверный баланс (users.coins). Только положительные."""
+    if not uid or n <= 0:
+        return
+    q("UPDATE users SET coins=COALESCE(coins,0)+? WHERE user_id=?", (int(n), uid))
+
+
 def profile_stats(uid):
     now = int(time.time())
     ads = q("""SELECT COUNT(*) AS total,
@@ -1797,6 +1804,7 @@ async def approve_ad(bot: Bot, ad, actor_id):
                 pass
         return False, "Уже обработано"
     award_xp(ad["user_id"], f"ad_approved:{ad_id}", 10, ad["title"])
+    award_coins(ad["user_id"], 10)
     log_moderation(ad_id, actor_id, "approve", "", 0)
     who = await actor_name(bot, actor_id)
     await mod_log(bot, log_block("Объявление одобрено и опубликовано",

@@ -5,6 +5,7 @@ import hmac
 import json
 import logging
 import os
+import random
 import re
 import time
 import uuid
@@ -241,7 +242,8 @@ async def start(B, bot, port):
             pass
     for col in ("game_nick TEXT DEFAULT ''", "game_id TEXT DEFAULT ''", "tg_link INTEGER DEFAULT 1",
                 "game_nick_h TEXT DEFAULT ''", "game_id_h TEXT DEFAULT ''", "theme TEXT DEFAULT ''",
-                "access INTEGER DEFAULT 0", "rules_accepted INTEGER DEFAULT 0"):
+                "access INTEGER DEFAULT 0", "rules_accepted INTEGER DEFAULT 0",
+                "coins INTEGER DEFAULT 0", "last_bonus INTEGER DEFAULT 0"):
         try:
             B.q(f"ALTER TABLE users ADD COLUMN {col}")
         except Exception:
@@ -2217,7 +2219,90 @@ async def start(B, bot, port):
         ok, msg = await B.mark_sold_ad(bot, ad, request["user"]["id"])
         if not ok:
             return web.json_response({"error": msg or "Не удалось снять"}, status=409)
-        return web.json_response({"ok": True})
+        B.q("UPDATE users SET coins=COALESCE(coins,0)+20 WHERE user_id=?", (request["user"]["id"],))
+        return web.json_response({"ok": True, "coins": 20})
+
+    # ======================= КОЙНЫ И КАЗИНО =======================
+    # Монеты живут на сервере (users.coins) — читерить баланс нельзя.
+    # Начисления: +10 за одобренное объявление, +20 за «Продано», бонус раз в день.
+    # Казино: результат считает сервер, клиент только анимирует.
+
+    _CZ_RED = {1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36}
+
+    def _cz_win(key, n):
+        """Выигрышная ли ставка key при выпавшем числе n (0–36)."""
+        if key == "n0":
+            return n == 0
+        if key.startswith("n"):
+            return n == int(key[1:])
+        if key.startswith("row"):
+            return n > 0 and n % 3 == (3 - int(key[3])) % 3
+        if key.startswith("d"):
+            return 0 < n <= int(key[1]) * 12
+        if key == "low":
+            return 1 <= n <= 18
+        if key == "high":
+            return 19 <= n <= 36
+        if key == "even":
+            return n > 0 and n % 2 == 0
+        if key == "odd":
+            return n % 2 == 1
+        if key == "red":
+            return n in _CZ_RED
+        if key == "black":
+            return n > 0 and n not in _CZ_RED
+        return False
+
+    async def coins_get(request):
+        r = B.q("SELECT COALESCE(coins,0) AS c FROM users WHERE user_id=?",
+                (request["user"]["id"],), "one")
+        return web.json_response({"coins": (r or {}).get("c") or 0})
+
+    async def coins_bonus(request):
+        uid = request["user"]["id"]
+        today = int(time.time() // 86400)
+        r = B.q("SELECT last_bonus FROM users WHERE user_id=?", (uid,), "one")
+        if r and (r["last_bonus"] or 0) >= today:
+            return err("Бонус уже получен сегодня — возвращайся завтра", 429)
+        amt = 20 + random.randint(0, 30)
+        B.q("UPDATE users SET coins=COALESCE(coins,0)+?, last_bonus=? WHERE user_id=?",
+            (amt, today, uid))
+        return web.json_response({"ok": True, "coins": amt})
+
+    async def casino_spin(request):
+        uid = request["user"]["id"]
+        try:
+            bets = (await request.json()).get("bets") or {}
+        except Exception:
+            return err("Ошибка")
+        if not isinstance(bets, dict) or len(bets) > 60:
+            return err("Ставки не распознаны")
+        clean_bets, total = {}, 0
+        for k, v in bets.items():
+            key = str(k)
+            ok_key = key == "n0" or (key.startswith("n") and key[1:].isdigit() and 1 <= int(key[1:]) <= 36) \
+                or key in ("row0", "row1", "row2", "d1", "d2", "d3", "low", "even", "red", "black", "odd", "high")
+            if not ok_key:
+                return err("Неизвестная ставка")
+            try:
+                amt = int(v)
+            except (TypeError, ValueError):
+                return err("Ставка не число")
+            if amt < 1 or amt > 100000:
+                return err("Ставка от 1 до 100 000")
+            clean_bets[key] = amt
+            total += amt
+        if total < 1:
+            return err("Сделай ставку")
+        num = random.randint(0, 36)
+        payout = sum(amt * (35 if k.startswith("n") else 2)
+                     for k, amt in clean_bets.items() if _cz_win(k, num))
+        rows = B.q("UPDATE users SET coins=coins-?+? WHERE user_id=? AND COALESCE(coins,0)>=?",
+                   (total, payout, uid, total), "rows")
+        if not rows:
+            return err("Не хватает койнов — продай объявление или забери ежедневный бонус", 402)
+        return web.json_response({"ok": True, "number": num, "payout": payout,
+                                  "total": total, "net": payout - total})
 
     # ======================= УМНЫЙ ШТАБ: ДОПОЛНИТЕЛЬНЫЕ ЭНДПОИНТЫ =======================
 
@@ -2455,7 +2540,7 @@ async def start(B, bot, port):
     app.add_routes([
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
-        web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold),
+        web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/casino", casino_spin),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),
         web.post("/api/fav", fav), web.post("/api/view", view), web.post("/api/report", report), web.post("/api/bug", bug_report), web.get("/api/staff/queue", queue),
