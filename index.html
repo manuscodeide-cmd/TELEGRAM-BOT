@@ -453,7 +453,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .avatar.xs{width:28px;height:28px;font-size:12px}
 div.avatar{display:grid;place-items:center;color:var(--muted)}
 .av-letter{display:grid;place-items:center;font-weight:750;color:#fff;text-transform:uppercase;user-select:none}
-.prof{display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.prof{display:flex;gap:14px;align-items:center;flex-wrap:wrap;background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--sh-card);margin-bottom:14px}
 .prof .who{min-width:0;flex:1 1 calc(100% - 80px)}
 .prof .who b{display:block;font-size:18px;overflow-wrap:anywhere}
 .prof .who small{color:var(--muted);font-size:12px}
@@ -738,8 +738,9 @@ html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,tra
 /* эмблемы марок — единый аккуратный чип во всех темах */
 html[data-theme] .mke,html[data-theme] .veh-mke{background:var(--surface2);border:1px solid var(--line2);border-radius:var(--radius-sm);padding:2px;box-sizing:border-box}
 html[data-theme] .mke-w,html[data-theme] .veh-mke.mke-w{background:color-mix(in srgb,var(--text) 82%,transparent);border-color:transparent}
+/* Graphite: эмблемы не инвертируем — все логотипы на светлой плашке, цвета брендов сохраняются */
+html[data-theme="graphite"] .mke,html[data-theme="graphite"] .veh-mke{background:#edf0f4;border-color:#e2e6ec}
 html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{background:#2b2e35;border-color:#2b2e35}
-html[data-theme="graphite"] .mke-dk,html[data-theme="graphite"] .veh-mke.mke-dk,html[data-theme="graphite"] .mke-pl,html[data-theme="graphite"] .veh-mke.mke-pl{filter:brightness(0) invert(1)}
 .mke-lg{width:38px;height:38px;object-fit:contain;flex:none}
 .cat-wrap{display:flex;gap:10px;height:62vh}
 .cat-makes{width:40%;min-width:120px;overflow-y:auto;border-right:1px solid var(--line);padding-right:8px;display:flex;flex-direction:column;gap:2px}
@@ -920,12 +921,12 @@ html[data-theme="dark"]{--bg:#101b22;--surface:#192830;--surface2:#22343e;--line
  /* Каталог сервера 14 */
  .head .market-brand{display:flex;flex-direction:column;min-width:0;line-height:1.2;gap:3px}
  .market-brand small{color:var(--muted);font-size:11px;font-weight:550;letter-spacing:.01em}
- .head .search{border-radius:13px;margin-bottom:10px}
+ .head .search{border-radius:999px;margin-bottom:10px}
  .head .rq{max-height:76px;overflow:auto}
  .catsbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px max(12px,calc((100% - 1096px)/2));row-gap:0}
  .catsbar .chips{min-width:0;flex:1;padding:0;gap:4px}
  .catsbar .chips:last-child{flex-basis:100%;margin-top:7px}
- .catsbar .chip,.catalog-open{border-radius:10px;padding:9px 11px;font-size:13px;border:0;color:var(--muted)}
+ .catsbar .chip,.catalog-open{border-radius:999px;padding:9px 15px;font-size:13px;border:0;color:var(--muted)}
  .catsbar .chip.on{color:var(--accent-ink);background:var(--accent)}
  .catalog-open{display:flex;align-items:center;gap:6px;flex:none;background:var(--surface2);color:var(--text);font-weight:650;min-height:40px}
  .catalog-open svg{width:17px;height:17px}
@@ -934,11 +935,11 @@ html[data-theme="dark"]{--bg:#101b22;--surface:#192830;--surface2:#22343e;--line
  .catalog-options button.on{border-color:var(--accent);background:var(--accent-soft)}
  .catalog-options svg{color:var(--accent)}
  .bar .tools{margin-top:0;gap:6px}.bar #cnt{white-space:normal;overflow-wrap:anywhere;font-size:12px}
- .bar .tools .sbtn{max-width:34%;padding:8px 10px;border-radius:10px}
- .bar .filter-clear{flex:none;width:34px;height:34px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+ .bar .tools .sbtn{max-width:34%;padding:8px 10px;border-radius:999px}
+ .bar .filter-clear{flex:none;width:34px;height:34px;display:grid;place-items:center;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius-sm)}
  .bar .filter-clear svg{width:15px;height:15px}
- .kinds{gap:3px;background:var(--surface);padding:3px;border-radius:13px;border:1px solid var(--line)}
- .kinds .sbtn{border:0;border-radius:10px;padding:8px 4px}
+ .kinds{gap:3px;background:var(--surface);padding:3px;border-radius:var(--radius);border:1px solid var(--line)}
+ .kinds .sbtn{border:0;border-radius:calc(var(--radius) - 5px);padding:8px 4px}
  .grid{padding-top:12px;gap:12px}.tile{border-radius:16px;box-shadow:none;border:1px solid var(--line)}
  .tile .price{font-size:clamp(15px,4vw,19px);letter-spacing:-.025em}
  .tile .sub{flex-wrap:wrap;gap:4px 10px}
@@ -1076,11 +1077,12 @@ html[data-theme="paper"] .tile .tb{padding:14px}
 html[data-theme="paper"] .tile .price{font-family:Georgia,serif;font-size:20px;font-weight:600}
 html[data-theme="paper"] .pic{background:#e9e5dc}
 html[data-theme="paper"] .head{background:#fffdf8}
-html[data-theme="paper"] .chip,html[data-theme="paper"] .sbtn{border-radius:6px}
+html[data-theme="paper"] .chip{border-radius:999px}
+html[data-theme="paper"] .sbtn{border-radius:var(--radius-sm)}
 html[data-theme="paper"] .nav{border-radius:0;box-shadow:0 -4px 20px rgba(40,38,31,.035)}
 /* Slate: spacious, soft elevation, rounded controls and blue-grey structure. */
 html[data-theme="slate"] .head{border-radius:0 0 20px 20px;padding-bottom:4px}
-html[data-theme="slate"] .search{border-radius:14px;background:#eef2f6}
+html[data-theme="slate"] .search{border-radius:999px;background:#eef2f6}
 html[data-theme="slate"] .tile{border-radius:20px;box-shadow:0 8px 24px rgba(47,65,84,.07)}
 html[data-theme="slate"] .tile .pic{aspect-ratio:1/1!important}
 html[data-theme="slate"] .tile .tb{padding:14px}
@@ -2169,10 +2171,7 @@ function loadAdExtras(a,box,fromMine){
             watch.textContent=st.watching?'Следишь за ценой':'Следить за ценой';watch.classList.toggle('on',st.watching)}
           catch(e){toast(e.message)}watch.disabled=false}},
           st.watching?'Следишь за ценой':'Следить за ценой');
-        const offer=h('button',{class:'btn sec',type:'button',style:'flex:1',onclick:()=>offerSheet(a)},'Предложить цену');
-        const mo=st.my_offer;
-        const moTxt=mo?h('div',{class:'hint',style:'margin-top:8px'},'Твоё предложение: '+fmt(mo.amount)+' ₽ — '+({new:'на рассмотрении',accepted:'принято продавцом!',declined:'отклонено'}[mo.status]||mo.status)):null;
-        kids.push(h('div',{class:'card',style:'padding:12px'},h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},watch,st.reserved||a.kind!=='sell'?null:offer),moTxt,st.reserved?h('p',{class:'hint'},'По объявлению уже согласована сделка.'):null));
+        kids.push(h('div',{class:'card',style:'padding:12px'},h('div',{style:'display:flex;gap:8px;flex-wrap:wrap'},watch),st.reserved?h('p',{class:'hint',style:'margin-top:8px'},'По объявлению уже согласована сделка.'):null));
       }
     }
     if(st.my_deal)kids.push(h('button',{class:'btn sec',type:'button',onclick:()=>dealsSheet(false)},'Открыть мою сделку'));
@@ -2183,19 +2182,6 @@ async function offerAct(o,action,box,fromMine,a){
   try{await post('/api/offer/act',{id:o.id,action});toast(action==='accept'?'Предложение принято':'Отклонено');haptic('medium');
     if(box.isConnected)loadAdExtras(a,box,fromMine)}
   catch(e){toast(e.message)}
-}
-function offerSheet(a){
-  const s=sheetShell('Предложить цену');s.body.classList.add('f');
-  const inp=h('input',{type:'text',inputmode:'decimal',placeholder:'Сумма: 20.000.000, 3.5кк или 3кк',maxlength:20,autocomplete:'off'});
-  livePriceFormat(inp);
-  const err=h('div',{class:'err'});
-  const go=h('button',{class:'btn',type:'button'},'Отправить предложение');
-  go.onclick=async()=>{const n=parsePrice(inp.value);if(!n||n<1){err.textContent='Введи сумму — например 3500000 или 3кк';return}
-    go.disabled=true;err.textContent='';
-    try{await post('/api/offer',{id:a.id,amount:n});toast('Предложение отправлено продавцу');haptic('medium');s.close()}
-    catch(e){err.textContent='// '+e.message;go.disabled=false}};
-  inp.onkeydown=e=>{if(e.key==='Enter')go.onclick()};
-  s.body.append(h('div',{class:'hint'},'«'+(a.title||'Объявление')+'» · сейчас '+a.price+'. Продавец увидит предложение и сможет принять или отклонить.'),inp,err,go);
 }
 function contactCard(r,a){
   const row=(label,val,extra)=>val?h('div',{class:'row'},h('div',{},h('small',{},label),h('b',{},val)),extra):null;
