@@ -1951,7 +1951,7 @@ function openProfile(uid){
       gpRow('Игровой номер',p.game_id?fmtGameId(p.game_id):'','','phone'),
       gpRow('Telegram',p.tg_link===false?'отключён':'привязан','','tg')]);
     const starBtn=p.id===S.me.id?null:(()=>{const b=h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',style:'width:42px;height:42px',onclick:()=>toggleSellerFav(p,b)},svg('star'));return b})();
-    sh.querySelector('.pad').replaceChildren(
+    sh.querySelector('.pad').replaceChildren(...[
       h('div',{class:'prof'},avDot(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
       p.live&&p.stream_url?h('button',{class:'btn',style:'display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px',onclick:()=>{tg&&tg.openLink?tg.openLink(p.stream_url):window.open(p.stream_url,'_blank')}},svg('video'),'● Сейчас в эфире — смотреть'):null,
       gpRows,
@@ -1965,7 +1965,7 @@ function openProfile(uid){
         h('div',{class:'stat'},h('b',{},st.reviews_given||0),h('span',{},'оставлено'))),
       ach.length?h('div',{class:'badges',style:'margin-top:12px'},...ach):null,
       (()=>{const own=S.ads.filter(x=>x.seller_id===uid&&x.status==='active');return own.length?h('div',{style:'margin:18px -16px 0'},h('h3',{style:'margin:0 16px 10px;font-size:15px'},'Объявления продавца · '+own.length),h('div',{class:'grid'},own.map(tile))):null})(),
-      p.member_since?h('div',{class:'hint',style:'margin-top:12px'},'На доске с '+new Date(p.member_since*1000).toLocaleDateString('ru')):null);
+      p.member_since?h('div',{class:'hint',style:'margin-top:12px'},'На доске с '+new Date(p.member_since*1000).toLocaleDateString('ru')):null].filter(Boolean));
   }).catch(e=>{sh.querySelector('.pad').replaceChildren(h('div',{class:'empty'},e.message))});
 }
 
@@ -2051,7 +2051,7 @@ function openAd(a,fromMine){
   let carMoved=false;
   const car=h('div',{class:'car'+(a.category==='Номера'?' plate-carousel':'')+(a.status==='sold'?' sold':'')}),carTrack=h('div',{class:'car-t'});
   carTrack.append(...a.photos.map((p,i)=>{const s=h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}});s.append(progressive(a.thumbs[i]||a.photos[i],p));return s}));
-  car.append(carTrack,a.status==='sold'?h('div',{class:'tag'},'Продано'):null);
+  car.append(carTrack);if(a.status==='sold')car.append(h('div',{class:'tag'},'Продано'));
   const dots=h('div',{class:'dots'},a.photos.map((_,i)=>h('i',{class:i?'':'on'})));
   car.addEventListener('pointerdown',()=>{carMoved=false});
   dragStrip(car,carTrack,Math.max(1,a.photos.length),i=>{[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i))},m=>{if(m)carMoved=true});
@@ -2334,7 +2334,7 @@ function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни ввод�
     const qs=vehQueries(input.value);const q=qs[0];
     const P=typeof pool==='function'?pool():pool;
     const items=q?P.filter(v=>{const n=vehQuery(v);return qs.some(x=>n.includes(x))}):P.slice(0,80);
-    list.replaceChildren(...(items.length?items.slice(0,100).map(v=>{const mk=CAR_INDEX[carNorm(v)]?carMake(v):'';return h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},mkImgEl(mk),h('span',{class:'veh-nm'},v))}):h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')));
+    list.replaceChildren(...(items.length?items.slice(0,100).map(v=>{const mk=CAR_INDEX[carNorm(v)]?carMake(v):'';return h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},mkImgEl(mk),h('span',{class:'veh-nm'},v))}):[h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')]));
     list.style.display='block';
   };
   input.addEventListener('focus',show);
