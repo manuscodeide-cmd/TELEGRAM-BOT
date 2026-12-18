@@ -806,7 +806,18 @@ const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Objec
 function closeSheet(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
 function closeView(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
 const root=document.getElementById('root');
-function toast(m){const t=h('div',{class:'toast'},m);document.body.append(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),260)},3000)}
+function toast(m){
+  const t=h('div',{class:'toast'},m);document.body.append(t);
+  let sy=null,dy=0,moved=false;
+  const kill=ui=>{if(t._dead)return;t._dead=1;if(ui)haptic('light');t.classList.add('out');setTimeout(()=>t.remove(),260)};
+  t.addEventListener('pointerdown',e=>{sy=e.clientY;moved=false;dy=0;t.style.transition='none';t.setPointerCapture&&t.setPointerCapture(e.pointerId)});
+  t.addEventListener('pointermove',e=>{if(sy==null)return;dy=e.clientY-sy;if(dy<0){moved=true;t.style.transform='translateY('+Math.max(dy,-80)+'px)';t.style.opacity=String(Math.max(.15,1+dy/120))}});
+  const up=e=>{if(sy==null)return;const d=e&&e.clientY!=null?e.clientY-sy:dy;sy=null;
+    t.style.transition='';t.style.transform='';t.style.opacity='';
+    if(d<-24||(!moved&&Math.abs(d)<10))kill(true)};
+  t.addEventListener('pointerup',up);t.addEventListener('pointercancel',up);
+  setTimeout(kill,4500);
+}
 async function api(p,o={}){
   const headers={'X-Init-Data':tg?tg.initData:'',...(o.headers||{})};
   if(typeof o.body==='string'&&!(o.headers&&o.headers['Content-Type']))headers['Content-Type']='application/json';
@@ -1239,6 +1250,15 @@ function sheetShell(title,locked){
   const body=h('div',{class:'pad'});
   sh.append(h('div',{class:'top'},locked?null:h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},title)),body);
   document.body.append(sh);
+  if(!locked){ // свайп вниз закрывает шторку — как в Telegram
+    let sy=0,dy=0,on=false;
+    sh.addEventListener('touchstart',e=>{if(sh.scrollTop<=0){sy=e.touches[0].clientY;on=true;dy=0}},{passive:true});
+    sh.addEventListener('touchmove',e=>{if(!on)return;dy=e.touches[0].clientY-sy;
+      if(dy>0){e.preventDefault();sh.style.transition='none';sh.style.transform='translateY('+Math.min(dy,140)+'px)'}},{passive:false});
+    const end=()=>{if(!on)return;on=false;sh.style.transition='';const d=dy;sh.style.transform='';
+      if(d>90){haptic('light');close()}};
+    sh.addEventListener('touchend',end);sh.addEventListener('touchcancel',end);
+  }
   if(!locked&&tg&&tg.BackButton){tg.BackButton.show()}
   return {sh,body,close};
 }
