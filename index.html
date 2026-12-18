@@ -1341,7 +1341,7 @@ function notifSheet(){
 /* ---------- трансляции (привилегии ютубер/стример) ---------- */
 function streamCard(){
   const box=h('div',{class:'f box'});
-  box.append(h('h3',{},'Трансляции'),h('div',{class:'hint',style:'margin-bottom:10px'},'Вставь ссылку на Twitch или YouTube и включай «В эфире» — подписчики получат уведомление в колокольчике.'));
+  box.append(h('h3',{},'Трансляции'),h('div',{class:'hint',style:'margin-bottom:10px'},'Встави ссылку на Twitch или YouTube и включай «В эфире» — уведомление получат все игроки в колокольчик, а подписчики ещё и в Telegram.'));
   const body=h('div',{class:'hint'},'Загрузка…');
   box.append(body);
   api('/api/stream').then(r=>{
@@ -1357,7 +1357,7 @@ function streamCard(){
       if(want&&!r.url&&!url.value.trim())return toast('Сначала сохрани ссылку на трансляцию');
       const x=await post('/api/stream',{url:url.value||undefined,live:want});
       r.url=x.url;r.live=x.live;r.subs=x.subs;
-      toast(want?(x.notified?('Уведомление ушло '+x.notified+' '+plural(x.notified,['подписчику','подписчикам','подписчикам'])+'.'):'Включил эфир — подписчиков пока нет'):'Эфир выключен');
+      toast(want?(x.notified?('Эфир включён — уведомление ушло '+x.notified+' '+plural(x.notified,['игроку','игрокам','игрокам'])+'.'):'Включил эфир'):'Эфир выключен');
       paint(x.live);
     }catch(e){toast(e.message)}finally{liveBtn.disabled=false}};
     paint(r.live);

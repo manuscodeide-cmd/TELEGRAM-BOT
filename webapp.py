@@ -839,12 +839,17 @@ async def start(B, bot, port):
             kind = "Стример" if u.get("privilege") == "streamer" else "Ютубер"
             fans = B.q("SELECT user_id FROM fav_sellers WHERE seller_id=? AND notify=1 AND user_id<>?",
                        (uid, uid), "all")
-            for f in fans:
-                B.q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
-                       VALUES (?,?,?,?,?,?,0)""",
-                    (f["user_id"], "stream", f"{kind} в эфире",
-                     f"{who} начал прямой эфир — заходи смотреть", url, now))
-                notified += 1
+            # Колокольчик — всем игрокам доски: каждый узнает, что начался эфир.
+            # Личку в Telegram шлём только подписчикам — не спамим всем подряд.
+            allu = B.q("SELECT user_id FROM users WHERE user_id<>? LIMIT 5000", (uid,), "all")
+            title = f"{kind} в эфире"
+            text = f"{who} начал прямой эфир — заходи смотреть"
+            for i in range(0, len(allu), 1000):
+                chunk = allu[i:i + 1000]
+                vals = ",".join(["(?,?,?,?,?,?,0)"] * len(chunk))
+                B.q("INSERT INTO notifications (user_id, kind, title, text, link, ts, read) VALUES " + vals,
+                    tuple(v for u2 in chunk for v in (u2["user_id"], "stream", title, text, url, now)))
+            notified = len(allu)
             # То же самое в Telegram — с кнопкой, которая сразу открывает эфир
             if url and fans:
                 kb = B.InlineKeyboardMarkup(inline_keyboard=[[
@@ -858,12 +863,8 @@ async def start(B, bot, port):
                         await asyncio.sleep(0.05)   # не упираемся в flood-лимиты
                     except Exception:
                         pass   # юзер не запускал бота/заблокировал — пропускаем
-            # не раздуваем таблицу: старше 90 дней и сверх 300 на юзера чистим
+            # не раздуваем таблицу: старше 90 дней чистим
             B.q("DELETE FROM notifications WHERE ts<?", (now - 90 * 86400,))
-            for f in fans:
-                B.q("""DELETE FROM notifications WHERE user_id=? AND id NOT IN
-                       (SELECT id FROM notifications WHERE user_id=? ORDER BY ts DESC LIMIT 300)""",
-                    (f["user_id"], f["user_id"]))
         subs = B.q("SELECT COUNT(*) AS n FROM fav_sellers WHERE seller_id=? AND notify=1", (uid,), "one")["n"]
         return web.json_response({"ok": True, "url": url, "live": live, "subs": subs or 0,
                                   "notified": notified})
