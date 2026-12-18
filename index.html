@@ -121,7 +121,7 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px}
 @media(min-width:480px) and (max-width:699px){.grid{grid-template-columns:repeat(3,1fr)}}
 @media(min-width:700px){.grid{grid-template-columns:repeat(4,1fr);max-width:960px;margin:0 auto}}
-.tile{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;position:relative;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;box-shadow:var(--sh-card);content-visibility:auto;contain-intrinsic-size:auto 340px}
+.tile{background:var(--surface);border:1px solid var(--line2);border-radius:var(--radius);overflow:hidden;position:relative;display:flex;flex-direction:column;cursor:pointer;transition:transform .15s ease,box-shadow .15s ease;box-shadow:var(--sh-card)}
 .tile.vip{animation:vipGlow 2.8s ease-in-out infinite}
 @keyframes vipGlow{0%,100%{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 40%,transparent),var(--sh-card)}50%{box-shadow:0 0 0 1.5px color-mix(in srgb,var(--accent) 75%,transparent),0 8px 26px color-mix(in srgb,var(--accent) 28%,transparent)}}
 @media(prefers-reduced-motion:reduce){.tile.vip{animation:none}}
