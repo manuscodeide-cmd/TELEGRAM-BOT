@@ -1070,13 +1070,6 @@ async def _deliver(bot, item):
         except Exception as e:
             logging.warning("Уведомление не доставлено в %s: %s", target, e)
     if delivered:
-        # «Открытка» — случайный отрывок текста песни уходит в админ-чат следом за логом
-        ly = _lyric()
-        if ly:
-            try:
-                await bot.send_message(targets[0], f"<i>«{ly}»</i>")
-            except Exception as e:
-                logging.info("Строка песни к логу не отправлена: %s", e)
         return
     # Ни один чат не принял — временный сбой? Возвращаем в очередь (до 5 кругов).
     if tries < 5:
@@ -2478,6 +2471,9 @@ async def deploy_changelog(bot):
         out += [f"    • {esc(m)}" for m in groups[mark][:10]]
         out.append("")
     out += ["Приятной игры на Radmir RP!"]
+    ly = _lyric()
+    if ly:
+        out += ["", f"<i>«{ly}»</i>"]
     text = f"{BRAND}\n{DIV}\n\n" + "\n".join(out)
     # Доставка — через общую очередь уведомлений: сообщение уйдёт во ВСЕ
     # чаты-приёмники (канал журнала + чат модерации) с ретраями при сбое.
