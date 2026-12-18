@@ -740,9 +740,10 @@ html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,tra
 /* эмблемы марок — плашка в цвете темы: на светлых тонированная, в Graphite тёмная */
 html[data-theme] .mke,html[data-theme] .veh-mke{background:color-mix(in srgb,var(--accent) 9%,var(--surface));border:1px solid color-mix(in srgb,var(--accent) 24%,var(--line));border-radius:var(--radius-sm);padding:2px;box-sizing:border-box}
 html[data-theme] .mke-w,html[data-theme] .veh-mke.mke-w{background:color-mix(in srgb,var(--text) 82%,transparent);border-color:transparent}
-/* Graphite: цветные логотипы на тёмной плашке; тёмные/серебряные эмблемы — на светлой, белые — на тёмной */
-html[data-theme="graphite"] .mke-dk,html[data-theme="graphite"] .mke-pl{background:#edf0f4;border-color:#e2e6ec}
-html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{background:#2b2e35;border-color:#2b2e35}
+/* Graphite: все эмблемы на тёмных плашках темы; тёмные/серебряные логотипы — на серой плашке посветлее (не белой!), цветные и белые — на тёмной */
+html[data-theme="graphite"] .mke,html[data-theme="graphite"] .veh-mke{background:var(--surface2);border-color:var(--line)}
+html[data-theme="graphite"] .mke-dk,html[data-theme="graphite"] .mke-pl{background:#4a515c;border-color:#4a515c}
+html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{background:var(--surface2);border-color:var(--line)}
 .mke-lg{width:38px;height:38px;object-fit:contain;flex:none}
 .cat-wrap{display:flex;gap:10px;height:62vh}
 .cat-makes{width:40%;min-width:120px;overflow-y:auto;border-right:1px solid var(--line);padding-right:8px;display:flex;flex-direction:column;gap:2px}
@@ -1067,6 +1068,7 @@ html[data-theme="graphite"] .kinds .sbtn,html[data-theme="graphite"] .sort .sbtn
 html[data-theme="graphite"] .tile{border-color:#30353d;border-radius:var(--radius)}
 html[data-theme="graphite"] .badge{background:var(--surface2);border-color:var(--line);color:#c7ccd4}
 html[data-theme="graphite"] .badge.lvl-1{background:var(--surface2);color:#c7ccd4}
+html[data-theme="graphite"] .badge.lvl-50{background:#fbbf24;border-color:#fbbf24;color:#202329}
 html[data-theme="graphite"] .v-badge{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 16%,transparent)}
 html[data-theme="graphite"] .tile .tb{padding:10px}
 html[data-theme="graphite"] .pic .n,html[data-theme="graphite"] .tag{background:#20242a;color:#c4cbd5;border-color:#3a414c}
