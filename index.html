@@ -369,7 +369,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .admin-sec h3{margin:0 0 8px;font-size:14px}
 
 /* ---------- просмотр фото ---------- */
-.view{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(9,9,11,.6);animation:viewIn .18s ease}
+.view{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(9,9,11,.6);animation:viewIn .18s ease;transition:opacity .18s ease}
+.view.out{opacity:0;pointer-events:none}
 .view .strip{flex:none;width:100%;height:100%;overflow:hidden;background:transparent;touch-action:none;transition:width .2s,height .2s}
 .view .strip-t{display:flex;height:100%;will-change:transform}
 .view .strip-t>div{flex:0 0 100%;width:100%;height:100%;overflow:hidden}
@@ -535,7 +536,8 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .field-err{color:var(--danger);font-size:12px;margin-top:5px;display:none}
 .field-err.show{display:block}
 input.invalid{border-color:var(--danger)!important}
-.toast{position:fixed;left:16px;right:16px;top:calc(10px + env(safe-area-inset-top));background:var(--surface);color:var(--text);padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius);z-index:50;font-weight:550;box-shadow:var(--sh-pop);animation:toastIn .28s cubic-bezier(.2,.8,.3,1)}
+.toast{position:fixed;left:16px;right:16px;top:calc(10px + env(safe-area-inset-top));background:var(--surface);color:var(--text);padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius);z-index:50;font-weight:550;box-shadow:var(--sh-pop);animation:toastIn .28s cubic-bezier(.2,.8,.3,1);transition:opacity .25s ease,transform .25s ease}
+.toast.out{opacity:0;transform:translateY(-8px)}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* страховка от вылезания длинных строк */
@@ -800,8 +802,9 @@ const catIcon=v=>({'':'all','Транспорт':'car','Недвижимость
 const svg=(n,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');if(cls)s.setAttribute('class',cls);s.innerHTML=ICON[n];return s};
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n==='class')e.className=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v===true?'':String(v).replace(/^(null|undefined|None)$/,'')||'') }for(const c of k.flat()){if(c==null||c===false)continue;if(typeof c==='object'&&!c.nodeType)continue;const s=(typeof c==='string'||typeof c==='number')?String(c):null;if(s!=null&&(s==='null'||s==='undefined'||s==='None'))continue;e.append(c.nodeType?c:document.createTextNode(s==null?c:s))}return e};
 function closeSheet(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
+function closeView(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
 const root=document.getElementById('root');
-function toast(m){const t=h('div',{class:'toast'},m);document.body.append(t);setTimeout(()=>t.remove(),3000)}
+function toast(m){const t=h('div',{class:'toast'},m);document.body.append(t);setTimeout(()=>{t.classList.add('out');setTimeout(()=>t.remove(),260)},3000)}
 async function api(p,o={}){
   const headers={'X-Init-Data':tg?tg.initData:'',...(o.headers||{})};
   if(typeof o.body==='string'&&!(o.headers&&o.headers['Content-Type']))headers['Content-Type']='application/json';
@@ -857,11 +860,11 @@ const dmText=a=>a.kind==='buy'
 const ask=(m,cb)=>tg&&tg.showConfirm?tg.showConfirm(m,ok=>ok&&cb()):confirm(m)&&cb();
 
 /* ---------- фото: сначала миниатюра, потом оригинал ---------- */
-function lazyImg(src,alt='',fallback='',onload){
-  const i=h('img',{alt,decoding:'async',loading:'lazy'});
+function lazyImg(src,alt='',fallback='',onload,eager){
+  const i=h('img',{alt,decoding:'async',loading:eager?'eager':'lazy'});
   i.onload=()=>{i.classList.add('in');if(onload)onload(i)};
   i.onerror=()=>{if(fallback&&i.src!==location.origin+fallback){i.src=fallback;return}
-    i.replaceWith(h('div',{class:'none retry',role:'button','aria-label':'Фото не загрузилось — нажми, чтобы повторить',title:'Не загрузилось — нажми для повтора',onclick:function(){this.replaceWith(lazyImg(src,alt,fallback,onload))}},svg('img')))};
+    i.replaceWith(h('div',{class:'none retry',role:'button','aria-label':'Фото не загрузилось — нажми, чтобы повторить',title:'Не загрузилось — нажми для повтора',onclick:function(){this.replaceWith(lazyImg(src,alt,fallback,onload,eager))}},svg('img')))};
   i.src=src;return i
 }
 /* рамка госномера + текст → JPEG для объявления (рендер локально, без сторонних сервисов) */
@@ -1176,7 +1179,7 @@ function drawRecent(){
       drawRecent()}},svg('x'));
     return h('div',{class:'rc',role:'button',onclick:()=>openAd(a)},
       h('div',{class:'rc-in'},
-        h('div',{class:'rc-p'},a.thumbs&&a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos&&a.photos[0],im=>{const r=im.naturalWidth/im.naturalHeight;if(r>0.62&&r<1.75)im.parentElement.style.aspectRatio=r}):h('div',{class:'none'},svg(catIcon(a.category)))),
+        h('div',{class:'rc-p'},a.thumbs&&a.thumbs[0]?lazyImg(a.thumbs[0],'',a.photos&&a.photos[0],im=>{const r=im.naturalWidth/im.naturalHeight;if(r>0.62&&r<1.75)im.parentElement.style.aspectRatio=r},true):h('div',{class:'none'},svg(catIcon(a.category)))),
         h('span',{class:'rc-l'},a.title||a.price||'')),
       x)}));
 }
@@ -1521,7 +1524,7 @@ function openAd(a,fromMine){
       (()=>{const sim=S.ads.filter(x=>x.id!==a.id&&x.status==='active'&&x.category===a.category).slice(0,6);
         return sim.length?h('div',{style:'margin-top:18px'},h('h3',{style:'margin:0 0 10px;font-size:15px'},'Похожие объявления'),
           h('div',{class:'sim-row'},sim.map(x=>h('button',{class:'sim',type:'button',onclick:()=>{close();openAd(x)}},
-            h('div',{class:'sim-p'},x.thumbs&&x.thumbs[0]?lazyImg(x.thumbs[0],'',x.photos&&x.photos[0],im=>{const r=im.naturalWidth/im.naturalHeight;if(r>0.62&&r<1.75)im.parentElement.style.aspectRatio=r}):h('div',{class:'none'},svg(catIcon(x.category)))),
+            h('div',{class:'sim-p'},x.thumbs&&x.thumbs[0]?lazyImg(x.thumbs[0],'',x.photos&&x.photos[0],im=>{const r=im.naturalWidth/im.naturalHeight;if(r>0.62&&r<1.75)im.parentElement.style.aspectRatio=r},true):h('div',{class:'none'},svg(catIcon(x.category)))),
             h('div',{class:'sim-b'},h('b',{},x.price),h('span',{},x.title||'')))))):null})(),
       fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться')));
   const shareBtn=h('button',{class:'btn sec','aria-label':'Поделиться',onclick:()=>{if(a.share)copy(a.share);else copy('«'+(a.title||'Объявление')+'» — '+a.price+' · '+catLabel(a.category)+' · доска «Купи-продай»')}},svg('share'));
@@ -1541,7 +1544,7 @@ function contactCard(r,a){
   return h('div',{class:'card',style:'margin-top:0'},h('h3',{},'Контакты'),write,...(rows.length?rows:[h('p',{class:'desc'},'Контакты не указаны.')]));
 }
 function viewer(photos,i){
-  const v=h('div',{class:'view'},h('div',{onclick:()=>v.remove(),style:'position:absolute;inset:0'}));
+  const v=h('div',{class:'view'},h('div',{onclick:()=>closeView(v),style:'position:absolute;inset:0'}));
   const strip=h('div',{class:'strip'}),track=h('div',{class:'strip-t'});
   const dims=[];let dg=null,lastD=null,cur=i,zoom=1,zt=[0,0],ptrs=new Map(),pinch=null,lp=null;
   const actImg=()=>{const d=track.children[cur];return d?d.querySelector('img'):null};
@@ -1556,7 +1559,7 @@ function viewer(photos,i){
   };
   track.append(...photos.map((p,pi)=>{const d=h('div',{onclick:e=>e.stopPropagation()});const im=h('img',{src:p,alt:''});im.onload=()=>{dims[pi]=[im.naturalWidth,im.naturalHeight];if(pi===cur)fit()};im.onerror=()=>im.replaceWith(h('div',{class:'none',style:'width:100%;height:100%;display:grid;place-items:center'},svg('img')));d.append(im);return d}));
   strip.append(track);
-  const cl=h('button',{class:'cl',onclick:()=>v.remove(),'aria-label':'Закрыть'},svg('x'));
+  const cl=h('button',{class:'cl',onclick:()=>closeView(v),'aria-label':'Закрыть'},svg('x'));
   const navBtn=(dir,txt)=>h('button',{class:'cl',style:'top:auto;bottom:12px;'+(dir<0?'left:12px;right:auto':'right:12px'),onclick:()=>dg&&dg.go(cur+dir),'aria-label':dir<0?'Назад':'Вперёд'},txt);
   /* нижняя пилюля: точки-«шторки» + разделитель + счётчик — в стиле интерфейса */
   const dotEls=photos.map((_,j)=>h('i',{class:'vdot'+(j===i?' on':'')}));
