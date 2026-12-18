@@ -557,14 +557,12 @@ input.invalid{border-color:var(--danger)!important}
 /* ---------- сплэш ---------- */
 #splash{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;transition:opacity .5s ease,visibility .5s;background:var(--bg)}
 #splash.out{opacity:0;visibility:hidden;pointer-events:none}
-.sp-in{display:flex;flex-direction:column;align-items:center;text-align:center;color:var(--text);padding-bottom:6vh}
+.sp-in{display:flex;flex-direction:column;align-items:center;height:100%;padding:9vh 0 calc(7vh + env(safe-area-inset-bottom));color:var(--text)}
+.sp-top{display:flex;flex-direction:column;align-items:center}
+.sp-bot{margin-top:auto;display:flex;flex-direction:column;align-items:center;width:min(220px,56vw)}
 .sp-mark{position:relative;width:104px;height:104px;margin-bottom:24px;cursor:pointer;animation:spUp .8s cubic-bezier(.22,.61,.36,1) both}
 .sp-logo{width:104px;height:104px;display:block}
-.sp-ring{position:absolute;inset:-9px;width:calc(100% + 18px);height:calc(100% + 18px);transform:rotate(-90deg);pointer-events:none}
-.sp-ring circle{fill:none;stroke-width:3}
-.sp-ring-bg{stroke:var(--line)}
-.sp-ring-fg{stroke:var(--accent);stroke-linecap:round;stroke-dasharray:345.6;stroke-dashoffset:345.6;transition:stroke-dashoffset .3s cubic-bezier(.22,.61,.36,1)}
-.sp-name{font-size:14px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:34px;animation:spUp .8s .15s cubic-bezier(.22,.61,.36,1) both}
+.sp-name{font-size:14px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--muted);margin-bottom:6px;animation:spUp .8s .15s cubic-bezier(.22,.61,.36,1) both}
 .sp-line{width:min(220px,56vw);height:3px;border-radius:999px;background:var(--line);overflow:hidden;position:relative;animation:spUp .8s .3s cubic-bezier(.22,.61,.36,1) both}
 .sp-line i{position:absolute;top:0;bottom:0;left:0;width:0%;border-radius:999px;background:var(--accent);transition:width .35s cubic-bezier(.22,.61,.36,1)}
 .sp-pct{margin-top:10px;font-size:11px;font-weight:600;letter-spacing:.08em;color:var(--muted);font-variant-numeric:tabular-nums;animation:spUp .8s .45s cubic-bezier(.22,.61,.36,1) both}
@@ -677,7 +675,7 @@ input.invalid{border-color:var(--danger)!important}
 </head>
 <body>
 <div id="root"></div>
-<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-mark" id="spBadge"><img class="sp-logo" src="/logo.png" alt="Купи-продай" draggable="false"><svg class="sp-ring" viewBox="0 0 120 120" aria-hidden="true"><circle class="sp-ring-bg" cx="60" cy="60" r="55"/><circle class="sp-ring-fg" id="spRingFg" cx="60" cy="60" r="55"/></svg></div><div class="sp-name">Купи-продай</div><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div></div></div>
+<div id="splash"><div class="sp-credit" id="spCredit"><div class="cc"><b>Купи-продай</b><p class="cc-sub">Бота делал<br><b>Gena_nababkah</b> · <a href="https://t.me/ewu1x" target="_blank" rel="noopener">@ewu1x</a></p><button class="btn sec sm" id="spCreditX" type="button">Закрыть</button></div></div><div class="sp-in"><div class="sp-top"><div class="sp-mark" id="spBadge"><img class="sp-logo" src="/logo.png" alt="Купи-продай" draggable="false"></div><div class="sp-name">Купи-продай</div></div><div class="sp-bot"><div class="sp-line"><i id="spBar"></i></div><div class="sp-pct" id="spPct">1%</div></div></div>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
 <script src="/car_img.js?v=2"></script>
@@ -698,7 +696,7 @@ tgReady.then(()=>{tg=window.Telegram&&Telegram.WebApp;if(tg){try{tg.ready();tg.e
 const splashEl=document.getElementById('splash');
 const splashStart=Date.now();
 let splashDone=false;
-function hideSplash(){if(splashDone)return;splashDone=true;_spDone=true;_spPct=100;if(_spBar)_spBar.style.width='100%';if(_spPctEl)_spPctEl.textContent='100%';if(_spRing)_spRing.style.strokeDashoffset='0';clearInterval(_spJoke);splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),750)}
+function hideSplash(){if(splashDone)return;splashDone=true;_spDone=true;_spPct=100;if(_spBar)_spBar.style.width='100%';if(_spPctEl)_spPctEl.textContent='100%';clearInterval(_spJoke);splashEl.classList.add('out');setTimeout(()=>splashEl.remove(),750)}
 function splashReady(){setTimeout(hideSplash,Math.max(0,2000-(Date.now()-splashStart)))}
 /* пасхалка: 3 тапа по логотипу в левом верхнем углу сплэша — кто сделал бота */
 (function(){const b=document.getElementById('spBadge'),cr=document.getElementById('spCredit'),car=document.getElementById('spCar');
@@ -709,9 +707,9 @@ cr.addEventListener('click',e=>{if(e.target===cr||e.target.closest('#spCreditX')
 function spStatus(t){const el=document.getElementById('spStatus');if(el){el.textContent=t;el.classList.toggle('on',t==='Готово')}}
 /* прогресс 1→100% + шуточные статусы, если грузится долго */
 let _spPct=1,_spDone=false,_spJoke=null,_spBase='';
-const _spBar=document.getElementById('spBar'),_spPctEl=document.getElementById('spPct'),_spRing=document.getElementById('spRingFg'),_spRC=345.6;
+const _spBar=document.getElementById('spBar'),_spPctEl=document.getElementById('spPct');
 const SP_JOKES=['Фармим вирты на перекупе…','Торгуемся за Bentley…','Ждём байеров с кэшем…','Крутим карточки вRubin…','Перекуп у подъезда закончил…','Считаем фишки на района…','Объявления уже в пути…'];
-setInterval(()=>{if(_spDone)return;_spPct=Math.min(92,_spPct+Math.random()*2.6+0.5);if(_spBar)_spBar.style.width=_spPct+'%';if(_spPctEl)_spPctEl.textContent=Math.floor(_spPct)+'%';if(_spRing)_spRing.style.strokeDashoffset=(_spRC*(1-_spPct/100)).toFixed(1)},130);
+setInterval(()=>{if(_spDone)return;_spPct=Math.min(92,_spPct+Math.random()*2.6+0.5);if(_spBar)_spBar.style.width=_spPct+'%';if(_spPctEl)_spPctEl.textContent=Math.floor(_spPct)+'%'},130);
 function spJokes(on){clearInterval(_spJoke);_spJoke=null;if(!on)return;let k=0;_spJoke=setInterval(()=>{if(_spDone||Date.now()-splashStart<4500)return;const el=document.getElementById('spStatus');if(el&&_spBase)el.textContent=SP_JOKES[k++%SP_JOKES.length]},2400)}
 function spBase(t){_spBase=t;const el=document.getElementById('spStatus');if(el){el.textContent=t;el.classList.toggle('on',t==='Готово')}}
 setTimeout(hideSplash,6000);
