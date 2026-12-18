@@ -2810,6 +2810,26 @@ function rulesGate(onDone,key){
     h('div',{class:'rules'},h('ol',{},RULES.map(r=>h('li',{},r)))),
     h('label',{class:'chk'},ok,h('span',{class:'chk-box'}),'Я ознакомился и принимаю правила'),btn)));
 }
+/* ссылка на объявление для незарегистрированных: показываем лот, просим ключ для контактов */
+function adLanding(id){
+  api('/api/ad/'+id).then(j=>{
+    const a=j.ad;
+    headEl=h('div',{class:'head'},h('div',{class:'brand'},brandBtn('Купи-продай')));
+    const photo=a.photos&&a.photos[0]
+      ?h('div',{class:'rc-p',style:'border-radius:12px;overflow:hidden;margin-bottom:12px'},lazyImg((a.thumbs&&a.thumbs[0])||a.photos[0],'',a.photos[0],'',true))
+      :null;
+    const meta=h('div',{class:'meta'},
+      h('span',{},a.category+(a.subcategory?' · '+a.subcategory:'')),
+      h('span',{},ago(a.ts)));
+    const body=h('div',{class:'card',style:'padding:14px'},photo,
+      h('div',{class:'d-price'},a.price),
+      h('div',{class:'d-ttl'},a.title),
+      meta,
+      a.description?h('p',{class:'desc',style:'white-space:pre-wrap'},a.description):null,
+      h('div',{class:'hint',style:'margin-top:12px'},'Объявление видно по ссылке. Чтобы открыть контакты и написать продавцу — нужен ключ доступа: его выдаёт администрация.'));
+    root.replaceChildren(headEl,h('div',{class:'pad'},body));
+  }).catch(()=>{keyGate()});
+}
 function keyGate(){
   const inp=h('input',{type:'text',maxlength:20,placeholder:'KP-XXXX-XXXX-XXXX',autocomplete:'off',autocapitalize:'characters',spellcheck:'false'});
   const errb=h('div',{class:'err'});
@@ -2837,10 +2857,10 @@ async function load(){
     S.me=Object.assign({pending:0,profile:{}},await api('/api/me'));
     api('/api/coins').then(r=>{S.coins=r.coins||0}).catch(()=>{});
     spBase('Загрузка объявлений…');spJokes(true);
-    if(!S.me.access){S.loading=false;spStatus('Введите ключ доступа');splashReady();keyGate();return} // нет ключа — только экран входа
+    const _sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,_am=_sp&&/^ad_(\d+)$/.exec(_sp); // deep-link ?startapp=ad_ID
+    if(!S.me.access){S.loading=false;spStatus('Введите ключ доступа');splashReady();if(_am){adLanding(+_am[1])}else{keyGate()}return} // нет ключа — только экран входа, кроме ссылки на объявление
     if(!S.me.rules_accepted){S.loading=false;spStatus('Примите правила');splashReady();rulesGate(()=>load());return} // правила — один раз
     const feed=await api('/api/ads');spJokes(false);_spDone=true;_spPct=100;if(_spBar)_spBar.style.width='100%';if(_spPctEl)_spPctEl.textContent='100%';spBase('Готово');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);S.dataV=(S.dataV||0)+1;if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
-    const _sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,_am=_sp&&/^ad_(\d+)$/.exec(_sp); // deep-link ?startapp=ad_ID
     if(_am&&!S._adOpened){S._adOpened=1;const _aid=+_am[1],_ad=S.ads.find(x=>x.id===_aid);
       if(_ad)setTimeout(()=>openAd(_ad),300);
       else api('/api/ad/'+_aid).then(j=>{if(j&&j.ad)setTimeout(()=>openAd(j.ad),300)}).catch(()=>{})}

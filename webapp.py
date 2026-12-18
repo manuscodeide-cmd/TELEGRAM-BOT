@@ -375,7 +375,9 @@ async def start(B, bot, port):
                 return web.json_response({"error": "Доступ закрыт"}, status=403)
             # Доступ по ключу: без ключа открыты только /api/me и /api/key.
             # Staff (любая роль кроме user) ключ не требует.
-            if request.path not in ("/api/me", "/api/key", "/api/rules", "/api/version"):
+            # Одно объявление по прямой ссылке ad_ID доступно всем — так работает «Поделиться».
+            pub_ad = request.method == "GET" and re.fullmatch(r"/api/ad/\d+", request.path)
+            if request.path not in ("/api/me", "/api/key", "/api/rules", "/api/version") and not pub_ad:
                 acc = B.q("SELECT access FROM users WHERE user_id=?", (uid,), "one") or {}
                 if not acc.get("access") and B.role_name(uid) == "user":
                     return web.json_response({"error": "Нужен ключ доступа — введите его на экране входа"}, status=403)
