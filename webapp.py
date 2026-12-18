@@ -985,7 +985,8 @@ async def start(B, bot, port):
             i = int((await request.json())["id"])
         except (ValueError, KeyError, TypeError):
             return err("Ошибка")
-        if not B.q("SELECT 1 FROM ads WHERE id=?", (i,), "one"):
+        if not B.q("SELECT 1 FROM ads WHERE id=? AND status='active' AND (expires_at=0 OR expires_at>?)",
+                    (i, int(time.time())), "one"):
             return err("Объявление не найдено", 404)
         uid = request["user"]["id"]
         seen = B.q("SELECT 1 FROM views WHERE user_id=? AND ad_id=?", (uid, i), "one")

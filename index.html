@@ -2701,6 +2701,7 @@ function casinoView(){
     },85);
   };
   updTot();updGo();
+  api('/api/coins').then(r=>{const c=r.coins||0;if(c!==S.coins){S.coins=c;coinN.textContent=c+' ';updTot();updGo()}}).catch(()=>{});
   const wrap=h('div',{class:'cz-wrap'},bal,rules,
     h('div',{class:'cz-sec'},'Фишка — выбери номинал'),denWrap,betLine,histEl,
     grid,result,goBtn);
