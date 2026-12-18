@@ -482,16 +482,7 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 .pf-link .pf-lt b{display:block;font-size:14px;font-weight:650}
 .pf-link .pf-lt small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
 .pf-link>svg{width:16px;height:16px;color:var(--muted);flex:none}
-.th-opts{display:flex;flex-direction:column;gap:10px}
-.th-opt{display:flex;align-items:center;gap:12px;width:100%;background:var(--surface);border:1.5px solid var(--line);border-radius:var(--radius);padding:14px;text-align:left;color:var(--text);font:inherit;cursor:pointer;transition:border-color .15s,box-shadow .15s}
-.th-opt.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
-.th-opt .th-ic{width:40px;height:40px;border-radius:13px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;flex:none}
-.th-opt .th-ic svg{width:20px;height:20px}
-.th-opt .th-t{flex:1;min-width:0}
-.th-opt .th-t b{display:block;font-size:14.5px}
-.th-opt .th-t small{display:block;color:var(--muted);font-size:12px;margin-top:1px}
-.th-opt>svg{width:18px;height:18px;color:var(--accent);opacity:0;flex:none}
-.th-opt.on>svg{opacity:1}
+
 .ach-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .ach{border:1px solid var(--line2);border-radius:var(--radius);padding:11px 13px;background:var(--surface);box-shadow:var(--sh-card)}
 .ach .ach-t{display:flex;align-items:center;gap:7px;font-weight:650;font-size:13px}
@@ -1269,16 +1260,6 @@ function setTheme(t){document.documentElement.dataset.theme=t;try{localStorage.s
   document.querySelectorAll('.theme-btn').forEach(b=>{b.innerHTML='';b.append(svg(curTheme()==='dark'?'sun':'moon'))});
   const lbl=document.querySelector('.theme-lbl');if(lbl)lbl.textContent=curTheme()==='dark'?'Тёмная':'Светлая'}
 function themeBtn(){return h('button',{type:'button',class:'ib theme-btn','aria-label':'Сменить тему',onclick:()=>{haptic();setTheme(curTheme()==='dark'?'light':'dark')}},svg(curTheme()==='dark'?'sun':'moon'))}
-function themeSheet(){
-  const s=sheetShell('Оформление');s.body.classList.add('f');
-  const opt=(t,ic,t1,d1)=>{const b=h('button',{type:'button',class:'th-opt'+(curTheme()===t?' on':''),onclick:()=>{setTheme(t);[...s.body.querySelectorAll('.th-opt')].forEach(x=>x.classList.remove('on'));b.classList.add('on');haptic()}},
-    h('span',{class:'th-ic'},svg(ic)),h('span',{class:'th-t'},h('b',{},t1),h('small',{},d1)),svg('check'));
-    return b};
-  s.body.append(h('div',{class:'th-opts'},
-    opt('light','sun','Светлая','Белый фон, синий акцент'),
-    opt('dark','moon','Тёмная','Графитовый фон, мягкий синий')),
-    h('p',{class:'hint',style:'margin:12px 0 0'},'Тема сохраняется на этом устройстве.'));
-}
 function mountBell(){
   if(!headEl)return;
   let br=headEl.querySelector('.brand-r');
@@ -2190,7 +2171,6 @@ function profileMenu(){
     row('trophy','Достижения',got+' из '+all.length+' открыто',achSheet),
     row('flame','Активность',st.ads_total?st.ads_total+' '+plural(st.ads_total,['объявление','объявления','объявлений'])+' · '+st.ads_sold+' продано':'пока нет объявлений',activitySheet),
     row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Telegram включён',tgPrefsSheet),
-    row('contrast','Оформление',h('span',{class:'theme-lbl'},curTheme()==='dark'?'Тёмная':'Светлая'),themeSheet),
     row('check','Статусы','роль, привилегия и верификация',statusSheet),
     row('help','Нашли баг?','написать в поддержку',bugSheet));
 }
