@@ -3388,7 +3388,7 @@ function liveView(){
     box.replaceChildren(...items.map(it=>{
       const sold=it.kind==='sold';
       const who=(it.name||'Игрок').replace(/[^\w\sА-Яа-яЁё_-]/g,'').trim()||'Игрок';
-      const ttl=String(it.title||'').replace(/[ -�]/g,'').trim()||'Объявление';
+      const ttl=String(it.title||'').replace(/[\u0000-\u001f\uFFFD]/g,'').trim()||'Объявление';
       const row=h('div',{class:'live-row',role:'button'},
         h('div',{class:'live-ic'+(sold?' sold':'')},svg(sold?'check':'tag')),
         h('div',{class:'live-b'},
