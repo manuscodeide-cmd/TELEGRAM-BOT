@@ -1543,7 +1543,9 @@ function openAd(a,fromMine){
             h('div',{class:'sim-p'},x.thumbs&&x.thumbs[0]?lazyImg(x.thumbs[0],'',x.photos&&x.photos[0],im=>{const r=im.naturalWidth/im.naturalHeight;if(r>0.62&&r<1.75)im.parentElement.style.aspectRatio=r},true):h('div',{class:'none'},svg(catIcon(x.category)))),
             h('div',{class:'sim-b'},h('b',{},x.price),h('span',{},x.title||'')))))):null})(),
       fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться')));
-  const shareBtn=h('button',{class:'btn sec','aria-label':'Поделиться',onclick:()=>{if(a.share)copy(a.share);else copy('«'+(a.title||'Объявление')+'» — '+a.price+' · '+catLabel(a.category)+' · доска «Купи-продай»')}},svg('share'));
+  const shareBtn=h('button',{class:'btn sec','aria-label':'Поделиться',onclick:()=>{const u=a.share||'';const t='«'+(a.title||'Объявление')+'» — '+a.price+' · '+catLabel(a.category)+' · доска «Купи-продай»';
+    if(u&&tg&&tg.openTelegramLink){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent(t))}
+    else copy(u||t)}},svg('share'));
   if(!fromMine&&['active','sold'].includes(a.status))sh.append(h('div',{class:'dock'},likeBtn,shareBtn,reveal));
   else if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn,shareBtn));
   document.body.append(sh);

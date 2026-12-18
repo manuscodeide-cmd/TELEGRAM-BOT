@@ -235,7 +235,8 @@ async def start(B, bot, port):
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_reviews_seller ON reviews(seller_id)")
     for col in ("vip_until INTEGER DEFAULT 0", "tears INTEGER DEFAULT 0",
-                "qty INTEGER DEFAULT 1", "unit_price INTEGER DEFAULT 0"):
+                "qty INTEGER DEFAULT 1", "unit_price INTEGER DEFAULT 0",
+                "exp_notified INTEGER DEFAULT 0"):
         try:
             B.q(f"ALTER TABLE ads ADD COLUMN {col}")
         except Exception:

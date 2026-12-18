@@ -553,7 +553,8 @@ def init_db():
                 "vip_until INTEGER DEFAULT 0", "tears INTEGER DEFAULT 0",
                 "moderation_msg_ids TEXT DEFAULT '[]'", "moderated_at INTEGER DEFAULT 0",
                 "reject_reason TEXT DEFAULT ''", "buyer_id INTEGER DEFAULT 0", "expires_at INTEGER DEFAULT 0",
-                "sold_at INTEGER DEFAULT 0", "qty INTEGER DEFAULT 1", "unit_price INTEGER DEFAULT 0"):
+                "sold_at INTEGER DEFAULT 0", "qty INTEGER DEFAULT 1", "unit_price INTEGER DEFAULT 0",
+                "exp_notified INTEGER DEFAULT 0"):
         try:
             q(f"ALTER TABLE ads ADD COLUMN {col}")
         except Exception:
@@ -2085,6 +2086,27 @@ async def cleanup_digest_posts(bot) -> int:
     return n
 
 
+async def expiry_notify_loop(bot):
+    """За ~12 часов до конца срока объявления — напоминание владельцу в колокольчик."""
+    await asyncio.sleep(120)
+    while True:
+        try:
+            now = int(time.time())
+            rows = q("""SELECT id, user_id, title FROM ads
+                        WHERE status='active' AND expires_at>0
+                          AND expires_at BETWEEN ? AND ? AND COALESCE(exp_notified,0)=0""",
+                     (now + 11 * 3600, now + 13 * 3600), "all")
+            for r in rows:
+                q("UPDATE ads SET exp_notified=1 WHERE id=?", (r["id"],))
+                q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
+                     VALUES (?,?,?,?,?,?,0)""",
+                  (r["user_id"], "expire", "Объявление скоро снимется",
+                   f"«{dec(r['title'])}» истекает примерно через 12 часов — продли срок или отметь «Продано», пока лот не ушёл.",
+                   "", now))
+        except Exception:
+            logging.exception("Напоминания об истечении упали — повтор через час")
+        await asyncio.sleep(3600)
+
 async def weekly_digest_loop(bot):
     """Раз в неделю (вс 18:00 МСК) постит подборку в канал."""
     while True:
@@ -2650,6 +2672,7 @@ async def main():
     asyncio.create_task(_log_worker(bot))
     asyncio.create_task(_check_notify_targets(bot))
     asyncio.create_task(weekly_digest_loop(bot))
+    asyncio.create_task(expiry_notify_loop(bot))
     try:
         await deploy_changelog(bot)
     except Exception:
