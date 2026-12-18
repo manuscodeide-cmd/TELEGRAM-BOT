@@ -96,6 +96,16 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .sort .sbtn{flex:none;padding:6px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
 .sort .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .kbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.kinds{display:flex;gap:6px}
+.kinds .sbtn{flex:1;min-width:0;padding:8px 4px;border-radius:12px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted);cursor:pointer;transition:all .15s;text-align:center;white-space:nowrap}
+.kinds .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tools{display:flex;align-items:center;gap:8px}
+.tools #cnt{flex:1;min-width:0}
+.tools .sbtn{flex:none;padding:7px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
+.tools .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.sopt{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:13px 15px;margin-bottom:8px;background:var(--surface);border:1px solid var(--line);border-radius:13px;font-weight:600;font-size:14px;text-align:left;cursor:pointer}
+.sopt.on{border-color:var(--accent);color:var(--accent)}
+.sopt svg{width:18px;height:18px;flex:none}
 .catsbar{position:sticky;z-index:4;top:0;background:var(--surface);border-bottom:1px solid var(--line);padding:0 12px;transition:top .3s cubic-bezier(.32,.72,.35,1),border-color .2s}
 .catsbar:empty{display:none}
 
@@ -755,6 +765,7 @@ const KIOSK_LOCS=['ТЦ «Leka»']; // киоски перенесены в то
 const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
 const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
+const SORT_SHORT={new:'Новые',cheap:'Дешевле',exp:'Дороже',pop:'Популярные'};
 const STATUS={pending:'На проверке',active:'В ленте',rejected:'Отклонено',sold:'Снято',removed:'Удалено модератором',publishing:'Публикуется',expired:'Срок истёк'};
 const DURS=[[3600,'1 час'],[21600,'6 часов'],[86400,'1 день'],[259200,'3 дня'],[604800,'7 дней']];
 const ICON={
@@ -1133,8 +1144,11 @@ function shell(){
     }
     const priceOn=S.pmin!=null||S.pmax!=null;
     const kindBtns=[['','Все'],['sell','Продам'],['rent','Сдаю'],['buy','Куплю']].map(([k,l])=>h('button',{type:'button',class:'sbtn kbtn'+(S.kind===k?' on':''),onclick:e=>{S.kind=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.kbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},l));
-    const sel=h('div',{class:'sort'},...kindBtns,S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn:not(.kbtn)').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
-    const count=h('span',{id:'cnt'});
+    const kindsRow=h('div',{class:'kinds'},...kindBtns);
+    const sortBtn=h('button',{type:'button',class:'sbtn sortbtn',onclick:sortSheet},SORT_SHORT[S.sort]||'Сортировка');
+    const tools=h('div',{class:'tools'},h('span',{id:'cnt'}),
+      S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,
+      sortBtn);
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
       h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14')),
       h('div',{class:'brand-r'})),
@@ -1144,7 +1158,7 @@ function shell(){
     catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
     recentEl=S.tab==='feed'?h('div',{class:'recent'}):null;
     listEl=h('div');
-    barEl=h('div',{class:'bar'},count,sel);
+    barEl=h('div',{class:'bar'},kindsRow,tools);
     root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),barEl,listEl);
     measureHead();
   }
@@ -1290,6 +1304,15 @@ function priceSheet(){
     S.pmin=a;S.pmax=b;localStorage.pmin=a==null?'':a;localStorage.pmax=b==null?'':b;S.shown=20;s.close();render()}},'Показать');
   const reset=h('button',{class:'btn sec',type:'button',onclick:()=>{S.pmin=S.pmax=null;localStorage.pmin='';localStorage.pmax='';S.shown=20;s.close();render()}},'Сбросить');
   s.body.append(h('label',{},'Цена от'),lo,h('label',{},'Цена до'),hi,hint,h('div',{class:'acts'},reset,apply));
+}
+function sortSheet(){
+  const s=sheetShell('Сортировка');s.body.classList.add('f');
+  Object.entries(SORTS).forEach(([k,v])=>{
+    const b=h('button',{class:'sopt'+(S.sort===k?' on':''),type:'button'},h('span',{},v),S.sort===k?svg('check'):null);
+    b.onclick=()=>{S.sort=k;saved();S.shown=20;s.close();drawList();
+      const sb=document.querySelector('.sortbtn');if(sb)sb.textContent=SORT_SHORT[k]};
+    s.body.append(b);
+  });
 }
 function bugSheet(){
   const s=sheetShell('Нашли баг?');s.body.classList.add('f');
