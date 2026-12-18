@@ -541,6 +541,13 @@ div.avatar{display:grid;place-items:center;color:var(--muted)}
 input.invalid{border-color:var(--danger)!important}
 .toast{position:fixed;left:16px;right:16px;top:calc(10px + env(safe-area-inset-top));background:var(--surface);color:var(--text);padding:13px 15px;border:1px solid var(--line);border-radius:var(--radius);z-index:50;font-weight:550;box-shadow:var(--sh-pop);animation:toastIn .28s cubic-bezier(.2,.8,.3,1);transition:opacity .25s ease,transform .25s ease}
 .toast.out{opacity:0;transform:translateY(-8px)}
+.npop{position:fixed;left:12px;right:12px;top:calc(8px + env(safe-area-inset-top));z-index:60;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh-pop);padding:11px 12px;display:flex;gap:10px;align-items:center;animation:toastIn .3s cubic-bezier(.2,.8,.3,1);transition:opacity .25s ease,transform .25s ease;cursor:pointer}
+.npop.out{opacity:0;transform:translateY(-10px)}
+.np-i{width:38px;height:38px;border-radius:11px;flex:none;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent)}
+.np-b{flex:1;min-width:0}
+.np-t{font-weight:700;font-size:14px;line-height:1.25}
+.np-x{font-size:12.5px;color:var(--muted);margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.np-x2{width:30px;height:30px;border-radius:9px;flex:none;display:grid;place-items:center;color:var(--muted);background:var(--soft);cursor:pointer}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 
 /* страховка от вылезания длинных строк */
@@ -1338,6 +1345,39 @@ function notifSheet(){
     });
   }).catch(e=>{s.body.replaceChildren(h('div',{class:'empty'},e.message))});
 }
+/* ---------- real-time уведомления: опрос + всплывающая карточка ---------- */
+let _notifNewest=0,_npQueue=[],_npOn=false;
+function updBellN(n){S.notifUnread=n;const b=document.querySelector('.bell .bell-n');if(b){b.textContent=(n>99?'99+':n)||'';b.style.display=n?'grid':'none'}}
+async function pollNotifs(){
+  try{
+    const r=await api('/api/notify');updBellN(r.unread||0);
+    const items=(r.items||[]).filter(x=>!x.read);
+    const newest=items.length?Math.max.apply(null,items.map(x=>x.ts)):0;
+    if(!_notifNewest){_notifNewest=newest;return} // первый опрос — молча запоминаем
+    const fresh=items.filter(x=>x.ts>_notifNewest);
+    if(newest>_notifNewest)_notifNewest=newest;
+    fresh.slice(0,3).forEach(npPush);
+  }catch(e){}
+}
+function npPush(n){_npQueue.push(n);npShow()}
+function npShow(){
+  if(_npOn||!_npQueue.length)return;
+  const n=_npQueue.shift();_npOn=true;haptic('medium');
+  const el=h('div',{class:'npop'},
+    h('div',{class:'np-i'},svg(n.kind==='stream'?'video':'bell')),
+    h('div',{class:'np-b'},h('div',{class:'np-t'},n.title||'Уведомление'),h('div',{class:'np-x'},n.text||'')),
+    h('button',{class:'np-x2','aria-label':'Закрыть',onclick:e=>{e.stopPropagation();npClose(el)}},svg('x')));
+  let sy=null;
+  el.addEventListener('pointerdown',e=>{sy=e.clientY});
+  el.addEventListener('pointerup',e=>{if(sy!=null&&e.clientY-sy<-24)npClose(el);sy=null});
+  el.addEventListener('pointercancel',()=>{sy=null});
+  el.onclick=()=>{npClose(el);
+    post('/api/notify/read',{id:n.id}).then(()=>updBellN(Math.max(0,(S.notifUnread||1)-1))).catch(()=>{});
+    if(n.link){try{tg&&tg.openLink?tg.openLink(n.link):window.open(n.link,'_blank')}catch(e){}}};
+  document.body.append(el);
+  setTimeout(()=>{if(el.parentNode)npClose(el)},8000);
+}
+function npClose(el){if(!el||el._dead)return;el._dead=1;el.classList.add('out');setTimeout(()=>{el.remove();_npOn=false;npShow()},280)}
 /* ---------- трансляции (привилегии ютубер/стример) ---------- */
 function streamCard(){
   const box=h('div',{class:'f box'});
@@ -2897,6 +2937,7 @@ async function load(){
   S.loading=false;S._retries=0;
   render();splashReady();
   loadNotifs();
+  if(!window._npIv){window._npIv=setInterval(pollNotifs,15000);pollNotifs()}
   const prof=S.me.profile||{};
   if(!(prof.game_nick&&prof.game_id))setupProfile();
 }
