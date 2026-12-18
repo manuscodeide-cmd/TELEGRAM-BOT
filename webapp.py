@@ -307,6 +307,24 @@ async def start(B, bot, port):
         ts INTEGER NOT NULL
     )""")
     B.q("CREATE INDEX IF NOT EXISTS idx_activity_ts ON activity(ts)")
+    # Подписка на конкретный лот: пуш, когда цена снизилась после модерации
+    B.q("""CREATE TABLE IF NOT EXISTS ad_watches (
+        user_id INTEGER NOT NULL, ad_id INTEGER NOT NULL, ts INTEGER NOT NULL,
+        PRIMARY KEY (user_id, ad_id)
+    )""")
+    # Торг: предложения покупателей по объявлению
+    B.q("""CREATE TABLE IF NOT EXISTS offers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ad_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
+        amount INTEGER NOT NULL, status TEXT DEFAULT 'new',
+        ts INTEGER NOT NULL, decided_ts INTEGER DEFAULT 0
+    )""")
+    B.q("CREATE INDEX IF NOT EXISTS idx_offers_ad ON offers(ad_id, status)")
+    for col in ("verified INTEGER DEFAULT 0", "prev_price TEXT DEFAULT ''"):
+        try:
+            B.q(f"ALTER TABLE ads ADD COLUMN {col}")
+        except Exception:
+            pass
     B.q("""CREATE TABLE IF NOT EXISTS sys_ping (
         user_id INTEGER PRIMARY KEY,
         kind TEXT NOT NULL,
@@ -433,6 +451,7 @@ async def start(B, bot, port):
             "description": ad["description"], "photos": ["/u/" + p for p in photos],
             "thumbs": ["/u/" + p[:-4] + "_t.jpg?v=3" for p in photos],
             "vip": (ad.get("vip_until") or 0) > now, "vip_until": ad.get("vip_until") or 0,
+            "verified": bool(ad.get("verified")),
             "tears": ad.get("tears") or 0, "ts": ad["created_at"],
             "status": status, "expires_at": exp, "likes": ad.get("likes") or 0, "views": ad.get("views_n") or 0,
             "rating": ad.get("rating"), "reviews_n": ad.get("reviews_n") or 0,
@@ -588,7 +607,24 @@ async def start(B, bot, port):
         ad = B.get_ad(ad_id)
         if not ad or ad["status"] not in ("active", "sold", "expired"):
             return err("Объявление недоступно", 404)
-        return web.json_response({"ad": card(ad, now)})
+        out = {"ad": card(ad, now)}
+        uid = request["user"]["id"]
+        out["watching"] = bool(B.q("SELECT 1 FROM ad_watches WHERE user_id=? AND ad_id=?",
+                                   (uid, ad_id), "one"))
+        mo = B.q("SELECT amount, status, ts FROM offers WHERE ad_id=? AND buyer_id=? ORDER BY id DESC LIMIT 1",
+                 (ad_id, uid), "one")
+        out["my_offer"] = {"amount": mo["amount"], "status": mo["status"], "ts": mo["ts"]} if mo else None
+        if ad["user_id"] == uid:
+            rows = B.q("""SELECT o.id, o.amount, o.status, o.ts, o.buyer_id,
+                                u.display_name, u.game_nick
+                         FROM offers o LEFT JOIN users u ON u.user_id=o.buyer_id
+                         WHERE o.ad_id=? ORDER BY CASE WHEN o.status='new' THEN 0 ELSE 1 END, o.ts DESC LIMIT 30""",
+                       (ad_id,), "all")
+            out["offers"] = [{"id": r["id"], "amount": r["amount"], "status": r["status"], "ts": r["ts"],
+                              "buyer": pubtxt(B.dec(r.get("game_nick") or "")) or pubtxt(r.get("display_name"))
+                                      or f"Игрок {r['buyer_id']}",
+                              "mine": r["buyer_id"] == uid} for r in rows]
+        return web.json_response(out)
 
     async def me(request):
         user = request["user"]
@@ -1950,6 +1986,12 @@ async def start(B, bot, port):
             keep_bases = {p.split("/")[-1] for p in keep}
             dropped = [str(p).split("/")[-1] for p in existing
                        if str(p).split("/")[-1] not in keep_bases]
+        # Запоминаем старую цену: после модерации notify_price_drop сравнит и разошлёт пуш «цена снизилась».
+        prev_price = ad.get("prev_price") or ""
+        if ad["status"] != "pending":
+            old_digits = re.sub(r"\D", "", ad.get("price") or "")
+            if old_digits and old_digits != price:
+                prev_price = old_digits
         was_active = ad["status"] == "active"
         if was_active:
             await B.remove_from_channel(bot, ad)
@@ -1957,11 +1999,11 @@ async def start(B, bot, port):
         channel_ids = "[]" if was_active else (ad.get("channel_msg_ids") or "[]")
         B.q("""UPDATE ads SET username=?, category=?, subcategory=?, title=?, price=?, description=?, contact=?, game_phone=?, nick=?,
                status='pending', moderated_by=0, moderated_at=0, reject_reason='', moderation_msg_ids='[]',
-               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, photos=? WHERE id=?""",
+               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, photos=?, verified=0, prev_price=? WHERE id=?""",
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
              tuning, stage, wear, vehicle, kind, qty, unit_price,
-             B.enc(new_photos if photos_set else (ad.get("photos") or "[]")), ad["id"]))
+             B.enc(new_photos if photos_set else (ad.get("photos") or "[]")), prev_price, ad["id"]))
         for name in dropped:
             try:
                 os.remove(os.path.join(UPLOADS, name))
@@ -2344,6 +2386,131 @@ async def start(B, bot, port):
                                     (uid,), "all")]
         return web.json_response({"ok": True, "subs": subs})
 
+    # ---------- подписка на лот: пуш при снижении цены ----------
+    async def ad_watch(request):
+        uid = request["user"]["id"]
+        try:
+            d = await request.json()
+            ad_id = int(d.get("id") or 0)
+        except Exception:
+            return err("Ошибка")
+        ad = B.get_ad(ad_id)
+        now = int(time.time())
+        if not ad or ad["status"] != "active" or ((ad.get("expires_at") or 0) and ad["expires_at"] <= now):
+            return err("Объявление недоступно", 404)
+        on = bool(d.get("on", True))
+        if on:
+            B.q("""INSERT INTO ad_watches (user_id, ad_id, ts) VALUES (?,?,?)
+                   ON CONFLICT(user_id, ad_id) DO UPDATE SET ts=excluded.ts""",
+                (uid, ad_id, now))
+        else:
+            B.q("DELETE FROM ad_watches WHERE user_id=? AND ad_id=?", (uid, ad_id))
+        n = B.q("SELECT COUNT(*) AS n FROM ad_watches WHERE ad_id=?", (ad_id,), "one")["n"]
+        return web.json_response({"ok": True, "watching": on, "watchers": n})
+
+    # ---------- торг: предложения цены по объявлению ----------
+    async def offer_create(request):
+        uid = request["user"]["id"]
+        try:
+            d = await request.json()
+            ad_id = int(d.get("id") or 0)
+            amount = int(re.sub(r"\D", "", str(d.get("amount") or "")) or 0)
+        except Exception:
+            return err("Сумма: только цифры")
+        ad = B.get_ad(ad_id)
+        now = int(time.time())
+        if not ad or ad["status"] != "active" or ((ad.get("expires_at") or 0) and ad["expires_at"] <= now):
+            return err("Объявление недоступно", 404)
+        if ad["user_id"] == uid:
+            return err("Это твоё объявление", 400)
+        if not 1 <= amount <= 1_000_000_000:
+            return err("Сумма — от 1 до 1.000.000.000")
+        row = B.q("""SELECT id FROM offers WHERE ad_id=? AND buyer_id=? AND status='new'
+                     ORDER BY id DESC LIMIT 1""", (ad_id, uid), "one")
+        if row:
+            B.q("UPDATE offers SET amount=?, ts=? WHERE id=?", (amount, now, row["id"]))
+        else:
+            if B.q("SELECT COUNT(*) AS n FROM offers WHERE ad_id=?", (ad_id,), "one")["n"] >= 100:
+                return err("Слишком много предложений по этому лоту", 429)
+            B.q("INSERT INTO offers (ad_id, buyer_id, amount, status, ts) VALUES (?,?,?,'new',?)",
+                (ad_id, uid, amount, now))
+        bu = B.q("SELECT game_nick, display_name FROM users WHERE user_id=?", (uid,), "one") or {}
+        bname = (pubtxt(B.dec(bu.get("game_nick") or "")) or pubtxt(bu.get("display_name"))
+                 or (f"@{request['user'].get('username')}" if request["user"].get("username") else f"Игрок {uid}"))
+        seller = ad["user_id"]
+        try:
+            B.q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
+                   VALUES (?,?,?,?,?,?,0)""",
+                (seller, "offer", "Предложение по объявлению",
+                 f"{bname} готов отдать {B.price_label(str(amount))} — «{ad['title'][:50]}»",
+                 f"ad:{ad_id}", now))
+        except Exception:
+            pass
+        try:
+            await bot.send_message(
+                seller, f"{B.BRAND}\n{B.DIV}\n\n// <b>предложение по объявлению</b>\n\n"
+                        f"«{B.esc(ad['title'])}»\n"
+                        f"{bname} предлагает {B.price_label(str(amount))}.\n"
+                        "Открой доску → «Мои объявления» → лот — там можно принять или отклонить.")
+        except Exception:
+            pass
+        return web.json_response({"ok": True})
+
+    async def offer_act(request):
+        uid = request["user"]["id"]
+        try:
+            d = await request.json()
+            oid = int(d.get("id") or 0)
+            action = d.get("action")
+        except Exception:
+            return err("Ошибка")
+        if action not in ("accept", "decline"):
+            return err("Неизвестное действие")
+        o = B.q("""SELECT o.id, o.ad_id, o.buyer_id, o.amount, o.status, a.user_id AS seller, a.title
+                  FROM offers o JOIN ads a ON a.id=o.ad_id WHERE o.id=?""", (oid,), "one")
+        if not o or o["seller"] != uid:
+            return err("Нет доступа", 403)
+        if o["status"] != "new":
+            return err("Предложение уже обработано")
+        now = int(time.time())
+        status = "accepted" if action == "accept" else "declined"
+        B.q("UPDATE offers SET status=?, decided_ts=? WHERE id=?", (status, now, oid))
+        verb = "принял" if action == "accept" else "отклонил"
+        try:
+            B.q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
+                   VALUES (?,?,?,?,?,?,0)""",
+                (o["buyer_id"], "offer",
+                 "Предложение " + ("принято" if action == "accept" else "отклонено"),
+                 f"Продавец {verb} твои {B.price_label(str(o['amount']))} по «{o['title'][:50]}» — свяжитесь в Telegram.",
+                 f"ad:{o['ad_id']}", now))
+        except Exception:
+            pass
+        try:
+            await bot.send_message(
+                o["buyer_id"], f"{B.BRAND}\n{B.DIV}\n\n// <b>твоё предложение</b>\n\n"
+                               f"Продавец {verb} {B.price_label(str(o['amount']))} по «{B.esc(o['title'])}».\n"
+                               "Договоритесь о сделке в Telegram — контакт у продавца в объявлении.")
+        except Exception:
+            pass
+        return web.json_response({"ok": True, "status": status})
+
+    async def ad_verify(request):
+        """Продавец подтверждает: товар в игре, готов к сделке."""
+        uid = request["user"]["id"]
+        try:
+            d = await request.json()
+            ad_id = int(d.get("id") or 0)
+        except Exception:
+            return err("Ошибка")
+        ad = B.get_ad(ad_id)
+        if not ad or ad["user_id"] != uid:
+            return err("Нет доступа", 403)
+        if ad["status"] != "active":
+            return err("Отметить можно только активное объявление")
+        on = bool(d.get("on", True))
+        B.q("UPDATE ads SET verified=? WHERE id=?", (1 if on else 0, ad_id))
+        return web.json_response({"ok": True, "verified": on})
+
     # ---------- лента сделок ----------
     async def activity_list(request):
         rows = B.q("""SELECT a.kind, a.ad_id, a.title, a.price, a.ts, a.actor,
@@ -2631,6 +2798,8 @@ async def start(B, bot, port):
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/casino", casino_spin),
         web.post("/api/search/sub", search_sub), web.get("/api/activity", activity_list),
+        web.post("/api/ad/watch", ad_watch), web.post("/api/offer", offer_create),
+        web.post("/api/offer/act", offer_act), web.post("/api/ad/verify", ad_verify),
         web.get("/api/reviews", reviews_for), web.post("/api/review", add_review), web.post("/api/review/report", review_report),
         web.post("/api/review/helpful", review_helpful),
         web.post("/api/fav", fav), web.post("/api/view", view), web.post("/api/report", report), web.post("/api/bug", bug_report), web.get("/api/staff/queue", queue),

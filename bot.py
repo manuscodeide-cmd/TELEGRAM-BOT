@@ -515,6 +515,19 @@ def init_db():
         title TEXT DEFAULT '', price TEXT DEFAULT '', ts INTEGER NOT NULL
     )""")
     q("CREATE INDEX IF NOT EXISTS idx_activity_ts ON activity(ts)")
+    # Подписка на конкретный лот: пуш, когда цена снизилась после модерации
+    q("""CREATE TABLE IF NOT EXISTS ad_watches (
+        user_id INTEGER NOT NULL, ad_id INTEGER NOT NULL, ts INTEGER NOT NULL,
+        PRIMARY KEY (user_id, ad_id)
+    )""")
+    # Торг: предложения покупателей по объявлению
+    q("""CREATE TABLE IF NOT EXISTS offers (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ad_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
+        amount INTEGER NOT NULL, status TEXT DEFAULT 'new',
+        ts INTEGER NOT NULL, decided_ts INTEGER DEFAULT 0
+    )""")
+    q("CREATE INDEX IF NOT EXISTS idx_offers_ad ON offers(ad_id, status)")
     q("""CREATE TABLE IF NOT EXISTS reports (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ad_id INTEGER NOT NULL,
@@ -564,7 +577,8 @@ def init_db():
                 "moderation_msg_ids TEXT DEFAULT '[]'", "moderated_at INTEGER DEFAULT 0",
                 "reject_reason TEXT DEFAULT ''", "buyer_id INTEGER DEFAULT 0", "expires_at INTEGER DEFAULT 0",
                 "sold_at INTEGER DEFAULT 0", "qty INTEGER DEFAULT 1", "unit_price INTEGER DEFAULT 0",
-                "exp_notified INTEGER DEFAULT 0"):
+                "exp_notified INTEGER DEFAULT 0",
+                "verified INTEGER DEFAULT 0", "prev_price TEXT DEFAULT ''"):
         try:
             q(f"ALTER TABLE ads ADD COLUMN {col}")
         except Exception:
@@ -1294,7 +1308,7 @@ def achievements(stats):
 
 
 def public_profile(uid):
-    u = q("SELECT user_id, display_name, bio, avatar_url, xp, level, first_seen, privilege, game_nick, game_id, tg_link, verified, badge FROM users WHERE user_id=?",
+    u = q("SELECT user_id, display_name, bio, avatar_url, xp, level, first_seen, last_seen, privilege, game_nick, game_id, tg_link, verified, badge FROM users WHERE user_id=?",
           (uid,), "one")
     if not u:
         return None
@@ -1329,6 +1343,8 @@ def public_profile(uid):
         "badge": pubtxt(u.get("badge")),
         "live": bool(sl.get("live")),
         "stream_url": pubtxt(sl.get("url") or ""),
+        "last_seen": int(u.get("last_seen") or 0),
+        "online": bool(u.get("last_seen") and int(time.time()) - int(u.get("last_seen")) < 600),
     }
 
 
@@ -1879,6 +1895,44 @@ async def notify_search_subs(bot, ad):
         logging.exception("search subs notify failed")
 
 
+async def notify_price_drop(bot, ad_id):
+    """Продавец снизил цену -> тем, кто следит за лотом (ad_watches)."""
+    try:
+        ad = get_ad(ad_id)
+        if not ad:
+            return
+        old = re.sub(r"\D", "", ad.get("prev_price") or "")
+        new = re.sub(r"\D", "", ad.get("price") or "")
+        q("UPDATE ads SET prev_price='' WHERE id=?", (ad_id,))
+        if not old or not new or int(new) >= int(old):
+            return
+        watchers = q("SELECT user_id FROM ad_watches WHERE ad_id=? AND user_id<>?",
+                      (ad_id, ad["user_id"]), "all")
+        if not watchers:
+            return
+        ts = int(time.time())
+        title = "Цена снизилась"
+        text = f"«{esc(ad['title'])}»: {price_label(old)} → {price_label(new)}"
+        link = f"ad:{ad_id}"
+        for w in watchers:
+            uid = w["user_id"]
+            try:
+                q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
+                     VALUES (?,?,?,?,?,?,0)""",
+                  (uid, "watch", title, text, link, ts))
+            except Exception:
+                pass
+            try:
+                await bot.send_message(
+                    uid, f"{BRAND}\n{DIV}\n\n// <b>цена снизилась</b>\n\n"
+                         f"«{esc(ad['title'])}»\n{price_label(old)} → {price_label(new)}\n"
+                         "Ты следил за этим лотом — самое время.")
+            except Exception:
+                pass
+    except Exception:
+        logging.exception("price drop notify failed")
+
+
 async def approve_ad(bot: Bot, ad, actor_id):
     ad_id = ad["id"]
     ts = int(time.time())
@@ -1933,6 +1987,10 @@ async def approve_ad(bot: Bot, ad, actor_id):
         await notify_search_subs(bot, ad)
     except Exception:
         logging.exception("Не удалось обработать активность/подписки для объявления #%s", ad_id)
+    try:
+        await notify_price_drop(bot, ad_id)
+    except Exception:
+        logging.exception("Не удалось разослать уведомления о снижении цены для объявления #%s", ad_id)
     return True, f"#{ad_id} опубликовано"
 
 

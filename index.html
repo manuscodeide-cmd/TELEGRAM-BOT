@@ -22,7 +22,7 @@ const tgReady=new Promise(res=>{const s=document.createElement('script');s.src='
   --bg:#f4f4f5;--surface:#ffffff;--surface2:#f0f0f2;--line:#e8e8ec;--line2:#f0f0f3;
   --text:#18181b;--muted:#8e8e96;--soft:#f0f0f2;
   --accent:#2563eb;--accent-ink:#ffffff;--accent-soft:rgba(37,99,235,.12);
-  --vip:#b45309;--danger:#dc2626;
+  --vip:#b45309;--danger:#dc2626;--ok:#22c55e;
   --radius:18px;--radius-sm:12px;
   --font:"Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   --font-disp:"Onest",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
@@ -36,7 +36,7 @@ html[data-theme="dark"]{
   --bg:#0d0e11;--surface:#16171b;--surface2:#1e2025;--line:#27292f;--line2:#212329;
   --text:#ececf1;--muted:#9b9ba6;--soft:#22242a;
   --accent:#5b93ff;--accent-ink:#ffffff;--accent-soft:rgba(91,147,255,.16);
-  --vip:#f0b35c;--danger:#f26d6d;
+  --vip:#f0b35c;--danger:#f26d6d;--ok:#4ade80;
   --sh-card:0 1px 2px rgba(0,0,0,.35),0 10px 26px rgba(0,0,0,.3);
   --sh-pop:0 4px 12px rgba(0,0,0,.45),0 24px 48px rgba(0,0,0,.5);
   --sh-btn:0 1px 0 rgba(255,255,255,.08) inset,0 6px 14px rgba(0,0,0,.4);
@@ -137,6 +137,20 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .pic img:not(.in),.rc-p img:not(.in),.sim-p img:not(.in){background:linear-gradient(100deg,var(--soft) 35%,var(--surface2) 50%,var(--soft) 65%);background-size:220% 100%;animation:imgShimmer 1.3s linear infinite}
 @keyframes imgShimmer{from{background-position:120% 0}to{background-position:-120% 0}}
 .skel{background:linear-gradient(100deg,var(--soft) 35%,var(--surface2) 50%,var(--soft) 65%);background-size:220% 100%;animation:imgShimmer 1.3s linear infinite;border-radius:10px;flex:none}
+.avw{position:relative;display:inline-flex;flex:none}
+.av-dot{position:absolute;right:-1px;bottom:-1px;width:11px;height:11px;border-radius:50%;background:var(--ok);border:2px solid var(--surface);box-shadow:0 0 0 1px color-mix(in srgb,var(--ok) 45%,transparent)}
+.v-ad{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:800;color:var(--ok);background:color-mix(in srgb,var(--ok) 13%,transparent);border-radius:999px;padding:2px 8px;white-space:nowrap}
+.v-ad svg{width:11px;height:11px}
+.ad-x{margin-top:12px}
+.offer{display:flex;align-items:center;gap:8px;padding:9px 0}
+.offer+.offer{border-top:1px solid var(--line)}
+.offer .o-b{flex:1;min-width:0}
+.offer .o-b b{display:block;font-size:14px}
+.offer .o-b small{color:var(--muted);font-size:12px}
+.offer .ost{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;white-space:nowrap}
+.offer .ost.new{background:var(--accent-soft);color:var(--accent)}
+.offer .ost.accepted{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.offer .ost.declined{background:var(--soft);color:var(--muted)}
 .pic .none{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:13px}
 .pic .none svg{width:44px;height:44px;stroke-width:1.2;opacity:.5}
 .none.retry{cursor:pointer}
@@ -1180,7 +1194,7 @@ function tile(a,i){
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
   return h('div',{class:'tile'+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{style:'overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
-    h('div',{class:'sub'},h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
+    h('div',{class:'sub'},a.verified?h('span',{class:'v-ad'},svg('check')):null,h('span',{},svg('heart'),a.likes),a.reviews_n?h('span',{class:'rate'},'★ ',h('b',{},fmtR(a.rating))):null,h('span',{},agoS(a.ts)))));
 }
 async function toggleFav(a,btn){
   try{const r=await post('/api/fav',{id:a.id});S.me.favs=r.favs;a.likes=r.likes;haptic();
@@ -1592,6 +1606,8 @@ function avatarEl(p,cls='avatar sm'){
   im.onerror=()=>{if(!fell){fell=true;im.replaceWith(avFallback(p,cls))}};
   return im;
 }
+/* аватар + зелёная точка «в сети» (last_seen < 10 мин) */
+const avDot=(p,cls='avatar sm')=>{const w=h('span',{class:'avw'});w.append(avatarEl(p,cls));if(p&&p.online)w.append(h('i',{class:'av-dot'}));return w};
 const ROLE_LABEL={owner:'Владелец',creator:'Создатель',admin:'Админ',dev:'Кодер',mod:'Модератор',support:'Поддержка',user:'Игрок'};
 const roleBadge=r=>ROLE_LABEL[r]?h('span',{class:'badge role r-'+r},ROLE_LABEL[r]):null;
 const PRIV_LABEL={youtuber:'Ютубер',streamer:'Стример'};
@@ -1613,7 +1629,7 @@ function profileMini(p){
   const st=p.stats||{};
   const isSelf=p.id===S.me.id;
   const star=isSelf?null:h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',onclick:e=>{e.stopPropagation();toggleSellerFav(p,star)}},svg('star'));
-  return h('div',{class:'seller',style:'cursor:pointer',onclick:()=>openProfile(p.id)},avatarEl(p),
+  return h('div',{class:'seller',style:'cursor:pointer',onclick:()=>openProfile(p.id)},avDot(p),
     h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Ур. '+(p.level&&p.level.level||1),' · ',(p.reviews||0),' ',plural(p.reviews||0,['отзыв','отзыва','отзывов']),p.live?h('span',{style:'color:var(--danger);font-weight:700'},' · ● в эфире'):null)),
     star,
     p.rating!=null?h('span',{class:'rate'},h('b',{},fmtR(p.rating)),' / 5'):null,
@@ -1635,7 +1651,7 @@ function openProfile(uid){
       gpRow('Telegram',p.tg_link===false?'отключён':'привязан','','tg')]);
     const starBtn=p.id===S.me.id?null:(()=>{const b=h('button',{class:'star-btn'+(isSellerFav(p.id)?' on':''),'data-sfav':p.id,'aria-label':'Подписаться на продавца',style:'width:42px;height:42px',onclick:()=>toggleSellerFav(p,b)},svg('star'));return b})();
     sh.querySelector('.pad').replaceChildren(
-      h('div',{class:'prof'},avatarEl(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
+      h('div',{class:'prof'},avDot(p,'avatar'),h('div',{class:'who'},h('b',{},p.game_nick||p.name||'Игрок',' ',verifiedBadge(p),roleBadge(p.role),privBadge(p),userBadge(p)),h('small',{},'Продавец на доске'),xpLine(p)),starBtn),
       p.live&&p.stream_url?h('button',{class:'btn',style:'display:flex;align-items:center;justify-content:center;gap:8px;margin-top:12px',onclick:()=>{tg&&tg.openLink?tg.openLink(p.stream_url):window.open(p.stream_url,'_blank')}},svg('video'),'● Сейчас в эфире — смотреть'):null,
       gpRows,
       p.bio?h('p',{class:'desc',style:'margin-top:12px'},p.bio):null,
@@ -1714,6 +1730,7 @@ function openAd(a,fromMine){
   const box=h('div');
   const sellerBox=h('div',{class:'card',style:'padding:12px'},h('div',{style:'display:flex;gap:10px;align-items:center'},skel('width:42px;height:42px;border-radius:50%'),h('div',{style:'flex:1;min-width:0'},skel('height:13px;width:55%;margin-bottom:6px'),skel('height:10px;width:30%'))));
   const revBox=h('div',{class:'card'},h('h3',{},'Отзывы'),skelRow(),skelRow(),skelRow());
+  const extraBox=h('div',{class:'ad-x'});
   async function loadSeller(){
     try{const p=await api('/api/users/'+a.seller_id);const mini=profileMini(p);if(mini)sellerBox.replaceChildren(mini);else sellerBox.remove()}
     catch(e){sellerBox.replaceChildren(h('div',{class:'hint'},'Профиль продавца недоступен'))}
@@ -1751,7 +1768,8 @@ function openAd(a,fromMine){
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},catLabel(a.category))),
     a.photos.length?car:h('div',{class:'car',style:'aspect-ratio:3/1;display:grid;place-items:center;color:var(--muted)'},'Без фото'),a.photos.length>1?dots:'',
     h('div',{class:'pad ad'},h('div',{class:'d-price'},a.kind==='buy'?'Бюджет: '+a.price:a.price),h('div',{class:'d-ttl'},a.title),
-      h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
+      h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.verified?h('span',{class:'v-ad'},svg('check'),'Проверен'):null,a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
+      extraBox,
       fromMine?null:h('div',{style:'margin-top:14px'},box),
       h('div',{class:'card'},h('h3',{},'Описание'),h('p',{class:'desc'},a.description)),
       (a.vehicle||a.tuning||a.stage||a.wear)?h('div',{class:'card',style:'margin-top:10px'},
@@ -1782,6 +1800,65 @@ function openAd(a,fromMine){
   document.body.append(sh);
   if(tg&&tg.BackButton){tg.BackButton.show()}
   loadReviews();if(!fromMine)loadSeller();
+  loadAdExtras(a,extraBox,fromMine);
+}
+/* Подписка на цену, торг и «Проверен» — догружаем состояние лота с сервера. */
+function loadAdExtras(a,box,fromMine){
+  api('/api/ad/'+a.id).then(j=>{
+    if(!box.isConnected)return;
+    const st=j||{};
+    if(st.ad&&st.ad.verified)a.verified=true;
+    const kids=[];
+    if(a.status==='active'){
+      if(fromMine){
+        const ver=h('button',{class:'btn'+(a.verified?'':' sec'),type:'button',style:'width:100%',onclick:async()=>{ver.disabled=true;
+          try{const r=await post('/api/ad/verify',{id:a.id,on:!a.verified});a.verified=r.verified;haptic('medium');toast(a.verified?'Отмечено «Проверен»':'Отметка снята');loadAdExtras(a,box,fromMine)}
+          catch(e){toast(e.message);ver.disabled=false}}},
+          a.verified?'✓ Товар в игре — нажми, чтобы снять':'Подтвердить: товар в игре, готов к сделке');
+        kids.push(h('div',{class:'card',style:'padding:12px'},h('h3',{},'Мой лот'),ver,
+          h('div',{class:'hint',style:'margin-top:6px'},'Галочка «Проверен» видна покупателям — снимает страх «кидалова». При редактировании слетает.')));
+        const offers=st.offers||[];
+        const fresh=offers.filter(o=>o.status==='new').length;
+        if(offers.length)kids.push(h('div',{class:'card',style:'padding:4px 12px;margin-top:10px'},
+          h('h3',{},'Предложения'+(fresh?' · '+fresh+' новых':'')),
+          offers.map(o=>{
+            const row=h('div',{class:'offer'},h('div',{class:'o-b'},h('b',{},fmt(o.amount)+' ₽'),h('small',{},o.buyer+' · '+ago(o.ts))),
+              o.status==='new'?h('span',{style:'display:flex;gap:6px;flex:none'},
+                h('button',{class:'btn sm',type:'button',onclick:()=>offerAct(o,'accept',box,fromMine,a)},'Принять'),
+                h('button',{class:'btn sec sm',type:'button',onclick:()=>offerAct(o,'decline',box,fromMine,a)},'Отклонить'))
+              :h('span',{class:'ost '+o.status},o.status==='accepted'?'Принято':'Отклонено'));
+            return row})));
+      }else{
+        const watch=h('button',{class:'btn sec',type:'button',style:'flex:1',onclick:async()=>{watch.disabled=true;
+          try{const r=await post('/api/ad/watch',{id:a.id,on:!st.watching});st.watching=r.watching;haptic();
+            watch.textContent=st.watching?'Следишь за ценой':'Следить за ценой';watch.classList.toggle('on',st.watching)}
+          catch(e){toast(e.message)}watch.disabled=false}},
+          st.watching?'Следишь за ценой':'Следить за ценой');
+        const offer=h('button',{class:'btn',type:'button',style:'flex:1',onclick:()=>offerSheet(a)},'Предложить цену');
+        const mo=st.my_offer;
+        const moTxt=mo?h('div',{class:'hint',style:'margin-top:8px'},'Твоё предложение: '+fmt(mo.amount)+' ₽ — '+({new:'на рассмотрении',accepted:'принято продавцом!',declined:'отклонено'}[mo.status]||mo.status)):null;
+        kids.push(h('div',{class:'card',style:'padding:12px'},h('div',{style:'display:flex;gap:8px'},watch,offer),moTxt));
+      }
+    }
+    box.replaceChildren(...kids);
+  }).catch(()=>{});
+}
+async function offerAct(o,action,box,fromMine,a){
+  try{await post('/api/offer/act',{id:o.id,action});toast(action==='accept'?'Предложение принято':'Отклонено');haptic('medium');
+    if(box.isConnected)loadAdExtras(a,box,fromMine)}
+  catch(e){toast(e.message)}
+}
+function offerSheet(a){
+  const s=sheetShell('Предложить цену');s.body.classList.add('f');
+  const inp=h('input',{type:'text',inputmode:'decimal',placeholder:'Сумма: 3500000, 3.5кк или 3кк',maxlength:20,autocomplete:'off'});
+  const err=h('div',{class:'err'});
+  const go=h('button',{class:'btn',type:'button'},'Отправить предложение');
+  go.onclick=async()=>{const n=parsePrice(inp.value);if(!n||n<1){err.textContent='Введи сумму — например 3500000 или 3кк';return}
+    go.disabled=true;err.textContent='';
+    try{await post('/api/offer',{id:a.id,amount:n});toast('Предложение отправлено продавцу');haptic('medium');s.close()}
+    catch(e){err.textContent='// '+e.message;go.disabled=false}};
+  inp.onkeydown=e=>{if(e.key==='Enter')go.onclick()};
+  s.body.append(h('div',{class:'hint'},'«'+(a.title||'Объявление')+'» · сейчас '+a.price+'. Продавец увидит предложение и сможет принять или отклонить.'),inp,err,go);
 }
 function contactCard(r,a){
   const row=(label,val,extra)=>val?h('div',{class:'row'},h('div',{},h('small',{},label),h('b',{},val)),extra):null;
