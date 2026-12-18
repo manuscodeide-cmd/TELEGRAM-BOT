@@ -92,9 +92,6 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .bar{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:8px 12px 10px;color:var(--muted);font-size:13px}
 .bar #cnt{flex:none;white-space:nowrap}
 .sort{display:flex;align-items:center;gap:8px;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.kinds{display:flex;align-items:center;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.kinds .sbtn{flex:none;padding:7px 16px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:650;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
-.kinds .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
 .sort::-webkit-scrollbar{display:none}
 .sort .sbtn{flex:none;padding:6px 13px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:12.5px;font-weight:600;color:var(--muted);cursor:pointer;transition:all .15s;white-space:nowrap}
 .sort .sbtn.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -1136,8 +1133,7 @@ function shell(){
     }
     const priceOn=S.pmin!=null||S.pmax!=null;
     const kindBtns=[['','Все'],['sell','Продам'],['rent','Сдаю'],['buy','Куплю']].map(([k,l])=>h('button',{type:'button',class:'sbtn kbtn'+(S.kind===k?' on':''),onclick:e=>{S.kind=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.kbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},l));
-    const kindsEl=h('div',{class:'kinds'},...kindBtns);
-    const sel=h('div',{class:'sort'},S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn:not(.kbtn)').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
+    const sel=h('div',{class:'sort'},...kindBtns,S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена: '+(S.pmin!=null?'от '+fmt(S.pmin):'')+(S.pmax!=null?' до '+fmt(S.pmax):''):'Цена'):null,Object.entries(SORTS).map(([k,v])=>h('button',{type:'button',class:'sbtn'+(S.sort===k?' on':''),onclick:e=>{S.sort=k;saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.sbtn:not(.kbtn)').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},v)));
     const count=h('span',{id:'cnt'});
     headEl=h('div',{class:'head'},h('div',{class:'brand'},
       h('div',{class:'logo'},h('button',{class:'home-link',onclick:goHome,'aria-label':'На главную'},logoEl('logo-img')),S.tab==='favs'?h('span',{class:'brand-fav'},svg('heart')):null,h('b',{},S.tab==='favs'?'Избранное':'Купи-продай'),h('span',{class:'srv'},'RP·14')),
@@ -1148,7 +1144,7 @@ function shell(){
     catsBarEl=S.tab==='feed'?h('div',{class:'catsbar'},chips,chips2):null;
     recentEl=S.tab==='feed'?h('div',{class:'recent'}):null;
     listEl=h('div');
-    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),h('div',{class:'bar'},count,kindsEl,sel),listEl);
+    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),...(recentEl?[recentEl]:[]),h('div',{class:'bar'},count,sel),listEl);
     measureHead();
   }
   nav();
