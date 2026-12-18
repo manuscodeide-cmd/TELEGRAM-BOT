@@ -23,7 +23,7 @@ from datetime import datetime, timedelta, timezone
 from aiogram import BaseMiddleware, Bot, Dispatcher, F, Router
 from aiogram.client.default import DefaultBotProperties
 from aiogram.enums import ParseMode
-from aiogram.filters import Command, CommandStart
+from aiogram.filters import Command, CommandObject, CommandStart
 from aiogram.fsm.storage.memory import MemoryStorage
 from aiogram.types import (
     BotCommand,
@@ -2216,7 +2216,7 @@ router = Router()
 # Бот — точка входа: /start открывает приложение, /my и /help работают и без него.
 
 @router.message(CommandStart())
-async def cmd_start(m: Message):
+async def cmd_start(m: Message, command: CommandObject):
     uid = m.from_user.id
     now = time.monotonic()
     if now - _start_last.get(uid, 0) < START_COOLDOWN:
@@ -2224,6 +2224,24 @@ async def cmd_start(m: Message):
     _start_last[uid] = now
     if len(_start_last) > 5000:
         _start_last.clear()
+    # Диплинк «Поделиться»: /start ad_ID — сразу кнопка на конкретное объявление
+    args = (command.args or "").strip() if command else ""
+    if args.startswith("ad_") and args[3:].isdigit() and WEBAPP_URL:
+        try:
+            row = q("SELECT id FROM ads WHERE id=?", (int(args[3:]),), "one")
+        except Exception:
+            row = None
+        if row:
+            sep = "&" if "?" in WEBAPP_URL else "?"
+            kb = InlineKeyboardMarkup(inline_keyboard=[
+                [InlineKeyboardButton(text="Открыть объявление",
+                                      web_app=WebAppInfo(url=WEBAPP_URL + sep + "ad=" + args[3:]))]])
+            await m.answer(
+                f"{BRAND}\n{DIV}\n\n"
+                "// <b>объявление с доски</b>\n\n"
+                "По ссылке — конкретный лот. Жми кнопку, чтобы посмотреть.",
+                reply_markup=kb)
+            return
     kb = None
     if WEBAPP_URL:
         kb = InlineKeyboardMarkup(inline_keyboard=[

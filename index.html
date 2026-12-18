@@ -187,7 +187,8 @@ svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke
 .sheet .pad{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
 .sheet .pad.ad{padding-bottom:16px}
 .sheet.col{display:flex;flex-direction:column}.sheet.col>*{flex-shrink:0}.sheet.col>.dock{margin-top:auto}
-.car{overflow:hidden;background:var(--soft);aspect-ratio:4/3;max-height:78vh;touch-action:pan-y;border-radius:var(--radius)}
+.car{position:relative;overflow:hidden;background:var(--soft);aspect-ratio:4/3;max-height:78vh;touch-action:pan-y;border-radius:var(--radius)}
+.car.sold .s img{filter:grayscale(.9);opacity:.5}
 .car-t{display:flex;height:100%;will-change:transform}
 .car .s{flex:0 0 100%;width:100%;height:100%;position:relative}
 .car img{width:100%;height:100%;object-fit:contain;display:block}
@@ -1494,9 +1495,9 @@ function openAd(a,fromMine){
   likeBtn.onclick=async()=>{await toggleFav(a,likeBtn);likeCount.textContent=a.likes};
   const likeCount=h('span',{},a.likes);
   let carMoved=false;
-  const car=h('div',{class:'car'}),carTrack=h('div',{class:'car-t'});
+  const car=h('div',{class:'car'+(a.status==='sold'?' sold':'')}),carTrack=h('div',{class:'car-t'});
   carTrack.append(...a.photos.map((p,i)=>{const s=h('div',{class:'s',onclick:()=>{if(!carMoved)viewer(a.photos,i)}});s.append(progressive(a.thumbs[i]||a.photos[i],p));return s}));
-  car.append(carTrack);
+  car.append(carTrack,a.status==='sold'?h('div',{class:'tag'},'Продано'):null);
   const dots=h('div',{class:'dots'},a.photos.map((_,i)=>h('i',{class:i?'':'on'})));
   car.addEventListener('pointerdown',()=>{carMoved=false});
   dragStrip(car,carTrack,Math.max(1,a.photos.length),i=>{[...dots.children].forEach((d,j)=>d.classList.toggle('on',j===i))},m=>{if(m)carMoved=true});
@@ -2878,10 +2879,12 @@ async function load(){
     api('/api/coins').then(r=>{S.coins=r.coins||0}).catch(()=>{});
     spBase('Загрузка объявлений…');spJokes(true);
     const _sp=tg&&tg.initDataUnsafe&&tg.initDataUnsafe.start_param,_am=_sp&&/^ad_(\d+)$/.exec(_sp); // deep-link ?startapp=ad_ID
-    if(!S.me.access){S.loading=false;spStatus('Введите ключ доступа');splashReady();if(_am){adLanding(+_am[1])}else{keyGate()}return} // нет ключа — только экран входа, кроме ссылки на объявление
+    const _qad=(new URLSearchParams(location.search).get('ad')||'').match(/^(\d+)$/); // или ?ad=ID из кнопки бота
+    const _adId=_am?+_am[1]:(_qad?+_qad[1]:0);
+    if(!S.me.access){S.loading=false;spStatus('Введите ключ доступа');splashReady();if(_adId){adLanding(_adId)}else{keyGate()}return} // нет ключа — только экран входа, кроме ссылки на объявление
     if(!S.me.rules_accepted){S.loading=false;spStatus('Примите правила');splashReady();rulesGate(()=>load());return} // правила — один раз
     const feed=await api('/api/ads');spJokes(false);_spDone=true;_spPct=100;if(_spBar)_spBar.style.width='100%';if(_spPctEl)_spPctEl.textContent='100%';spBase('Готово');S.ads=feed.items;S.hidden=new Set(feed.hidden||[]);S.dataV=(S.dataV||0)+1;if(S.cat&&S.hidden.has(S.cat)){S.cat='';saved()}S.loaded=true; // в т.ч. для списка категорий в фильтре
-    if(_am&&!S._adOpened){S._adOpened=1;const _aid=+_am[1],_ad=S.ads.find(x=>x.id===_aid);
+    if(_adId&&!S._adOpened){S._adOpened=1;const _aid=_adId,_ad=S.ads.find(x=>x.id===_aid);
       if(_ad)setTimeout(()=>openAd(_ad),300);
       else api('/api/ad/'+_aid).then(j=>{if(j&&j.ad)setTimeout(()=>openAd(j.ad),300)}).catch(()=>{})}
   }catch(e){

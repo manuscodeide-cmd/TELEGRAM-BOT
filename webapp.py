@@ -423,7 +423,7 @@ async def start(B, bot, port):
             "tuning": ad.get("tuning") or "", "stage": ad.get("stage") or "", "wear": ad.get("wear") or "",
             "vehicle": ad.get("vehicle") or "",
             "qty": ad.get("qty") or 1, "unit_price": ad.get("unit_price") or 0,
-            "share": f"https://t.me/{bot_un['u']}?startapp=ad_{ad['id']}" if bot_un["u"] else "",
+            "share": f"https://t.me/{bot_un['u']}?start=ad_{ad['id']}" if bot_un["u"] else "",
         }
 
     async def index(request):
