@@ -1928,7 +1928,8 @@ function dragStrip(view,track,n,onIdx,onSwipe,startIdx,canDrag){
   return{go,relayout:()=>{w=view.clientWidth||1;pos(-idx*w,false)}};
 }
 /* ---------- состояние ---------- */
-const S={tab:'feed',cat:appStorage.cat||'',sub:appStorage.sub||'',kind:appStorage.kind||'',q:appStorage.q||'',pmin:(()=>{const v=+appStorage.pmin;return v>0&&v<=1e9?v:null})(),pmax:(()=>{const v=+appStorage.pmax;return v>0&&v<=1e9?v:null})(),sort:appStorage.sort||'new',ads:[],hidden:new Set(),me:{role:'user',favs:[],fav_sellers:[],mine:[],profile:{}},shown:20,loaded:false,favTab:'ads',lbKind:'users',coins:0};
+const S={tab:'feed',cat:appStorage.cat||'',sub:appStorage.sub||'',kind:appStorage.kind||'',q:'',pmin:(()=>{const v=+appStorage.pmin;return v>0&&v<=1e9?v:null})(),pmax:(()=>{const v=+appStorage.pmax;return v>0&&v<=1e9?v:null})(),sort:appStorage.sort||'new',ads:[],hidden:new Set(),me:{role:'user',favs:[],fav_sellers:[],mine:[],profile:{}},shown:20,loaded:false,favTab:'ads',lbKind:'users',coins:0};
+try{appStorage.q='';appStorage.recent_q='[]'}catch(e){} // поиск и его история не переживают перезаходку — чистый старт
 const saved=()=>{appStorage.cat=S.cat;appStorage.sub=S.sub;appStorage.sort=S.sort;appStorage.kind=S.kind;appStorage.q=S.q||''};
 const isFav=id=>S.me.favs.includes(id);
 const isSellerFav=id=>(S.me.fav_sellers||[]).some(x=>x.id===id);
