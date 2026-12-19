@@ -100,6 +100,17 @@ def _jpeg():
 PHOTO = _jpeg()
 
 
+def track_wav():
+    import io, wave
+    b = io.BytesIO()
+    with wave.open(b, 'wb') as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(8000)
+        w.writeframes(b'\0\0' * 32000)
+    return b.getvalue()
+
+
 def ad_form(photos=1, **kw):
     f = FormData()
     base = dict(kind="sell", category="Скины", subcategory="Обычные",
@@ -153,6 +164,35 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
     async def approve(self, ad_id, actor=111):
         ok, msg = await bot.approve_ad(self.stub, bot.get_ad(ad_id), actor)
         self.assertTrue(ok, msg)
+
+    async def test_car_market_fields(self):
+        specs = dict(year="2020", mileage="90000", engine="2.0 бензин", transmission="АКПП",
+                     body="Седан", power="250", condition="Хорошее", defects="Без недостатков", equipment="Климат")
+        params = dict(category="Транспорт", subcategory="Премиум", vehicle="BMW M5", tuning="Обвес", wear="12")
+        result = await self.post_ad(uid=57601, title="BMW M5 тест", car_specs=json.dumps(specs), **params)
+        aid = result["id"]
+        self.assertEqual(bot.car_specs(bot.get_ad(aid)), specs)
+        await self.approve(aid)
+        status, data = await self.api("get", f"/api/ad/{aid}", uid=57602)
+        self.assertEqual(status, 200)
+        self.assertEqual(data["ad"]["car_specs"], specs)
+        self.assertTrue(data["ad"]["photos"])
+        modified = dict(specs, mileage="95000", condition="После ТО")
+        code, result = await self.api("post", "/api/ad/update", uid=57601, json=dict(
+            id=aid, kind="sell", title="BMW M5 обновлённый", price="1100000",
+            description="Описание после обслуживания", contact="@tester", nick="Test_Player",
+            car_specs=modified, **params))
+        self.assertEqual(code, 200, result)
+        self.assertEqual(bot.car_specs(bot.get_ad(aid)), modified)
+        self.assertEqual(bot.get_ad(aid)["status"], "pending")
+        self.assertTrue(json.loads(bot.get_ad(aid)["photos"]))
+        await self.approve(aid)
+        request = await self.post_ad(uid=57603, kind="buy", title="Ищу BMW M5", car_specs=json.dumps(specs), **params)
+        old = bot.get_ad(request["id"])
+        self.assertEqual(bot.car_specs(old), {})
+        self.assertEqual(old["wear"], "")
+        self.assertEqual(old["tuning"], "")
+        await self.post_ad(uid=57604, expect=400, title="BMW неверный год", car_specs='{"year":"abc"}', **params)
 
     async def test_verified_contact(self):
         await self.post_ad(phone='@someoneelse',expect=400)
@@ -275,7 +315,7 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
 
     async def test_theme_and_malformed_requests(self):
         uid=72001
-        for theme in ('graphite','paper','slate','custom','light','dark','minimal','premium','mint','violet'):
+        for theme in ('system','graphite','paper','slate','custom','light','dark','minimal','premium','mint','violet'):
             code, data = await self.api('post','/api/theme',uid=uid,json={'theme':theme})
             self.assertEqual(code,200,data)
             code, data = await self.api('get','/api/me',uid=uid)
@@ -476,6 +516,53 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         status, data = await self.api("post", "/api/ads", uid=6100,
                                       data=ad_form(title="Лимит тест 0", price="100000"))
         self.assertEqual(status, 409)
+
+    async def test_profile_music(self):
+        uid, other = 8121, 8122
+        def form(title, audio=None, cover=False):
+            f = FormData()
+            f.add_field('title', title, content_type='text/plain')
+            if audio is not None:
+                f.add_field('audio', audio, filename='test.wav', content_type='audio/wav')
+            if cover:
+                f.add_field('cover', PHOTO, filename='cover.jpg', content_type='image/jpeg')
+            return f
+        status, data = await self.api('post', '/api/profile/track', uid=uid, data=form('Test track', track_wav(), True))
+        self.assertEqual(status, 200, data)
+        old = data['track']
+        self.assertEqual(old['title'], 'Test track')
+        self.assertTrue(old['cover'].startswith('/u/'))
+        status, me = await self.api('get', '/api/me', uid=uid)
+        self.assertEqual(me['profile']['track'], old)
+        status, user = await self.api('get', f'/api/users/{uid}', uid=other)
+        self.assertEqual(user['track'], old)
+        async with self.sess.get(BASE + old['url'], headers={'Range':'bytes=0-43'}) as r:
+            self.assertEqual(r.status, 206)
+            self.assertEqual(r.headers['Content-Type'], 'audio/wav')
+            self.assertEqual(await r.read(), track_wav()[:44])
+        status, _ = await self.api('post', '/api/profile/track', uid=uid, data=form('Bad replacement', b'<html>not an audio file</html>'))
+        self.assertEqual(status, 400)
+        from unittest.mock import patch
+        with patch('shutil.disk_usage', return_value=SimpleNamespace(free=100_000_000)):
+            status, _ = await self.api('post', '/api/profile/track', uid=uid, data=form('No space', track_wav()))
+            self.assertEqual(status, 507)
+        status, renamed = await self.api('post', '/api/profile/track', uid=uid, data=form('Renamed'))
+        self.assertEqual(status, 200, renamed)
+        self.assertEqual(renamed['track']['url'], old['url'])
+        self.assertEqual(renamed['track']['cover'], old['cover'])
+        status, _ = await self.api('delete', '/api/profile/track', uid=other)
+        self.assertEqual(status, 200)
+        status, replacement = await self.api('post', '/api/profile/track', uid=uid, data=form('New track', track_wav()))
+        self.assertEqual(status, 200, replacement)
+        self.assertNotEqual(replacement['track']['url'], old['url'])
+        self.assertFalse(os.path.exists(os.path.join(bot.UPLOADS_DIR, old['url'].split('/')[-1])))
+        async with self.sess.get(BASE + old['url']) as r:
+            self.assertEqual(r.status, 404)
+        status, removed = await self.api('delete', '/api/profile/track', uid=uid)
+        self.assertEqual(status, 200, removed)
+        self.assertIsNone(removed['track'])
+        self.assertFalse(os.path.exists(os.path.join(bot.UPLOADS_DIR, replacement['track']['url'].split('/')[-1])))
+        self.assertFalse(os.path.exists(os.path.join(bot.UPLOADS_DIR, old['cover'].split('/')[-1])))
 
     async def test_profile_uniqueness(self):
         status, data = await self.api("post", "/api/profile", uid=5000,

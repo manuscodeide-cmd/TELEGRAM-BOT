@@ -608,7 +608,7 @@ def init_db():
     # команда /vip падала с «no such column: vip_until».
     for col in ("game_phone TEXT", "nick TEXT", "subcategory TEXT DEFAULT ''", "tuning TEXT DEFAULT ''",
                 "stage TEXT DEFAULT ''", "wear TEXT DEFAULT ''", "vehicle TEXT DEFAULT ''",
-                "kind TEXT DEFAULT 'sell'",
+                "kind TEXT DEFAULT 'sell'", "car_specs TEXT DEFAULT '{}'",
                 "vip_until INTEGER DEFAULT 0", "tears INTEGER DEFAULT 0",
                 "moderation_msg_ids TEXT DEFAULT '[]'", "moderated_at INTEGER DEFAULT 0",
                 "reject_reason TEXT DEFAULT ''", "buyer_id INTEGER DEFAULT 0", "expires_at INTEGER DEFAULT 0",
@@ -1489,11 +1489,35 @@ def price_label(p) -> str:
     return t + " руб."
 
 
+CAR_SPEC_FIELDS = {
+    "year": ("Год выпуска", 4), "mileage": ("Пробег, км", 12),
+    "engine": ("Двигатель", 60), "transmission": ("Коробка передач", 40),
+    "body": ("Тип кузова", 40), "power": ("Мощность, л.с.", 8),
+    "condition": ("Состояние автомобиля", 60), "defects": ("Технические недостатки", 120),
+    "equipment": ("Комплектация", 120),
+}
+
+
+def car_specs(ad):
+    """Legacy rows have no structured specifications; never invent their values."""
+    try:
+        data = json.loads(ad.get("car_specs") or "{}")
+    except (ValueError, TypeError):
+        return {}
+    if not isinstance(data, dict):
+        return {}
+    return {k: v for k, v in data.items() if k in CAR_SPEC_FIELDS and isinstance(v, str) and v}
+
+
 def car_info(ad) -> str:
     """Дополнительная техника для категории «Транспорт»: модель, тюнинг, стаж, износ."""
     lines = []
     if ad.get("vehicle"):
         lines.append(f"Модель: {esc(ad['vehicle'])}")
+    if ad.get("kind") == "buy":
+        return ("\n".join(lines) + "\n") if lines else ""
+    for key, value in car_specs(ad).items():
+        lines.append(f"{CAR_SPEC_FIELDS[key][0]}: {esc(value)}")
     if ad.get("tuning"):
         lines.append(f"Тюнинг: {esc(ad['tuning'])}")
     if ad.get("stage"):
@@ -1883,7 +1907,8 @@ def _search_hit(qq, ad):
         return qq[4:] == (ad.get('category') or '').strip().lower()
     text = " ".join(str(ad.get(k) or "") for k in
                     ("title", "description", "vehicle", "category", "subcategory",
-                     "tuning", "stage", "wear", "kind")).lower()
+                     "tuning", "stage", "wear", "kind"))
+    text = (text + " " + " ".join(car_specs(ad).values())).lower()
     tl = _cyr_lat(text)
     ql = _cyr_lat(qq)
     if qq in text or ql in tl:

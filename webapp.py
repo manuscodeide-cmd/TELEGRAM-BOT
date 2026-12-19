@@ -94,6 +94,36 @@ def listing_violation(fields):
         return "Разрешены объявления только для сервера №14"
 
 
+def validate_car_specs(B, raw):
+    """Validate structured seller fields while keeping the description independent."""
+    if isinstance(raw, str):
+        try:
+            raw = json.loads(raw or "{}")
+        except (ValueError, TypeError):
+            raise ValueError("Некорректные характеристики автомобиля")
+    if not isinstance(raw, dict):
+        raise ValueError("Некорректные характеристики автомобиля")
+    result = {}
+    for key, value in raw.items():
+        if key not in B.CAR_SPEC_FIELDS or not isinstance(value, str):
+            raise ValueError("Некорректные характеристики автомобиля")
+        label, limit = B.CAR_SPEC_FIELDS[key]
+        value = B.clean(value)
+        if not value:
+            continue
+        if len(value) > limit or B.has_junk(value) or B.URL_RE.search(value):
+            raise ValueError(f"Проверьте поле «{label}»")
+        if key == "year" and not re.fullmatch(r"[0-9]{4}", value):
+            raise ValueError(f"{label}: укажите четыре цифры")
+        if key in ("mileage", "power") and not re.fullmatch(r"[0-9]+(?:[ .][0-9]+)*", value):
+            raise ValueError(f"{label}: укажите число")
+        result[key] = value
+    violation = listing_violation({"description": " ".join(result.values())})
+    if violation:
+        raise ValueError(violation)
+    return json.dumps(result, ensure_ascii=False)
+
+
 def parse_price(text):
     """«5кк», «5 200 000 $», «1.5кк», «300к» -> число (для сортировки). Нет числа -> None."""
     t = (text or "").lower().replace("\u00a0", " ")
@@ -144,7 +174,7 @@ def make_thumb(src, dst):
         pass
 
 
-def save_photo(blob, dst):
+def save_photo(blob, dst, max_side=MAX_SIDE):
     """Проверяет JPEG и пересохраняет в безопасном размере. True/False."""
     try:
         from PIL import Image, ImageOps
@@ -154,7 +184,7 @@ def save_photo(blob, dst):
             if im.format not in ('JPEG', 'PNG', 'WEBP') or im.width * im.height > 30_000_000:
                 return False
             im = ImageOps.exif_transpose(im).convert("RGB")
-            im.thumbnail((MAX_SIDE, MAX_SIDE), Image.LANCZOS)
+            im.thumbnail((max_side, max_side), Image.LANCZOS)
             tmp = dst + "." + uuid.uuid4().hex + ".tmp"
             try:
                 im.save(tmp, "JPEG", quality=92, optimize=True, progressive=True)
@@ -238,6 +268,12 @@ async def start(B, bot, port):
     except OSError:
         logging.warning("Не удалось создать папку фото %s", UPLOADS)
     B.q("CREATE TABLE IF NOT EXISTS favs (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
+    # One optional music track per profile. No changes to existing profile/ad rows.
+    B.q("""CREATE TABLE IF NOT EXISTS profile_tracks (
+        user_id INTEGER PRIMARY KEY, audio TEXT NOT NULL, mime TEXT NOT NULL,
+        title TEXT NOT NULL, cover TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL
+    )""")
+    B.q("CREATE UNIQUE INDEX IF NOT EXISTS profile_tracks_audio ON profile_tracks(audio)")
     B.q("CREATE TABLE IF NOT EXISTS views (user_id INTEGER, ad_id INTEGER, PRIMARY KEY (user_id, ad_id))")
     B.q("""CREATE TABLE IF NOT EXISTS review_helpful (
         review_id INTEGER NOT NULL, user_id INTEGER NOT NULL, ts INTEGER NOT NULL,
@@ -498,7 +534,7 @@ async def start(B, bot, port):
         resp.headers["X-Content-Type-Options"] = "nosniff"
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; "
-            "img-src 'self' data: blob: https://t.me https://*.t.me; connect-src 'self'; object-src 'none'; base-uri 'none'; "
+            "img-src 'self' data: blob: https://t.me https://*.t.me; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "
             "frame-ancestors https://web.telegram.org https://*.telegram.org https://telegram.org")
         resp.headers["Referrer-Policy"] = "no-referrer"
         if "Cache-Control" not in resp.headers:
@@ -535,6 +571,7 @@ async def start(B, bot, port):
             "reject_reason": ad.get("reject_reason") or "",
             "tuning": ad.get("tuning") or "", "stage": ad.get("stage") or "", "wear": ad.get("wear") or "",
             "vehicle": ad.get("vehicle") or "",
+            "car_specs": B.car_specs(ad) if ad.get("kind") != "buy" else {},
             "qty": ad.get("qty") or 1, "unit_price": ad.get("unit_price") or 0,
             "share": f"https://t.me/{bot_un['u']}?start=ad_{ad['id']}" if bot_un["u"] else "",
         }
@@ -604,6 +641,14 @@ async def start(B, bot, port):
 
     async def logo_svg(request):
         resp = web.FileResponse(os.path.join(HERE, "logo.svg"))
+        resp.headers["Cache-Control"] = "no-cache"
+        return resp
+
+    async def theme_logo(request):
+        theme = request.match_info["theme"]
+        if theme not in ("graphite", "paper", "slate", "custom"):
+            raise web.HTTPNotFound()
+        resp = web.FileResponse(os.path.join(HERE, f"logo-{theme}.svg"), headers={"Content-Type": "image/svg+xml"})
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
@@ -771,6 +816,142 @@ async def start(B, bot, port):
                               "mine": r["buyer_id"] == uid} for r in rows]
         return web.json_response(out)
 
+    TRACK_RE = re.compile(r"^[0-9a-f]{32}\.(mp3|m4a|wav)$")
+    TRACK_LIMIT = 12_000_000
+    # Optional music must not fill the existing 1 GB marketplace volume.
+    TRACK_TOTAL_LIMIT = 180_000_000
+    TRACK_DISK_RESERVE = 100_000_000
+
+    def profile_track(uid):
+        row = B.q("SELECT audio,mime,title,cover FROM profile_tracks WHERE user_id=?", (uid,), "one")
+        if not row:
+            return None
+        return {"title": row["title"], "url": "/track/" + row["audio"],
+                "mime": row["mime"], "cover": "/u/" + row["cover"] if row["cover"] else ""}
+
+    def audio_format(blob):
+        # Inspect actual media signatures, not the user-supplied filename/MIME.
+        if len(blob) < 44:
+            return None
+        if blob[:4] == b"RIFF" and blob[8:12] == b"WAVE":
+            try:
+                import io, wave
+                with wave.open(io.BytesIO(blob), "rb") as wav:
+                    if wav.getnframes() > 0 and wav.getframerate() > 0 and wav.readframes(1):
+                        return "wav", "audio/wav"
+            except (wave.Error, EOFError, ValueError):
+                return None
+        if blob[4:8] == b"ftyp" and b"soun" in blob and blob[8:12] in (b"M4A ", b"mp42", b"mp41", b"isom", b"iso2"):
+            return "m4a", "audio/mp4"
+        start = 0
+        if blob[:3] == b"ID3" and all(c < 128 for c in blob[6:10]):
+            start = 10 + sum(c << (7 * (3 - i)) for i, c in enumerate(blob[6:10]))
+        # An MPEG Layer III frame header has sync, legal version/layer/bitrate and sample rate.
+        for i in range(start, min(start + 4096, len(blob) - 4)):
+            if (blob[i] == 255 and blob[i+1] & 224 == 224 and blob[i+1] & 24 != 8
+                    and blob[i+1] & 6 == 2 and blob[i+2] & 240 not in (0, 240)
+                    and blob[i+2] & 12 != 12):
+                return "mp3", "audio/mpeg"
+        return None
+
+    def remove_track_file(name):
+        if name and (TRACK_RE.fullmatch(name) or NAME_RE.fullmatch(name)):
+            try:
+                os.remove(os.path.join(UPLOADS, name))
+            except OSError:
+                pass
+
+    def track_file_size(name):
+        if not name or not (TRACK_RE.fullmatch(name) or NAME_RE.fullmatch(name)):
+            return 0
+        try:
+            return os.path.getsize(os.path.join(UPLOADS, name))
+        except OSError:
+            return 0
+
+    async def track_file(request):
+        name = request.match_info["name"]
+        if not TRACK_RE.fullmatch(name):
+            raise web.HTTPNotFound()
+        row = B.q("SELECT mime FROM profile_tracks WHERE audio=?", (name,), "one")
+        path = os.path.join(UPLOADS, name)
+        if not row or not os.path.isfile(path):
+            raise web.HTTPNotFound()
+        # FileResponse supports range requests (seeking on iOS/Android).
+        return web.FileResponse(path, headers={"Content-Type": row["mime"], "Cache-Control": "private, no-store"})
+
+    async def track_update(request):
+        uid = request["user"]["id"]
+        old = B.q("SELECT * FROM profile_tracks WHERE user_id=?", (uid,), "one") or {}
+        reader = await request.multipart()
+        values = {}
+        limits = {"title": 512, "audio": TRACK_LIMIT, "cover": 5_000_000, "remove_cover": 8}
+        while True:
+            part = await reader.next()
+            if part is None:
+                break
+            if part.name not in limits or part.name in values:
+                return err("Некорректные поля трека")
+            try:
+                values[part.name] = await read_part(part, limits[part.name])
+            except web.HTTPRequestEntityTooLarge:
+                return err("Трек до 12 МБ, обложка до 5 МБ", 413)
+        title = B.clean(values.get("title", b"").decode("utf-8", errors="replace")).strip()[:80]
+        if not title or B.URL_RE.search(title) or B.has_junk(title):
+            return err("Укажи название трека без ссылок (до 80 символов)")
+        audio, mime, cover = old.get("audio", ""), old.get("mime", ""), old.get("cover", "")
+        new_audio = new_cover = ""
+        if "audio" in values:
+            media = audio_format(values["audio"])
+            if not media:
+                return err("Нужен корректный файл MP3, M4A или WAV")
+            ext, mime = media
+            new_audio = uuid.uuid4().hex + "." + ext
+            audio = new_audio
+        if not audio:
+            return err("Выбери аудиофайл")
+        if values.get("remove_cover") == b"1":
+            cover = ""
+        if new_audio or "cover" in values:
+            import shutil
+            extra = (len(values["audio"]) if new_audio else 0) + len(values.get("cover", b""))
+            used = sum(track_file_size(r["audio"]) + track_file_size(r["cover"])
+                       for r in B.q("SELECT audio,cover FROM profile_tracks", fetch="all"))
+            replaced = (track_file_size(old.get("audio")) if new_audio else 0)
+            if "cover" in values or values.get("remove_cover") == b"1":
+                replaced += track_file_size(old.get("cover"))
+            if used - replaced + extra > TRACK_TOTAL_LIMIT or shutil.disk_usage(UPLOADS).free - extra < TRACK_DISK_RESERVE:
+                return err("Хранилище музыки заполнено. Попробуй файл меньшего размера или позже", 507)
+        try:
+            if "cover" in values:
+                new_cover = uuid.uuid4().hex + ".jpg"
+                if not save_photo(values["cover"], os.path.join(UPLOADS, new_cover), 512):
+                    return err("Обложка должна быть JPG, PNG или WebP")
+                cover = new_cover
+            if new_audio:
+                with open(os.path.join(UPLOADS, new_audio), "xb") as f:
+                    f.write(values["audio"])
+            B.q("""INSERT INTO profile_tracks(user_id,audio,mime,title,cover,updated_at) VALUES(?,?,?,?,?,?)
+                ON CONFLICT(user_id) DO UPDATE SET audio=excluded.audio,mime=excluded.mime,title=excluded.title,
+                cover=excluded.cover,updated_at=excluded.updated_at""", (uid,audio,mime,title,cover,int(time.time())))
+        except Exception:
+            remove_track_file(new_audio)
+            remove_track_file(new_cover)
+            raise
+        if old.get("audio") != audio:
+            remove_track_file(old.get("audio"))
+        if old.get("cover") != cover:
+            remove_track_file(old.get("cover"))
+        return web.json_response({"ok": True, "track": profile_track(uid)})
+
+    async def track_delete(request):
+        uid = request["user"]["id"]
+        old = B.q("SELECT audio,cover FROM profile_tracks WHERE user_id=?", (uid,), "one") or {}
+        B.q("DELETE FROM profile_tracks WHERE user_id=?", (uid,))
+        remove_track_file(old.get("audio"))
+        remove_track_file(old.get("cover"))
+        return web.json_response({"ok": True, "track": None})
+
     async def me(request):
         user = request["user"]
         uid = user["id"]
@@ -784,6 +965,7 @@ async def start(B, bot, port):
             mine.append(c)
         role = B.role_name(uid)
         profile = B.public_profile(uid) or {}
+        profile["track"] = profile_track(uid)
         profile["username"] = user.get("username") or ""
         theme_row = B.q("SELECT theme, access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
         pending = B.q("SELECT COUNT(*) AS n FROM ads WHERE status='pending'", fetch="one")["n"] if role in ("admin", "owner") else 0
@@ -867,10 +1049,11 @@ async def start(B, bot, port):
             B.q("UPDATE users SET badge=? WHERE user_id=?", (badge, uid))
         B.touch_user(user)
         prof = B.public_profile(uid) or {}
+        prof["track"] = profile_track(uid)
         prof["username"] = user.get("username") or ""
         return web.json_response({"ok": True, "profile": prof})
 
-    THEMES = ("", "graphite", "paper", "slate", "custom", "light", "minimal", "premium", "dark", "mint", "violet")
+    THEMES = ("", "system", "graphite", "paper", "slate", "custom", "light", "minimal", "premium", "dark", "mint", "violet")
     USER_BADGES = ('', 'Перекуп', 'Крутой перекуп', 'Дилер', 'Проверенный продавец')
 
     async def theme_update(request):
@@ -940,6 +1123,7 @@ async def start(B, bot, port):
         prof = B.public_profile(uid)
         if not prof:
             return err("Пользователь не найден", 404)
+        prof["track"] = profile_track(uid)
         return web.json_response(prof)
 
     def need(request, admin=False, owner=False, support=False):
@@ -1950,8 +2134,8 @@ async def start(B, bot, port):
                     files.append(blob)
                 else:
                     skipped += 1
-            elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price"):
-                data[part.name] = B.clean((await read_part(part, 8192)).decode('utf-8')[:700])
+            elif part.name in ("kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price", "car_specs"):
+                data[part.name] = B.clean((await read_part(part, 8192)).decode('utf-8')[:(2000 if part.name == "car_specs" else 700)])
         violation = listing_violation(data)
         if violation:
             return web.json_response({"error":violation},status=400)
@@ -1965,6 +2149,12 @@ async def start(B, bot, port):
         vehicle = data.get("vehicle", "")[:120]
         if cat != "Транспорт":
             tuning = stage = wear = vehicle = ""
+        if kind == "buy":
+            tuning = stage = wear = ""
+        try:
+            car_specs = validate_car_specs(B, data.get("car_specs", {})) if cat == "Транспорт" and kind == "sell" else "{}"
+        except ValueError as exc:
+            return web.json_response({"error": str(exc)}, status=400)
         # Кейсы: цена = количество × цена за штуку — считаем на сервере, клиенту не верим
         qty, unit_price, case_err = 1, 0, None
         if cat == "Кейсы":
@@ -2000,6 +2190,8 @@ async def start(B, bot, port):
             err = "Выбери подкатегорию из списка"
         elif kind == "rent" and not (cat == "Недвижимость" and subcat == "Огороды"):
             err = "Сдача в аренду доступна только для огородов"
+        elif cat == "Транспорт" and kind == "sell" and "car_specs" in data and (not vehicle or not files):
+            err = "Укажи марку и модель и добавь хотя бы одно фото автомобиля"
         elif case_err:
             err = case_err
         elif not subs and (len(subcat) > B.MAX_CATEGORY or B.URL_RE.search(subcat)):
@@ -2066,11 +2258,11 @@ async def start(B, bot, port):
         ttl = dur if dur in B.AD_TTL else B.DEFAULT_AD_TTL
         created = int(time.time())
         ad_id = B.q(
-            """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle, kind, qty, unit_price)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            """INSERT INTO ads (user_id, username, category, subcategory, title, price, description, photos, contact, game_phone, nick, status, created_at, expires_at, tuning, stage, wear, vehicle, kind, qty, unit_price, car_specs)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (uid, B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc),
              B.enc(json.dumps(paths)), B.enc(phone), B.enc(B.fmt_game_phone(gphone)), B.enc(nick), "pending", created, created + ttl,
-             tuning, stage, wear, vehicle, kind, qty, unit_price))
+             tuning, stage, wear, vehicle, kind, qty, unit_price, car_specs))
         ad = B.get_ad(ad_id)
         who = f"@{user['username']}" if user.get("username") else "без @username"
         try:
@@ -2103,7 +2295,7 @@ async def start(B, bot, port):
                     if not blob:
                         return err('Пустая фотография')
                     files.append(blob)
-                elif part.name in ("id", "kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "contact", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price", "photos"):
+                elif part.name in ("id", "kind", "category", "subcategory", "tg", "title", "price", "description", "phone", "contact", "nick", "game_phone", "duration", "tuning", "stage", "wear", "vehicle", "qty", "unit_price", "photos", "car_specs"):
                     data[part.name] = (await read_part(part, 12000)).decode('utf-8')[:2000]
             d = data
             if "photos" in data:
@@ -2151,6 +2343,12 @@ async def start(B, bot, port):
         vehicle = B.clean(d.get("vehicle", ""))[:120]
         if cat != "Транспорт":
             tuning = stage = wear = vehicle = ""
+        if kind == "buy":
+            tuning = stage = wear = ""
+        try:
+            car_specs = validate_car_specs(B, d.get("car_specs", B.car_specs(ad))) if cat == "Транспорт" and kind == "sell" else "{}"
+        except ValueError as exc:
+            return web.json_response({"error": str(exc)}, status=400)
         # Кейсы: цена = количество × цена за штуку — считаем на сервере
         qty, unit_price, case_err = 1, 0, None
         if cat == "Кейсы":
@@ -2263,10 +2461,10 @@ async def start(B, bot, port):
         channel_ids = "[]" if was_active else (ad.get("channel_msg_ids") or "[]")
         changed = B.q("""UPDATE ads SET username=?, category=?, subcategory=?, title=?, price=?, description=?, contact=?, game_phone=?, nick=?,
                status='pending', moderated_by=0, moderated_at=0, reject_reason='', moderation_msg_ids='[]',
-               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, photos=?, verified=0, prev_price=? WHERE id=? AND status=? AND NOT EXISTS (SELECT 1 FROM deals WHERE ad_id=ads.id AND status IN ('agreed','handed_over'))""",
+               channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, car_specs=?, photos=?, verified=0, prev_price=? WHERE id=? AND status=? AND NOT EXISTS (SELECT 1 FROM deals WHERE ad_id=ads.id AND status IN ('agreed','handed_over'))""",
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
-             tuning, stage, wear, vehicle, kind, qty, unit_price,
+             tuning, stage, wear, vehicle, kind, qty, unit_price, car_specs,
              B.enc(new_photos if photos_set else (ad.get("photos") or "[]")), prev_price, ad["id"],ad['status']), 'rows')
         if not changed:
             for name in saved:
@@ -3199,8 +3397,8 @@ async def start(B, bot, port):
     app.add_routes([
         web.get("/api/prices/{id}", price_history),
         web.get("/api/admin/errors", errors_list),
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
-        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
+        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/logo/{theme}.svg", theme_logo), web.get("/u/{name}", photo), web.get("/track/{name}", track_file), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
+        web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.post("/api/profile/track", track_update), web.delete("/api/profile/track", track_delete), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/deal/intent", deal_intent), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/owner/coins", owner_coins_grant), web.post("/api/casino/dice", casino_dice), web.post("/api/casino", casino_spin),
         web.post("/api/search/sub", search_sub), web.get("/api/activity", activity_list),
         web.post("/api/ad/watch", ad_watch), web.post("/api/offer", offer_create),

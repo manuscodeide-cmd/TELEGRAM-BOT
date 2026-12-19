@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Купи-продай 14">
+  <rect x="1" y="1" width="126" height="126" rx="29" fill="#e9ecee" stroke="#c5cdd1" stroke-width="2"/>
+  <path d="M26 36v56M26 64h20c10 0 13-9 17-17s8-11 19-11h7M46 64c10 0 13 9 18 18l6 10" fill="none" stroke="#252b30" stroke-width="10" stroke-linecap="square" stroke-linejoin="round"/>
+  <path d="M73 36h27v56" fill="none" stroke="#536873" stroke-width="10" stroke-linecap="square" stroke-linejoin="round"/>
+  <rect x="82" y="8" width="38" height="24" rx="12" fill="#536873"/>
+  <text x="101" y="25" text-anchor="middle" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#ffffff">14</text>
+</svg>

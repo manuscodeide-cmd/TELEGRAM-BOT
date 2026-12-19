@@ -6,13 +6,14 @@ Uses the browser's DevTools protocol for test assertions, not a production bypas
 import asyncio
 import base64
 import json
+import inspect
 import os
 import pathlib
 import subprocess
 import tempfile
 
 import aiohttp
-from test_e2e import bot, webapp, StubBot, init_data, ad_form, _fresh_bot
+from test_e2e import bot, webapp, StubBot, init_data, ad_form, _fresh_bot, track_wav, PHOTO
 
 
 async def main():
@@ -22,6 +23,10 @@ async def main():
     port = 18791
     base = f'http://127.0.0.1:{port}'
     runner = await webapp.start(bot, stub, port)
+    # Each synthetic scenario represents a separate user session; reset only
+    # the isolated in-process server counters, never production protection.
+    ip_guard = next(m for m in runner.app.middlewares if m.__name__ == "ip_guard")
+    ip_hits = inspect.getclosurevars(ip_guard).nonlocals["IP_HITS"]
     seller, buyer = 91001, 91002
     for uid in (seller, buyer):
         bot.q('INSERT INTO users(user_id,access,rules_accepted,first_seen,last_seen) VALUES(?,1,1,0,0)', (uid,))
@@ -75,21 +80,144 @@ async def main():
                     raise AssertionError((expression,await evaluate("[window.__errors,document.querySelector('.toast')?.innerText,document.querySelector('.draft-note')?.innerText]")))
                 await cdp('Page.enable')
                 await cdp('Network.enable')
+                legacy=os.getenv('KP_LEGACY_WEBVIEW')=='1'
+                if legacy:
+                    # Mimic missing WebView APIs; this is not a real old Safari engine.
+                    await cdp('Emulation.setTouchEmulationEnabled',enabled=True,maxTouchPoints=2)
+                    await cdp('Page.addScriptToEvaluateOnNewDocument',source="""Object.fromEntries=undefined;Array.prototype.flat=undefined;
+                    Element.prototype.replaceChildren=undefined;DocumentFragment.prototype.replaceChildren=undefined;
+                    Element.prototype.append=undefined;DocumentFragment.prototype.append=undefined;
+                    window.IntersectionObserver=undefined;window.AbortController=undefined;window.PointerEvent=undefined;
+                    Object.defineProperty(window,'localStorage',{configurable:true,get(){throw new Error('Storage disabled')}});""")
                 await cdp('Network.setBlockedURLs',urls=['https://telegram.org/*','https://fonts.googleapis.com/*','https://fonts.gstatic.com/*'])
                 init=json.dumps(init_data(seller))
                 await cdp('Page.addScriptToEvaluateOnNewDocument',source='''window.__errors=[];
                  addEventListener('error',e=>{if(e.message)window.__errors.push(e.message)});
                  addEventListener('unhandledrejection',e=>window.__errors.push(String(e.reason)));
-                 window.Telegram={WebApp:{initData:'''+init+''',initDataUnsafe:{user:{username:'tester'}},ready(){},expand(){},BackButton:{show(){},hide(){},onClick(){}},showConfirm(m,cb){cb(true)}}};''')
+                 window.Telegram={WebApp:{initData:'''+init+''',initDataUnsafe:{user:{username:'tester'}},ready(){},expand(){},colorScheme:'light',themeParams:{bg_color:'#ffffff'},onEvent(n,f){window.__tgEvents=window.__tgEvents||{};window.__tgEvents[n]=f},isVersionAtLeast(){return true},setHeaderColor(c){window.__nativeHeader=c},setBackgroundColor(c){window.__nativeBg=c},setBottomBarColor(c){window.__nativeBottom=c},BackButton:{show(){window.__backVisible=true},hide(){window.__backVisible=false},onClick(fn){window.__back=fn}},showConfirm(m,cb){cb(true)}}};''')
                 await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
                 blocked=['https://telegram.org/*','https://fonts.googleapis.com/*','https://fonts.gstatic.com/*']
                 await cdp('Network.setBlockedURLs',urls=blocked+['*/api/me'])
+                await cdp('Page.addScriptToEvaluateOnNewDocument',source="""new MutationObserver((_,observer)=>{const logo=document.querySelector('#splash .sp-logo'),catalogue=document.querySelector('script[src^="/car_db.js"]');if(logo&&catalogue){window.__earlySplash={src:logo.getAttribute('src'),theme:document.documentElement.dataset.theme};observer.disconnect()}}).observe(document,{childList:true,subtree:true});""")
                 await cdp('Page.navigate',url=base)
                 await until("document.querySelector('#splash.failed') && !document.getElementById('spRetry').hidden")
+                assert await evaluate("window.__earlySplash.src.includes('/logo/'+window.__earlySplash.theme+'.svg')")
+                for name in ('graphite','paper','slate','custom'):
+                    await evaluate(f"setTheme('{name}',false)")
+                    await until(f"document.querySelector('.sp-logo').src.includes('/logo/{name}.svg')&&document.querySelector('.sp-logo').complete&&document.querySelector('.sp-logo').naturalWidth>0")
+                await evaluate("setTheme('system',false)")
+                if os.getenv('KP_SPLASH_ONLY')=='1':
+                    print('Startup splash: early theme logo and all four theme images OK')
+                    return
                 await cdp('Network.setBlockedURLs',urls=blocked)
                 await evaluate("document.getElementById('spRetry').click()")
                 await until("typeof S!=='undefined' && S.loaded && !document.getElementById('splash')")
                 assert await evaluate("document.querySelectorAll('.tile').length>=1")
+                if legacy:
+                    assert await evaluate("typeof Object.fromEntries==='function' && typeof [].flat==='function' && typeof document.body.replaceChildren==='function' && typeof AbortController==='undefined' && typeof IntersectionObserver==='undefined'")
+                    assert await evaluate("(async()=>{const t=Telegram.WebApp,data=t.initData;history.replaceState(null,'','#tgWebAppData='+encodeURIComponent(data));t.initData='';try{return (await api('/api/me')).id===S.me.id}finally{t.initData=data;history.replaceState(null,'',location.pathname)}})()")
+                    await evaluate("window.__legacyAds=S.ads;S.ads=Array.from({length:45},(_,i)=>({...S.ads[0],id:990000+i}));S.shown=20;S.dataV++;render()")
+                    await until("document.querySelectorAll('.tile').length>=20")
+                    await evaluate("scrollTo(0,document.documentElement.scrollHeight)")
+                    await until("document.querySelectorAll('.tile').length>=40")
+                    await evaluate("S.ads=window.__legacyAds;S.dataV++;goHome()")
+                assert await evaluate("document.querySelector('.nav .add').textContent.trim()==='' && !!document.querySelector('.nav .add svg')")
+                # The product animation must never interfere with a tap, and the
+                # favourite state/count must stay in sync with the real API.
+                await evaluate("document.querySelector('.tile .like').click()")
+                await until("document.querySelector('.tile .like').getAttribute('aria-pressed')==='true'")
+                assert await evaluate("document.querySelector('.tile .tile-likes').textContent.trim()==='1'")
+                await evaluate("document.querySelector('.tile .like').click()")
+                await until("document.querySelector('.tile .like').getAttribute('aria-pressed')==='false'")
+                assert await evaluate("document.querySelector('.tile .tile-likes').textContent.trim()==='0'")
+                await cdp('Emulation.setEmulatedMedia',features=[{'name':'prefers-reduced-motion','value':'reduce'}])
+                assert await evaluate("getComputedStyle(document.querySelector('.tile')).animationName==='none' && getComputedStyle(document.querySelector('.tile .like')).transitionDuration==='0s'")
+                await cdp('Emulation.setEmulatedMedia',features=[])
+                await evaluate("Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Купить').click()")
+                assert await evaluate("S.kind==='sell' && S.cat==='Транспорт' && !document.querySelector('.listing-form') && filtered().every(a=>a.kind==='sell' && a.category==='Транспорт')")
+                await evaluate("document.querySelector('.catalog-vehicle-filter').click()")
+                await until("!!document.querySelector('.catalog-brand[data-make=BMW]')")
+                # Every curated make has a real, decodable local emblem.
+                assert await evaluate("""(async()=>{const checks=await Promise.all([...new Set(Object.values(MAKE_IMG_DB))].map(url=>new Promise(resolve=>{const im=new Image();im.onload=()=>resolve(im.naturalWidth>0);im.onerror=()=>resolve(false);im.src=url})));return checks.every(Boolean)})()""")
+                assert await evaluate("[...document.querySelectorAll('.catalog-brand .mke-fallback')].every(e=>e.textContent.trim()===''&&e.querySelector('svg'))")
+                for key in ('graphite','paper','slate','custom'):
+                    await evaluate(f"setTheme('{key}',false)")
+                    await cdp('Emulation.setDeviceMetricsOverride',width=320,height=568,deviceScaleFactor=1,mobile=True)
+                    assert await evaluate("[...document.querySelectorAll('.catalog-brand')].every(b=>b.scrollWidth<=b.clientWidth+1&&b.querySelector('.catalog-emblem').getBoundingClientRect().width>=30)")
+                await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                await evaluate("setTheme('system',false)")
+                assert await evaluate("""(async()=>{const makes=[...new Set(Object.values(CAR_INDEX).map(e=>carMake(e.n)))];const checks=await Promise.all(makes.map(make=>new Promise(resolve=>{const url=mkSrc(make);if(!url){resolve(false);return}const im=new Image();im.onload=()=>resolve(im.naturalWidth>0&&im.naturalHeight>0);im.onerror=()=>resolve(false);im.src=url})));return checks.length===64&&checks.every(Boolean)})()""")
+                for query,make in [('BMW','BMW'),('\u0431\u043c\u0432','BMW'),('\u043c\u0435\u0440\u0441\u0435\u0434\u0435\u0441','Mercedes-Benz'),('\u043f\u043e\u0440\u0448\u0435','Porsche'),('\u0442\u043e\u0439\u043e\u0442\u0430','Toyota')]:
+                    await evaluate(f"(()=>{{const q=document.querySelector('.catalog-search input');q.value={json.dumps(query)};q.dispatchEvent(new Event('input'))}})()")
+                    await until(f"!!document.querySelector('.catalog-matched-brands [data-make={json.dumps(make)}] img')&&[...document.querySelectorAll('.catalog-model')].length>0&&[...document.querySelectorAll('.catalog-model')].every(b=>carMake(b.dataset.model)==={json.dumps(make)})")
+                await evaluate("(()=>{const q=document.querySelector('.catalog-search input');q.value='\u0431\u043c\u0432 M5';q.dispatchEvent(new Event('input'))})()")
+                await until("[...document.querySelectorAll('.catalog-model')].length>0&&[...document.querySelectorAll('.catalog-model')].every(b=>carMake(b.dataset.model)==='BMW'&&b.dataset.model.includes('M5'))")
+                await evaluate("(()=>{const q=document.querySelector('.catalog-search input');q.value='BMW';q.dispatchEvent(new Event('input'))})()")
+                await until("!!document.querySelector('.catalog-matched-brands [data-make=BMW] img')")
+
+                await evaluate("document.querySelector('.catalog-brand[data-make=BMW] img').click()")
+                await until("!!document.querySelector('.catalog-model img')")
+                await evaluate("(()=>{const q=document.querySelector('.catalog-search input');q.value='Porsche';q.dispatchEvent(new Event('input'))})()")
+                await until("document.querySelectorAll('.catalog-model').length>0&&[...document.querySelectorAll('.catalog-model')].every(b=>b.dataset.model.includes('Porsche'))")
+                for key in ('graphite','paper','slate','custom'):
+                    await evaluate(f"setTheme('{key}',false)")
+                    await cdp('Emulation.setDeviceMetricsOverride',width=320,height=568,deviceScaleFactor=1,mobile=True)
+                    assert await evaluate("[...document.querySelectorAll('.catalog-model')].every(b=>b.scrollWidth<=b.clientWidth+1&&b.querySelector('b').scrollWidth<=b.querySelector('b').clientWidth+1)")
+                if os.getenv('KP_SCREENSHOT_DIR'):
+                    pathlib.Path(os.environ['KP_SCREENSHOT_DIR'],'catalog_models.png').write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                await evaluate("window.__chosenModel=document.querySelector('.catalog-model').dataset.model;document.querySelector('.catalog-model').click()")
+                await until("S.q===window.__chosenModel&&!document.querySelector('.listing-form')")
+                await evaluate("setTheme('system',false)")
+                await evaluate("Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Продать').click()")
+                await until("!!document.querySelector('.listing-form')")
+                await evaluate("Array.from(document.querySelectorAll('.listing-form .catpick button')).find(b=>b.textContent==='Транспорт').click();Array.from(document.querySelectorAll('.listing-form .chip')).find(b=>b.textContent==='Эконом').click()")
+                assert await evaluate("document.querySelector('.listing-form input[aria-label=\"Год выпуска\"]').getBoundingClientRect().width>0 && !Array.from(document.querySelectorAll('.listing-form .kindpick button')).some(b=>b.textContent.includes('покупку'))")
+                await until("typeof window.__back==='function' && window.__backVisible")
+                await evaluate("window.__back()")
+                await until("!document.querySelector('.listing-form')")
+                await evaluate("goHome()")
+                # Stress the visual edge cases: multiple photo badges, long strings,
+                # huge counters, small phones and every palette.
+                await evaluate("""window.__auditTile=tile({...S.ads[0],id:987654,kind:'rent',vip:true,verified:true,price:'1 250 000 000 ₽',title:'Mercedes-Benz AMG GT 63 S E Performance 4MATIC+ Edition',vehicle:'Mercedes-Benz AMG GT',nick:'Very_Long_Seller_Username_With_No_Spaces_12345',likes:123456,views:999999,reviews_n:75,rating:5,photos:['/carimg/d8860c99bade.jpg','/carimg/d8b0edeec4dc.jpg'],thumbs:[]});document.querySelector('.grid').prepend(window.__auditTile)""")
+                signatures=set()
+                for key in ('graphite','paper','slate','custom'):
+                    await evaluate(f"setTheme('{key}',false)")
+                    await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                    signature=await evaluate("""(()=>{const e=window.__auditTile,g=e.closest('.grid'),get=(n,k)=>getComputedStyle(n)[k];return [get(g,'gridTemplateColumns'),get(e,'display'),get(e,'borderRadius'),get(e.querySelector('.price'),'fontFamily'),get(e.querySelector('.ttl'),'fontFamily'),e.querySelector('.like svg').innerHTML]})()""")
+                    signatures.add(json.dumps(signature))
+                    assert await evaluate("window.__auditTile.isConnected && document.querySelector('.nav .plus').textContent.trim()==='' && getComputedStyle(window.__auditTile.querySelector('img')).objectFit==='contain'")
+                    for w,h in [(320,568),(390,844),(430,932)]:
+                        await cdp('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=1,mobile=True)
+                        await asyncio.sleep(.2)
+                        assert await evaluate("""(()=>{const el=window.__auditTile,pic=el.querySelector('.pic'),r=pic.getBoundingClientRect(),labels=[...pic.querySelectorAll('.tag,.like,.n')].map(e=>e.getBoundingClientRect()),overlap=(a,b)=>a.left<b.right-1&&a.right>b.left+1&&a.top<b.bottom-1&&a.bottom>b.top+1;return labels.length===4&&labels.every(a=>a.left>=r.left-1&&a.right<=r.right+1&&a.top>=r.top-1&&a.bottom<=r.bottom+1)&&labels.every((a,i)=>labels.slice(i+1).every(b=>!overlap(a,b)))&&el.scrollWidth<=el.clientWidth+1&&el.querySelector('.sub').scrollWidth<=el.querySelector('.sub').clientWidth+1})()"""),(key,w,h)
+                assert len(signatures)==4,signatures
+                await evaluate("""(()=>{const make=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle='#b55442';x.fillRect(0,0,w,h);x.fillStyle='#135788';x.fillRect(0,0,w/3,h/3);return c.toDataURL('image/jpeg')};window.__ratioTile=tile({...S.ads[0],id:987655,photos:[make(960,540),make(420,800),make(650,650),make(1200,300)],thumbs:[]});document.querySelector('.grid').prepend(window.__ratioTile)})()""")
+                await until("window.__ratioTile.querySelector('.ps-i img').naturalWidth===960")
+                await evaluate("window.__ratioTile.querySelectorAll('.ps-i img').forEach(i=>i.loading='eager')")
+                await until("[...window.__ratioTile.querySelectorAll('.ps-i img')].every(i=>i.naturalWidth>0)")
+                assert await evaluate("[...window.__ratioTile.querySelectorAll('.ps-i')].every((f,i)=>getComputedStyle(f.querySelector('img')).objectFit==='contain'&&f.classList.contains('has-photo-backdrop')===(i!==0))")
+                await evaluate("window.__ratioTile.remove()")
+                await evaluate("window.__auditTile.remove();setTheme('system',false)")
+                await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                await evaluate("toast('Layout audit notification')")
+                await asyncio.sleep(.3)
+                assert await evaluate("(()=>{const t=document.querySelector('.toast').getBoundingClientRect(),nav=document.querySelector('.nav').getBoundingClientRect(),head=document.querySelector('.head').getBoundingClientRect();return t.bottom<=nav.top&&t.top>=head.bottom})()")
+                await evaluate("document.querySelector('.toast').remove();viewer(['/carimg/d8860c99bade.jpg','/carimg/d8b0edeec4dc.jpg'],1)")
+                await until("document.querySelector('.view .strip-t img').complete&&document.querySelector('.view .vbar').textContent.includes('2 / 2')")
+                for w,h in [(320,568),(844,390),(390,844)]:
+                    await cdp('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=1,mobile=w<768)
+                    await asyncio.sleep(.4)
+                    assert await evaluate("""(()=>{const view=document.querySelector('.view'),strip=view.querySelector('.strip'),bar=view.querySelector('.vbar'),track=strip.querySelector('.strip-t'),r=strip.getBoundingClientRect(),v=view.getBoundingClientRect(),b=bar.getBoundingClientRect(),m=new DOMMatrix(getComputedStyle(track).transform);return r.left>=v.left-1&&r.right<=v.right+1&&r.top>=v.top-1&&r.bottom<=b.top+1&&Math.abs(m.m41+strip.clientWidth)<3})()"""),(w,h)
+                await evaluate("closeView(document.querySelector('.view'))")
+                await until("!document.querySelector('.view')")
+                await evaluate("S.favTab='sellers';go('favs')")
+                assert await evaluate("document.querySelector('.bar').hidden")
+                await evaluate("S.favTab='ads';goHome()")
+                print('Design audit: four palettes, badge collisions, toast clearance, viewer rotation and favourites OK')
+                # Hundreds of catalogue image requests are synthetic test traffic.
+                ip_hits.clear()
+                webapp.api_limiter.requests.clear()
                 screenshot_dir=os.getenv('KP_SCREENSHOT_DIR')
                 async def screenshot(name):
                     if screenshot_dir:
@@ -160,24 +288,68 @@ async def main():
                 await until("!S.cat && !document.querySelector('.plate-tile')?.closest('.plates-grid')")
                 await asyncio.sleep(.65)
                 await screenshot('feed.png')
+                if screenshot_dir:
+                    await evaluate(r"""window.__oldAds=S.ads;S.ads=[['BMW M5 F90','/carimg/d8b0edeec4dc.jpg','9 800 000 ₽'],['Porsche 911 992','/carimg/f3bd1b191e9a.jpg','12 500 000 ₽'],['Mercedes E63S AMG','/carimg/5b84a923e287.jpg','8 500 000 ₽'],['Audi RS6 C8','/carimg/d8860c99bade.jpg','10 700 000 ₽']].map(([title,photo,price],i)=>({id:900000+i,category:'Транспорт',subcategory:'Премиум',kind:'sell',title,vehicle:title,price,price_num:Number(price.replace(/\D/g,'')),photos:[photo],thumbs:[photo],status:'active',likes:3+i,views:52+i,ts:Math.floor(Date.now()/1000),nick:'Market_Player',car_specs:{year:'2021',mileage:'45000'}}));S.cat='Транспорт';S.kind='sell';S.sub='';render()""")
+                    for key in ('graphite','paper','slate','custom'):
+                        await evaluate(f"setTheme('{key}',false)")
+                        await until("document.querySelector('.tile img')?.complete")
+                        await asyncio.sleep(.65)
+                        await screenshot('cars_'+key+'.png')
+                        await evaluate("go('mine');mountBell()")
+                        await asyncio.sleep(.65)
+                        await screenshot('profile_'+key+'.png')
+                        await evaluate("go('feed')")
+                    await evaluate("S.ads=window.__oldAds;goHome();setTheme('system',false)")
+                # Same listing DOM and data, independently styled detail views.
+                await evaluate("""window.__detailSample={...S.ads[0],title:'Audi RS6 C8',price:'9 800 000 ₽',category:'Транспорт',subcategory:'Премиум',description:'Автомобиль в хорошем состоянии.',vehicle:'Audi RS6 C8',photos:['/carimg/d8860c99bade.jpg'],thumbs:[],car_specs:{year:'2021',mileage:'45000',engine:'4.4 V8',transmission:'АКПП',power:'600',body:'Седан',condition:'Хорошее'}};openAd(window.__detailSample,true)""")
+                await until("document.querySelector('.ad-detail .car img')?.naturalWidth>0")
+                detail_signatures=set()
+                for key in ('graphite','paper','slate','custom'):
+                    await evaluate(f"setTheme('{key}',false)")
+                    await asyncio.sleep(.3)
+                    signature=await evaluate("""(()=>{const h=document.querySelector('.ad-heading'),p=h.querySelector('.d-price'),s=document.querySelector('.ad-specs');return [getComputedStyle(h).borderRadius,getComputedStyle(p).fontFamily,getComputedStyle(s).display,getComputedStyle(s).gap,s.querySelector('svg').innerHTML]})()""")
+                    detail_signatures.add(json.dumps(signature))
+                    assert await evaluate("""(()=>{const s=document.querySelector('.ad-detail');return s.scrollWidth<=s.clientWidth+1&&s.querySelector('.d-ttl').textContent==='Audi RS6 C8'&&s.querySelector('.d-price').textContent==='9 800 000 ₽'&&getComputedStyle(s.querySelector('.car img')).objectFit==='contain'&&s.querySelector('.ad-specs').textContent.includes('4.4 V8')})()""")
+                    await screenshot('detail_'+key+'.png')
+                assert len(detail_signatures)==4,detail_signatures
+                await evaluate("document.querySelector('.ad-detail .top button').click();setTheme('system',false)")
+                await until("!document.querySelector('.ad-detail')")
+                print('Four distinct card and detail design signatures; unchanged listing data OK')
                 await evaluate("document.querySelector('.theme-btn').click()")
-                await until("document.querySelectorAll('.theme-choice').length===4")
-                filters=set()
+                await until("document.querySelectorAll('.theme-choice').length===5")
+                logo_sources=set()
                 for i,name in enumerate(('graphite','paper','slate','custom')):
                     await evaluate(f"document.querySelectorAll('.theme-choice')[{i}].click()")
                     await until(f"document.documentElement.dataset.theme==='{name}' && !document.querySelector('.theme-choice').disabled")
                     assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']==name
                     await asyncio.sleep(.3)
-                    filters.add(await evaluate("getComputedStyle(document.querySelector('.logo-img')).filter"))
-                assert len(filters)>=3,filters
+                    await until("document.querySelector('.logo-img').complete && document.querySelector('.logo-img').naturalWidth>0")
+                    assert await evaluate("(()=>{const l=document.querySelector('.logo-img'),r=l.getBoundingClientRect();return getComputedStyle(l).filter==='none'&&getComputedStyle(l).opacity==='1'&&r.width>0&&r.height>0})()")
+                    logo_sources.add(await evaluate("document.querySelector('.logo-img').src"))
+                    assert await evaluate("""(()=>{const c=getComputedStyle(document.documentElement),value=n=>c.getPropertyValue(n).trim(),lum=h=>{const x=h.replace('#','');return [0,2,4].map(i=>parseInt(x.slice(i,i+2),16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4).reduce((a,v,i)=>a+v*[.2126,.7152,.0722][i],0)},ratio=(a,b)=>{const x=lum(value(a)),y=lum(value(b));return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)};return [['--text','--surface'],['--muted','--surface'],['--muted','--bg'],['--accent','--accent-soft'],['--accent','--accent-ink']].every(([a,b])=>ratio(a,b)>=4.5)&&window.__nativeHeader===value('--surface')&&window.__nativeBg===value('--bg')&&window.__nativeBottom===value('--surface')})()""")
+                    await screenshot('theme_'+name+'.png')
+                assert len(logo_sources)==4 and all(any(src.split("?",1)[0].endswith(f"/logo/{theme}.svg") for src in logo_sources) for theme in ("graphite","paper","slate","custom")),logo_sources
+                # Manual preference must ignore a Telegram colour scheme change.
+                await evaluate("Telegram.WebApp.colorScheme='dark';window.__tgEvents.themeChanged()")
+                assert await evaluate("curTheme()==='custom' && curThemePreference()==='custom'")
+                await evaluate("document.querySelector('[data-preference=system]').click()")
+                await until("curThemePreference()==='system' && curTheme()==='graphite' && !document.querySelector('.theme-choice').disabled")
+                assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']=='system'
+                await evaluate("Telegram.WebApp.colorScheme='light';window.__tgEvents.themeChanged()")
+                assert await evaluate("curTheme()==='custom' && curThemePreference()==='system' && appStorage.getItem('rps_theme')==='system' && document.querySelector('[data-preference=system]').getAttribute('aria-pressed')==='true'")
+                await evaluate("Telegram.WebApp.colorScheme='dark';window.__tgEvents.themeChanged()")
+                assert await evaluate("curTheme()==='graphite' && curThemePreference()==='system'")
+                assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']=='system'
+
                 await evaluate("document.querySelectorAll('.theme-choice')[0].click()")
                 await until("document.documentElement.dataset.theme==='graphite' && !document.querySelector('.theme-choice').disabled")
                 assert bot.q('SELECT theme FROM users WHERE user_id=?',(seller,),'one')['theme']=='graphite'
                 await asyncio.sleep(.35)
                 await screenshot('themes.png')
                 # The full smoke flow intentionally bursts through many API calls.
-                # Let the server's short rate-limit window expire before reloading.
-                await asyncio.sleep(11)
+                # Reset only the isolated test server limiter before reloading.
+                ip_hits.clear()
+                webapp.api_limiter.requests.clear()  # isolated synthetic test traffic only
                 await cdp('Page.navigate',url=base)
                 await until("typeof S!=='undefined' && S.loaded && document.documentElement.dataset.theme==='graphite'")
                 await until("!document.getElementById('splash')")
@@ -187,6 +359,47 @@ async def main():
                 await asyncio.sleep(.35)
                 await evaluate("go('mine')")
                 await until("Array.from(document.querySelectorAll('.pf-link')).some(b=>b.textContent.includes('Мои сделки'))")
+                # Upload through the actual profile editor, play on demand, then remove.
+                await evaluate("document.querySelector('.track-add').click()")
+                await until("!!document.querySelector('.track-editor')")
+                wav=base64.b64encode(track_wav()).decode('ascii')
+                cover=base64.b64encode(PHOTO).decode('ascii')
+                await evaluate(f"""(()=>{{const put=(q,b,name,type)=>{{const el=document.querySelector(q),dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(atob(b),c=>c.charCodeAt(0))],name,{{type}}));el.files=dt.files;el.dispatchEvent(new Event('change',{{bubbles:true}}))}};put('.track-editor input[accept*=".mp3"]','{wav}','Browser Track.wav','audio/wav');put('.track-editor input[accept*="image/jpeg"]','{cover}','cover.jpg','image/jpeg');document.querySelector('.track-editor .track-actions .btn').click()}})()""")
+                await until("S.me.profile.track?.title==='Browser Track'&&!document.querySelector('.track-editor')")
+                assert await evaluate("document.querySelector('.profile-track audio').paused&&document.querySelector('.profile-track .track-cover img').src.includes('/u/')")
+                await evaluate("document.querySelector('.profile-track').scrollIntoView({block:'center'})")
+                await asyncio.sleep(.2)
+                await screenshot('profile_track.png')
+                for key in ('graphite','paper','slate','custom'):
+                    await evaluate(f"setTheme('{key}',false)")
+                    await cdp('Emulation.setDeviceMetricsOverride',width=320,height=568,deviceScaleFactor=1,mobile=True)
+                    assert await evaluate("(()=>{const p=document.querySelector('.profile-track'),b=p.querySelector('.track-play');return p.scrollWidth<=p.clientWidth+1&&b.getBoundingClientRect().width>=40})()")
+                    await evaluate("document.querySelector('.profile-track').scrollIntoView({block:'center'});document.querySelectorAll('.toast').forEach(t=>t.remove())")
+                    await asyncio.sleep(.2)
+                    await screenshot('player_'+key+'.png')
+                await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                await evaluate("setTheme('graphite',false)")
+                # Playback requires a genuine user gesture, including in Telegram.
+                await cdp('Runtime.evaluate',expression="document.querySelector('.track-play').click()",userGesture=True)
+                await until("document.querySelector('.track-play').getAttribute('aria-pressed')==='true'")
+                await until("document.querySelector('.profile-track audio').duration>0")
+                await evaluate("document.querySelector('.track-play').click();openProfile(S.me.id)")
+                await until("!!document.querySelector('.sheet .profile-track .track-play')")
+                await evaluate("document.querySelector('.sheet .top button').click()")
+                await until("!document.querySelector('.sheet')")
+                await evaluate("document.querySelector('.track-edit').click();document.querySelector('.track-editor .track-actions .danger').click()")
+                await until("!S.me.profile.track&&!!document.querySelector('.track-add')")
+                print('Profile music: upload, cover, title, playback and delete OK')
+                assert await evaluate("!document.querySelector('.pf-id .v-badge') && !!document.querySelector('.pf-priv')")
+                await evaluate("S.me.profile.verified=true;S.me.profile.privilege='streamer';S.me.profile.name='Очень длинное имя подтверждённого пользователя';mineView()")
+                await cdp('Emulation.setDeviceMetricsOverride',width=320,height=568,deviceScaleFactor=1,mobile=True)
+                assert await evaluate("(()=>{const n=document.querySelector('.profile-name'),v=n.querySelector('.v-badge'),t=n.firstElementChild,r=n.getBoundingClientRect();return v.getBoundingClientRect().right<=r.right+1&&t.getBoundingClientRect().right<=v.getBoundingClientRect().left&&document.querySelector('.pf-priv').textContent.includes('Стример')})()")
+                for key in ('graphite','paper','slate','custom'):
+                    await evaluate(f"setTheme('{key}',false)")
+                    assert await evaluate(f"""(()=>{{const n=document.querySelector('.profile-name'),v=n.querySelector('.v-badge'),t=n.firstElementChild,r=n.getBoundingClientRect(),p=document.querySelector('.pf-priv');return v.getBoundingClientRect().right<=r.right+1&&t.getBoundingClientRect().right<=v.getBoundingClientRect().left&&v.querySelector('svg').dataset.iconDesign==='{key}'&&p.querySelector('.role-with-icon svg').dataset.iconDesign==='{key}'&&p.scrollWidth<=p.clientWidth+1}})()""")
+                await evaluate("setTheme('graphite',false)")
+                await evaluate("S.me.profile.verified=false;S.me.profile.privilege='';S.me.profile.name='Browser Test';mineView();mountBell()")
+                await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
                 await evaluate("Array.from(document.querySelectorAll('.pf-link')).find(b=>b.textContent.includes('Мои сделки')).click()")
                 await until("document.querySelectorAll('.deal-card').length===1")
                 await asyncio.sleep(.35)
@@ -203,13 +416,16 @@ async def main():
                 assert bot.q('SELECT status FROM deals WHERE ad_id=?',(ad['id'],),'one')['status']=='handed_over'
                 await evaluate("document.querySelector('.deal-sheet .top button').click()")
                 await asyncio.sleep(.4)
+                ip_hits.clear()
+                webapp.api_limiter.requests.clear()  # separate synthetic contact flow
                 await evaluate(f"openAd(S.ads.find(a=>a.id==={plate_ad['id']}))")
                 await until("!!document.querySelector('.seller')")
                 assert await evaluate("!document.body.innerText.includes('Запросить сделку')")
                 await evaluate("""window.Telegram.WebApp.openTelegramLink=u=>window.lastLink=u;
                     Object.defineProperty(navigator,'clipboard',{value:{writeText:async t=>window.lastCopy=t},configurable:true});
                     document.querySelector('.reveal-contact').click()""")
-                await until("!!document.querySelector('.telegram-write')")
+                await until("!!document.querySelector('.telegram-write') || document.querySelector('.reveal-contact')?.textContent==='Повторить'")
+                assert await evaluate("!!document.querySelector('.telegram-write')"), await evaluate("document.querySelector('.toast')?.textContent")
                 await evaluate("document.querySelector('.telegram-write').click();document.querySelector('.telegram-contact .ib').click()")
                 assert await evaluate("new URL(window.lastLink).origin==='https://t.me' && new URL(window.lastLink).pathname==='/tester' && window.lastCopy==='@tester'")
                 await evaluate("""document.querySelector('.seller').replaceWith(profileMini({id:99999,game_nick:'Очень_длинное_имя_продавца_123456789',rating:5,verified:true,privilege:'streamer',badge:'Проверенный продавец'}))""")
