@@ -2989,7 +2989,7 @@ function openForm(saleOnly=false){
     unitLab.replaceChildren(buying?'Цена за штуку, которую готов отдать':'Цена за одну штуку, ₽');
     kindRows.forEach(r=>[...r.children].forEach(b=>b.classList.toggle('on',b._k===k)));syncGarden();syncKiosk();syncCar();maybeAuto()};
   const kindRow=(label)=>{const r=h('div',{class:'chips kindpick',style:'padding:0;flex-wrap:nowrap;gap:8px'},
-    ...KIND.filter(([k])=>!saleOnly||k==='sell').map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},k==='buy'?'Заявка на покупку':l);b._k=k;return b}));
+    ...KIND.filter(([k])=>!saleOnly||k==='sell').map(([k,l])=>{const b=h('button',{type:'button',class:'chip'+(st.kind===k?' on':''),onclick:()=>setKind(k)},k==='buy'?'Куплю':l);b._k=k;return b}));
     kindRows.push(r);return label?h('div',{class:'sec',style:'margin-top:14px'},h('label',{},label),r):r};
   const subMem={}; // запоминаем подкатегорию по категории — не слетает при повторном тапе
   const catEl=h('div',{class:'cats catpick'},marketCategories().map(v=>CATS.find(c=>c.v===v)||{v,l:v,subs:[]}).map(c=>h('button',{type:'button',onclick:e=>{
