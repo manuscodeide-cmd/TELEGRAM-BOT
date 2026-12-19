@@ -459,6 +459,28 @@ async def start(B, bot, port):
 
     incidents = deque(maxlen=50)
 
+    # Алерт админу при серии блокировок анти-DDoS — не чаще раза в 5 минут,
+    # чтобы флуд не завалил Telegram спамом.
+    alert_state = {"ts": 0.0, "blocked": 0}
+
+    def attack_alert(kind):
+        now = time.time()
+        alert_state["blocked"] += 1
+        if now - alert_state["ts"] < 300:
+            return
+        alert_state["ts"] = now
+        n = alert_state["blocked"]
+        alert_state["blocked"] = 0
+        async def send():
+            text = (f"{B.BRAND}\n🛡 Анти-DDoS: за 5 минут заблокировано {n} запросов ({kind}). "
+                    "Если это атака — сервер защищён лимитами, просто следи за /api/admin/errors.")
+            for aid in list(B.OWNER_IDS | B.ADMIN_IDS)[:5]:
+                try:
+                    await bot.send_message(aid, text)
+                except Exception:
+                    pass
+        asyncio.create_task(send())
+
     async def errors_list(request):
         if not B.is_admin(request['user']['id']):
             return err('Нет доступа',403)
@@ -474,10 +496,12 @@ async def start(B, bot, port):
         while GLOBAL_HITS and now - GLOBAL_HITS[0] > GLOBAL_WINDOW:
             GLOBAL_HITS.popleft()
         if len(GLOBAL_HITS) >= GLOBAL_LIMIT:
+            attack_alert("глобальный лимит")
             return web.Response(status=503, text="Service busy")
         GLOBAL_HITS.append(now)
         hits = [t for t in IP_HITS.get(ip, ()) if now - t < IP_WINDOW]
         if len(hits) >= IP_LIMIT:
+            attack_alert("лимит по IP")
             return web.Response(status=429, text="Too many requests")
         hits.append(now)
         IP_HITS[ip] = hits
@@ -545,6 +569,8 @@ async def start(B, bot, port):
         if request.method == 'POST' and 200 <= resp.status < 300 and request.path.startswith(('/api/ad','/api/staff/act','/api/sold','/api/deals/action','/api/promote','/api/fav','/api/view')):
             ads_cache['payload'] = None
         resp.headers["X-Content-Type-Options"] = "nosniff"
+        resp.headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=(), payment=(), usb=()"
+        resp.headers["Cross-Origin-Opener-Policy"] = "same-origin"
         resp.headers["Content-Security-Policy"] = (
             "default-src 'self'; script-src 'self' 'unsafe-inline' https://telegram.org; style-src 'self' 'unsafe-inline'; "
             "img-src 'self' data: blob: https://t.me https://*.t.me; media-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'none'; "
@@ -2275,7 +2301,7 @@ async def start(B, bot, port):
                VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (uid, B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc),
              B.enc(json.dumps(paths)), B.enc(phone), B.enc(B.fmt_game_phone(gphone)), B.enc(nick), "pending", created, created + ttl,
-             tuning, stage, wear, vehicle, kind, qty, unit_price, car_specs))
+             tuning, stage, wear, vehicle, kind, qty, unit_price, B.enc(car_specs)))
         ad = B.get_ad(ad_id)
         who = f"@{user['username']}" if user.get("username") else "без @username"
         try:
@@ -2477,7 +2503,7 @@ async def start(B, bot, port):
                channel_msg_ids=?, vip_until=0, tuning=?, stage=?, wear=?, vehicle=?, kind=?, qty=?, unit_price=?, car_specs=?, photos=?, verified=0, prev_price=? WHERE id=? AND status=? AND NOT EXISTS (SELECT 1 FROM deals WHERE ad_id=ads.id AND status IN ('agreed','handed_over'))""",
             (B.enc(user.get("username")), cat, subcat, B.enc(title), B.enc(price), B.enc(desc), B.enc(phone),
              B.enc(B.fmt_game_phone(gphone)), B.enc(nick), channel_ids,
-             tuning, stage, wear, vehicle, kind, qty, unit_price, car_specs,
+             tuning, stage, wear, vehicle, kind, qty, unit_price, B.enc(car_specs),
              B.enc(new_photos if photos_set else (ad.get("photos") or "[]")), prev_price, ad["id"],ad['status']), 'rows')
         if not changed:
             for name in saved:

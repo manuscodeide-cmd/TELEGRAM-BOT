@@ -1502,8 +1502,9 @@ CAR_SPEC_FIELDS = {
 
 def car_specs(ad):
     """Legacy rows have no structured specifications; never invent their values."""
+    raw = ad.get("car_specs") or "{}"
     try:
-        data = json.loads(ad.get("car_specs") or "{}")
+        data = json.loads(dec(raw) or raw)   # новые строки зашифрованы; старые — открытый JSON
     except (ValueError, TypeError):
         return {}
     if not isinstance(data, dict):
