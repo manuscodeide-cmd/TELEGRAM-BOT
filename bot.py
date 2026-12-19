@@ -103,7 +103,7 @@ MODERATION_CHAT_ID = (_chat_id(os.getenv("MODERATION_CHAT_ID", ""), "MODERATION_
                       or _channel_id("@Ad_Kupi_Prodai"))
 # Канал центрального лога: все важные события. Если не задан — дублируем в чат модерации.
 LOG_CHANNEL_ID = _chat_id(os.getenv("LOG_CHANNEL_ID", ""), "LOG_CHANNEL_ID")
-MAX_USERS = max(1, int(os.getenv("MAX_USERS", "500") or 500))  # потолок регистраций
+MAX_USERS = max(1, int(os.getenv("MAX_USERS", "10000") or 10000))  # потолок регистраций (env MAX_USERS)
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -696,6 +696,9 @@ def get_ad(ad_id):
 _grant_cleanup_ts = 0
 
 
+_grant_ts = {}   # uid -> ts: гранты по нику проверяем не чаще раза в минуту (1 запрос экономии на каждый API-hit)
+
+
 def grant_by_username(user):
     """Привязка прав по @username.
     Владелец (ADMIN_USERNAMES): при первом заходе его @username привязывается к числовому ID навсегда.
@@ -705,6 +708,12 @@ def grant_by_username(user):
     uid = user["id"] if isinstance(user, dict) else user.id
     if not name:
         return
+    now_g = int(time.time())
+    if now_g - _grant_ts.get(uid, 0) < 60:
+        return
+    if len(_grant_ts) > 50000:
+        _grant_ts.clear()
+    _grant_ts[uid] = now_g
     if name in ADMIN_USERNAMES:
         bound = q("SELECT user_id FROM owner_bind WHERE username=?", (name,), "one")
         if bound is None:
@@ -905,14 +914,15 @@ def promote_wait(uid) -> int:
 
 def is_banned(uid) -> bool:
     """Проверка бана с автоматическим снятием при истечении.
-    Использует одну транзакцию для избежания race condition."""
+    Один SELECT для 99% запросов (банов нет); UPDATE только при истёкшем бане."""
     now = int(time.time())
-    # Снимаем бан если срок истёк
-    q("UPDATE users SET banned=0, ban_until=0 WHERE user_id=? AND ban_until > 0 AND ban_until < ?",
-      (uid, now))
-    # Проверяем текущий статус
-    r = q("SELECT banned FROM users WHERE user_id=?", (uid,), "one")
-    return bool(r and r["banned"])
+    r = q("SELECT banned, ban_until FROM users WHERE user_id=?", (uid,), "one")
+    if not r or not r["banned"]:
+        return False
+    if r["ban_until"] and r["ban_until"] < now:
+        q("UPDATE users SET banned=0, ban_until=0 WHERE user_id=?", (uid,))
+        return False
+    return True
 
 
 def parse_target(arg: str):
@@ -1232,21 +1242,36 @@ def _uget(user, name, default=""):
     return getattr(user, name, default) or default
 
 
+_slot_ok = set()   # uid, уже подтверждённые как зарегистрированные — кэш под нагрузкой
+
+
 def user_slot_free(uid):
     """Есть ли место для пользователя: существующие проходят всегда,
     новичок — только если в базе меньше MAX_USERS. Владелец/админы из
     конфига не ограничиваются."""
-    if uid in OWNER_IDS or uid in ADMIN_IDS:
+    if uid in OWNER_IDS or uid in ADMIN_IDS or uid in _slot_ok:
         return True
     if q("SELECT 1 FROM users WHERE user_id=?", (uid,), "one"):
+        if len(_slot_ok) > 50000:
+            _slot_ok.clear()
+        _slot_ok.add(uid)
         return True
     n = (q("SELECT COUNT(*) AS n FROM users", fetch="one") or {}).get("n", 0)
     return n < MAX_USERS
 
 
+_touch_cache = {}   # uid -> ts последней записи профиля; троттлинг touch_user под нагрузкой
+_TOUCH_TTL = 60
+
+
 def touch_user(user):
     """Создаёт/обновляет публичный профиль по данным Telegram. username хранится только хэшем."""
     uid = user["id"] if isinstance(user, dict) else user.id
+    ts = int(time.time())
+    if ts - _touch_cache.get(uid, 0) < _TOUCH_TTL:
+        return uid   # профиль свежий — не пишем в БД на каждый запрос
+    if len(_touch_cache) > 50000:
+        _touch_cache.clear()
     username = (_uget(user, "username") or "").strip().lstrip("@")
     first = clean(_uget(user, "first_name", ""))[:40]
     last = clean(_uget(user, "last_name", ""))[:40]
@@ -1254,7 +1279,6 @@ def touch_user(user):
     avatar = (_uget(user, "photo_url") or "").strip()
     if not avatar.startswith("https://"):
         avatar = ""
-    ts = int(time.time())
     q("""INSERT INTO users (user_id, username_h, display_name, avatar_url, first_seen, last_seen, last_active)
          VALUES (?,?,?,?,?,?,?)
          ON CONFLICT(user_id) DO UPDATE SET
@@ -1266,6 +1290,7 @@ def touch_user(user):
            last_active=excluded.last_seen,
            last_seen=excluded.last_seen""",
       (uid, uhash(username), display, avatar, ts, ts, ts))
+    _touch_cache[uid] = ts
     apply_pending_grants(uid, username)
     return uid
 

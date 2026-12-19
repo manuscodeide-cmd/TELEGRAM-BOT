@@ -19,7 +19,7 @@ import deals
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_RE = re.compile(r"^[0-9a-f]{32}(_t)?\.jpg$")
 THUMB_PX = 800
-MAX_SIDE = 2560
+MAX_SIDE = 2048   # 2560→2048: ~35% меньше места на диске при том же качестве для маркетплейса
 # Dev-вход без Telegram удалён: авторизация только через initData бота.
 CAR_DB_PATH = os.path.join(HERE, "car_db.js")
 BIZ_DB_PATH = os.path.join(HERE, "biz_db.js")
@@ -537,7 +537,8 @@ async def start(B, bot, port):
                 cutoff = now - 10
                 for k in [k for k, v in HITS.items() if not v or v[-1] < cutoff]:
                     HITS.pop(k, None)
-            if not B.is_mod(uid) and B.is_banned(uid):
+            role = B.role_name(uid)   # один запрос на роль — is_mod/проверки ниже переиспользуют
+            if role not in ("owner", "creator", "admin", "dev", "mod") and B.is_banned(uid):
                 return web.json_response({"error": "Доступ закрыт"}, status=403)
             # Доступ по ключу: без ключа открыты только /api/me и /api/key.
             # Staff (любая роль кроме user) ключ не требует.
@@ -545,9 +546,9 @@ async def start(B, bot, port):
             pub_ad = request.method == "GET" and re.fullmatch(r"/api/ad/\d+", request.path)
             if request.path not in ("/api/me", "/api/key", "/api/rules", "/api/version") and not pub_ad:
                 acc = B.q("SELECT access,rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
-                if not acc.get("access") and B.role_name(uid) == "user":
+                if role == "user" and not acc.get("access"):
                     return web.json_response({"error": "Нужен ключ доступа — введите его на экране входа"}, status=403)
-                if not acc.get('rules_accepted') and B.role_name(uid) == 'user':
+                if role == 'user' and not acc.get('rules_accepted'):
                     return web.json_response({'error':'Сначала примите правила сервера'},status=403)
             request["user"] = user
         try:
@@ -1301,10 +1302,16 @@ async def start(B, bot, port):
         return web.json_response({"ok": True, "url": url, "live": live, "subs": subs or 0,
                                   "notified": notified})
 
+    _notify_clean_ts = [0.0]
+
     async def notify_list(request):
         uid = request["user"]["id"]
-        # Автоочистка: уведомления старше 2 дней удаляются навсегда
-        B.q("DELETE FROM notifications WHERE user_id=? AND ts<?", (uid, int(time.time()) - 172800))
+        # Автоочистка: уведомления старше 2 дней удаляются навсегда.
+        # Глобальный свип раз в 10 минут вместо DELETE на каждый поллинг.
+        now = int(time.time())
+        if now - _notify_clean_ts[0] > 600:
+            _notify_clean_ts[0] = now
+            B.q("DELETE FROM notifications WHERE ts<?", (now - 172800,))
         rows = B.q("""SELECT id, kind, title, text, link, ts, read FROM notifications
                       WHERE user_id=? ORDER BY ts DESC LIMIT 50""", (uid,), "all")
         unread = B.q("SELECT COUNT(*) AS n FROM notifications WHERE user_id=? AND read=0",

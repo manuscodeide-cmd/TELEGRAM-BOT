@@ -2831,7 +2831,7 @@ async function shrink(file){
   let src,w,h;
   try{const b=await createImageBitmap(file,{imageOrientation:'from-image'});src=b;w=b.width;h=b.height}
   catch(e){const i=new Image();i.src=URL.createObjectURL(file);await new Promise((ok,no)=>{i.onload=ok;i.onerror=no});src=i;w=i.naturalWidth;h=i.naturalHeight}
-  const s=Math.min(1,2560/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
+  const s=Math.min(1,2048/Math.max(w,h));const c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(h*s);
   const x=c.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(src,0,0,c.width,c.height);
   return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error('empty')),'image/jpeg',.92))
 }
