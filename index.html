@@ -1401,7 +1401,7 @@ html[data-theme] .track-seek input[type=range]{appearance:none;-webkit-appearanc
 .catalog-brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.catalog-brand{min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;min-height:76px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;color:var(--text);transition:transform 150ms var(--ease-ui),border-color 150ms var(--ease-ui)}
 .mke-fallback svg{width:62%;height:62%;display:block}.mke.mke-photo{object-fit:contain;background:var(--photo-bg);border-radius:7px}.catalog-matched-brands{margin-bottom:16px}.catalog-matched-brands.single{grid-template-columns:1fr}.car-catalog-sheet .catalog-emblem .mke{padding:1px!important}html[data-theme] .car-catalog-sheet .catalog-emblem .mke{background:var(--surface2);border:1px solid var(--line);filter:none}html[data-theme] .car-catalog-sheet .catalog-emblem .mke-w{background:#364149;border-color:#364149}html[data-theme] .car-catalog-sheet .catalog-emblem .mke-photo{width:100%!important;height:100%!important;padding:0!important;background:var(--photo-bg);border:0;object-fit:contain}.catalog-brand b{display:block;font-size:13px;font-weight:650;line-height:1.3;overflow-wrap:anywhere;white-space:normal}.catalog-brand small{display:block;font-size:11px;color:var(--muted);margin-top:4px}.catalog-brand .catalog-emblem{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--surface2);border-radius:10px;overflow:hidden}.catalog-brand .catalog-emblem .mke,.catalog-brand .catalog-emblem .mke-fallback{width:38px!important;height:38px!important;padding:4px;max-width:100%;margin:0;border-radius:8px}
 .catalog-model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.catalog-model{min-width:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:0;transition:border-color 150ms var(--ease-ui),transform 150ms var(--ease-ui)}
-.catalog-model-photo{aspect-ratio:16/9;position:relative;background:var(--photo-bg);overflow:hidden;display:grid;place-items:center}.catalog-model-photo img{width:100%;height:100%;display:block;object-fit:contain}.catalog-model-photo .none{color:var(--photo-ink)}.catalog-model-photo .none svg{width:38px;height:38px}.catalog-model-copy{display:grid;gap:5px;padding:10px;flex:1;align-content:start}.catalog-model-copy b{font-size:14px;line-height:1.35;overflow-wrap:anywhere;font-weight:650}.catalog-model-copy small{color:var(--muted);font-size:11px;line-height:1.35;overflow-wrap:anywhere}.catalog-model-copy .catalog-model-price{color:var(--text);font-size:13px;font-variant-numeric:tabular-nums;font-weight:650;line-height:1.35}.catalog-model-price small{display:block;font-weight:500;margin-top:3px}.car-catalog-sheet .catalog-search .search input{background:transparent!important;box-shadow:none!important;border:0!important}
+.catalog-model-photo{aspect-ratio:16/9;position:relative;background:var(--photo-bg);overflow:hidden;display:grid;place-items:center}.catalog-model-photo img{width:100%;height:100%;display:block;object-fit:contain}.io-lazy{opacity:0;transition:opacity .2s}.io-lazy.in{opacity:1}.catalog-model-photo .none{color:var(--photo-ink)}.catalog-model-photo .none svg{width:38px;height:38px}.catalog-model-copy{display:grid;gap:5px;padding:10px;flex:1;align-content:start}.catalog-model-copy b{font-size:14px;line-height:1.35;overflow-wrap:anywhere;font-weight:650}.catalog-model-copy small{color:var(--muted);font-size:11px;line-height:1.35;overflow-wrap:anywhere}.catalog-model-copy .catalog-model-price{color:var(--text);font-size:13px;font-variant-numeric:tabular-nums;font-weight:650;line-height:1.35}.catalog-model-price small{display:block;font-weight:500;margin-top:3px}.car-catalog-sheet .catalog-search .search input{background:transparent!important;box-shadow:none!important;border:0!important}
 .catalog-brand:active,.catalog-model:active{transform:scale(.985);border-color:var(--accent)}.catalog-more{margin-top:14px}.catalog-empty{padding:24px 12px;color:var(--muted);text-align:center;line-height:1.5}.catalog-empty b{display:block;color:var(--text);margin-bottom:5px}.catalog-vehicle-filter{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;padding:7px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--accent);font-size:13px;font-weight:650}.catalog-vehicle-filter svg{width:17px;height:17px}.catalog-vehicle-filter span{min-width:0;overflow-wrap:anywhere}
 @media(min-width:650px){.catalog-brand-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.catalog-model-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(min-width:900px){.catalog-brand-grid,.catalog-model-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
 @media(max-width:350px){.catalog-brand{grid-template-columns:34px minmax(0,1fr);gap:7px;padding:8px}.catalog-brand .catalog-emblem{width:34px;height:34px}.catalog-brand .catalog-emblem .mke,.catalog-brand .catalog-emblem .mke-fallback{width:30px!important;height:30px!important}.catalog-model-copy{padding:9px}.catalog-model-copy b{font-size:13px}}
@@ -1596,9 +1596,41 @@ function systemPalette(webapp=window.Telegram&&window.Telegram.WebApp){
   if(webapp&&['dark','light'].includes(webapp.colorScheme))return webapp.colorScheme==='dark'?'graphite':'custom';
   return window.matchMedia&&matchMedia('(prefers-color-scheme: dark)').matches?'graphite':'custom';
 }
+/* Системная тема красится в реальные цвета Telegram (themeParams) — работает с любой темой,
+   включая «профессиональные» и кастомные Android-темы. Остальные темы — свои палитры. */
+const TG_VARS=['--bg','--surface','--surface2','--soft','--line','--line2','--text','--muted','--accent','--accent-ink','--accent-soft','--vip','--danger','--danger-ink','--ok','--photo-bg','--photo-ink','--sh-card','--sh-pop'];
+function tgThemeVars(webapp=window.Telegram&&window.Telegram.WebApp){
+  const p=webapp&&webapp.themeParams;if(!p)return null;
+  const px=c=>{if(typeof c!=='string')return null;const m=c.trim().match(/^#?([0-9a-fA-F]{6})[0-9a-fA-F]{0,2}$/);return m?'#'+m[1].toLowerCase():null};
+  const bg=px(p.bg_color)||px(p.section_bg_color),sec=px(p.secondary_bg_color)||bg,tx=px(p.text_color);
+  if(!bg||!tx)return null;
+  const hint=px(p.hint_color),link=px(p.link_color),btn=px(p.button_color),bt=px(p.button_text_color),des=px(p.destructive_text_color);
+  const lum=h=>{const n=parseInt(h.slice(1),16);const f=v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)};return .2126*f(n>>16)+.7152*f(n>>8&255)+.0722*f(n&255)};
+  const surface=sec||bg,acc=link||btn||'#4a9eff';
+  return{
+    '--bg':bg,'--surface':surface,
+    '--surface2':'color-mix(in srgb,'+surface+' 90%,'+tx+' 10%)',
+    '--soft':'color-mix(in srgb,'+surface+' 90%,'+tx+' 10%)',
+    '--line':'color-mix(in srgb,'+tx+' 16%,'+bg+' 84%)',
+    '--line2':'color-mix(in srgb,'+tx+' 9%,'+bg+' 91%)',
+    '--text':tx,'--muted':hint||'color-mix(in srgb,'+tx+' 55%,'+bg+' 45%)',
+    '--accent':acc,'--accent-ink':bt||(lum(acc)>.45?'#ffffff':'#10151a'),
+    '--accent-soft':'color-mix(in srgb,'+acc+' 16%,'+surface+' 84%)',
+    '--vip':acc,'--danger':des||'#d64545','--danger-ink':'#ffffff',
+    '--ok':lum(surface)>.5?'#2e7d54':'#7fd6a4',
+    '--photo-bg':'color-mix(in srgb,'+surface+' 88%,'+tx+' 12%)',
+    '--photo-ink':'color-mix(in srgb,'+tx+' 60%,'+bg+' 40%)',
+    '--sh-card':'none','--sh-pop':'0 8px 26px rgba(0,0,0,.22)'
+  };
+}
+function syncTelegramVars(){
+  const vars=document.documentElement.dataset.themePreference==='system'?tgThemeVars():null;
+  for(const k of TG_VARS){const v=vars?vars[k]:'';if(v)document.documentElement.style.setProperty(k,v);else document.documentElement.style.removeProperty(k)}
+}
 let initialTheme='system';try{initialTheme=themePreferenceOf(appStorage.getItem(THEME_KEY))}catch(e){}
 document.documentElement.dataset.themePreference=initialTheme;
 document.documentElement.dataset.theme=initialTheme==='system'?systemPalette():initialTheme;
+syncTelegramVars();
 function themeLogoURL(key){return '/logo/'+(['graphite','paper','slate','custom'].includes(key)?key:'custom')+'.svg?v=1'}
 function setBrandLogo(img,key){const url=themeLogoURL(key);if(img.getAttribute('src')===url)return;img.onerror=()=>{img.onerror=null;img.src='/logo.svg?v=3'};img.src=url}
 function syncBrandLogos(){const key=document.documentElement.dataset.theme||'custom';document.querySelectorAll('.logo-wrap img,.sp-logo').forEach(im=>setBrandLogo(im,key));const icon=document.querySelector('link[rel=icon]');if(icon)icon.href=themeLogoURL(key)}
@@ -1613,7 +1645,7 @@ syncBrandLogos();
 <script>
 /* Set the selected logo before any blocking catalogue asset is requested. */
 syncBrandLogos();
-addEventListener('kp-telegram-ready',function(){if(document.documentElement.dataset.themePreference==='system'){document.documentElement.dataset.theme=systemPalette();syncBrandLogos()}});
+addEventListener('kp-telegram-ready',function(){if(document.documentElement.dataset.themePreference==='system'){document.documentElement.dataset.theme=systemPalette();syncTelegramVars();syncBrandLogos()}});
 /* Even when an external script fails, keep a useful recovery action instead of a blank screen. */
 window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash');if(!s||s.classList.contains('out'))return;s.classList.add('failed');document.getElementById('spStatus').textContent='Запуск занял слишком много времени. Проверьте соединение и повторите.';const b=document.getElementById('spRetry');b.hidden=false;b.onclick=()=>location.reload()},45000);
 </script>
@@ -1853,6 +1885,15 @@ function lazyImg(src,alt='',fallback='',onload,eager){
   i.onerror=()=>{if(fallback&&!triedFallback&&i.getAttribute('src')!==fallback){triedFallback=true;i.src=fallback;return}
     i.replaceWith(h('div',{class:'none retry',role:'button','aria-label':'Фото не загрузилось — нажми, чтобы повторить',title:'Не загрузилось — нажми для повтора',onclick:function(){this.replaceWith(lazyImg(src,alt,fallback,onload,eager))}},svg('img')))};
   i.src=src;return i
+}
+/* Ленивая загрузка внутри скроллящейся шторки: нативный loading=lazy в Android WebView
+   не догружает картинки ниже первого экрана — грузим по IntersectionObserver с root=шторка. */
+function ioImg(src,alt='',root){
+  const i=h('img',{alt,decoding:'async',class:'io-lazy'});
+  const load=()=>{i.src=src;i.onload=()=>i.classList.add('in');i.onerror=()=>{i.replaceWith(h('div',{class:'none'},svg('car')))}};
+  if('IntersectionObserver' in window){const io=new IntersectionObserver(en=>{if(en[0].isIntersecting){io.disconnect();load()}},{root:root||null,rootMargin:'300px 0px'});io.observe(i)}
+  else load();
+  return i
 }
 /* рамка госномера + текст → JPEG для объявления (рендер локально, без сторонних сервисов) */
 /* Номерные знаки: реальные шаблоны пластин (pt_*.png — рендеры с флагами/эмблемами)
@@ -2217,6 +2258,27 @@ function nav(){
   document.body.append(n);
 }
 function go(t){const changed=S.tab!==t;S.tab=t;S.shown=20;render();if(changed){const active=document.querySelector('.nav button.on');if(active)active.classList.add('tab-enter')}}
+/* Свайп по главному экрану: влево — следующая вкладка (Лента→Избранное→Профиль),
+   вправо — назад (Профиль→Избранное→Лента), на Ленте вправо открывает «Сделки». */
+(function(){
+  const ORDER=['feed','favs','mine'];
+  let sx=0,sy=0,st=0,on=false;
+  const EXCL='.sheet:not(.out),.view:not(.out),.nav,.catsbar,.bar,.sort,.chips,.kindpick,.ps,.veh-list,.srch-sug,.dock,.to-top,.ptr,.recent,.tools,.head,.tile .pic';
+  addEventListener('touchstart',e=>{
+    if(e.touches.length!==1)return;
+    const t=e.target&&e.target.closest?e.target.closest(EXCL):null;
+    on=!t;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();
+  },{passive:true});
+  addEventListener('touchend',e=>{
+    if(!on)return;on=false;
+    const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
+    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.15||Date.now()-st>700)return;
+    const i=ORDER.indexOf(S.tab);if(i<0)return;
+    if(dx<0)go(ORDER[(i+1)%ORDER.length]);
+    else if(i===0)dealsSheet(false);
+    else go(ORDER[i-1]);
+  },{passive:true});
+})();
 
 /* прилипание панели категорий: под видимой шапкой — на её высоту, под уехавшей — к верху.
    Высоту шапки меряем только при смене раскладки, не на каждый скролл — иначе reflow лагает. */
@@ -2369,7 +2431,7 @@ function syncTelegramChrome(){
 }
 function setTheme(t,persist=true){
   t=themePreferenceOf(t);document.documentElement.dataset.themePreference=t;
-  document.documentElement.dataset.theme=t==='system'?systemPalette(tg):t;syncBrandLogos();syncDesignIcons();requestAnimationFrame(()=>{document.querySelectorAll('.photo-frame img').forEach(im=>{const f=im.parentElement;if(f&&f.clientWidth&&f.clientHeight)photoBackdrop(f,im,f.clientWidth/f.clientHeight)});dispatchEvent(new Event('kp-design-changed'))});
+  document.documentElement.dataset.theme=t==='system'?systemPalette(tg):t;syncTelegramVars();syncBrandLogos();syncDesignIcons();requestAnimationFrame(()=>{document.querySelectorAll('.photo-frame img').forEach(im=>{const f=im.parentElement;if(f&&f.clientWidth&&f.clientHeight)photoBackdrop(f,im,f.clientWidth/f.clientHeight)});dispatchEvent(new Event('kp-design-changed'))});
   if(persist)try{appStorage.setItem(THEME_KEY,t)}catch(e){}
   document.querySelectorAll('.theme-btn').forEach(b=>{b.innerHTML='';b.append(svg(curTheme()==='graphite'?'sun':'moon'))});
   const lbl=document.querySelector('.theme-lbl');if(lbl)lbl.textContent=THEMES_UI[t][0];
@@ -2988,7 +3050,7 @@ function carCatalog(onPick,pool){
     const candidates=vehQueries(make+' '+n).map(queryKey);return rest.split(' ').filter(Boolean).every(w=>hay.includes(w)||vehQueries(w).some(t=>t&&candidates.some(x=>x.includes(queryKey(t)))))&&words.length>0;
   }
   function brandButton(make){const pic=mkImgEl(make,'catalog-logo')||makeFallback(make,'catalog-logo');return h('button',{type:'button',class:'catalog-brand','data-make':make,onclick:()=>{cur=make;q.value='';limit=48;draw();s.sh.scrollTop=0}},h('span',{class:'catalog-emblem'},pic),h('span',{},h('b',{},make==='W'?'W Motors':make==='IG'?'IG / ИЖ':make),h('small',{},byMake[make].length+' '+plural(byMake[make].length,['модель','модели','моделей']))))}
-  function modelButton(n){const info=carInfo(n),url=CAR_IMG_DB[carNorm(n)];const pic=h('div',{class:'catalog-model-photo'},url?lazyImg(url,n):h('div',{class:'none'},svg('car')));return h('button',{class:'catalog-model',type:'button','data-model':n,onclick:()=>{s.close();onPick(n)}},pic,h('div',{class:'catalog-model-copy'},h('b',{},n),info?h('small',{},[info.c,info.s?info.s+' км/ч':''].filter(Boolean).join(' · ')):h('small',{},'\u041d\u0435\u0442 \u0444\u043e\u0442\u043e \u0432 \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0435'),info&&info.p?h('span',{class:'catalog-model-price'},fmt(info.p)+' ₽',h('small',{},'Цена в каталоге')):null))}
+  function modelButton(n){const info=carInfo(n),url=CAR_IMG_DB[carNorm(n)];const pic=h('div',{class:'catalog-model-photo'},url?ioImg(url,n,s.sh):h('div',{class:'none'},svg('car')));return h('button',{class:'catalog-model',type:'button','data-model':n,onclick:()=>{s.close();onPick(n)}},pic,h('div',{class:'catalog-model-copy'},h('b',{},n),info?h('small',{},[info.c,info.s?info.s+' км/ч':''].filter(Boolean).join(' · ')):h('small',{},'\u041d\u0435\u0442 \u0444\u043e\u0442\u043e \u0432 \u043a\u0430\u0442\u0430\u043b\u043e\u0433\u0435'),info&&info.p?h('span',{class:'catalog-model-price'},fmt(info.p)+' ₽',h('small',{},'Цена в каталоге')):null))}
   function draw(){const query=q.value.trim();clear.hidden=!query;
     if(!query&&!cur){results.replaceChildren(h('div',{class:'catalog-toolbar'},h('b',{},'Выбери марку'),h('small',{},makes.length+' '+plural(makes.length,['марка','марки','марок']))),makes.length?h('div',{class:'catalog-brand-grid'},makes.map(brandButton)):h('div',{class:'catalog-empty'},h('b',{},'Нет автомобилей'),'Выбери другую подкатегорию.'));return}
     const list=(query?P.filter(n=>matches(n,query)):(byMake[cur]||[])).sort((a,b)=>Number(!!CAR_IMG_DB[carNorm(b)])-Number(!!CAR_IMG_DB[carNorm(a)])||a.localeCompare(b,'ru'));
