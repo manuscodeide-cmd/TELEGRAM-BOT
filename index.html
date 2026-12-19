@@ -1591,7 +1591,7 @@ window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash')
 </script>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=3"></script>
-<script src="/car_img.js?v=2"></script>
+<script src="/car_img.js?v=4"></script>
 <script src="/make_img.js?v=3"></script>
 <script src="/plates/plate_renderer.js?v=2"></script>
 <script>
@@ -3210,10 +3210,10 @@ function openForm(saleOnly=false){
     else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'';
     else if(st.cat==='Транспорт'&&vehPick.input.value.trim())url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
     else if(st.subcat)url=SUB_IMG_DB[st.cat+'|'+st.subcat]||'';
-    stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить иконку кейса':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото'))};
+    stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить фото кейса':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото'))};
   stockBtn.onclick=async()=>{const url=stockBtn._url;if(!url)return;
     if(st.files.length>=5)return toast('Максимум 5 фото');
-    stockBtn.disabled=true;stockBtn.textContent='Загружаю фото модели…';
+    stockBtn.disabled=true;stockBtn.textContent='Загружаю фото…';
     try{const r=await fetch(url);if(!r.ok)throw new Error('http '+r.status);const blob=await imgToJpeg(await r.blob());
       st.files.unshift(blob);drawPh();haptic();toast('Фото модели добавлено — можно заменить своим')}
     catch(e){toast('Не удалось загрузить фото — добавь своё')}
