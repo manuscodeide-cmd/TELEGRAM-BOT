@@ -67,8 +67,12 @@ html{color-scheme:light}
 html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 var(--font);-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;overscroll-behavior:none}
 body{padding-bottom:calc(74px + env(safe-area-inset-bottom));min-height:100vh;overflow-x:hidden}
 #root{overflow-x:clip}
+/* Открытое окно/шторка — фон не скроллится (колесо мыши на ПК не двигает ленту под модалкой) */
+body:has(.sheet:not(.out)),body:has(.view:not(.out)){overflow:hidden}
 .view,.sheet,.card,.prof,.deal-card,.listing-form{max-width:100%}
 img,video{max-width:100%}
+img{-webkit-user-drag:none}
+.tile,.tile *{user-select:none;-webkit-user-select:none}
 body.kb{padding-bottom:16px}
 body.kb .nav{display:none}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -233,6 +237,7 @@ html[data-theme] .search input{background:none;border:0}
 @media(max-width:380px){.nav button{font-size:10.5px;gap:2px;padding:4px 2px}.nav button svg{width:20px;height:20px}.nav .plus{width:34px;height:34px;border-radius:12px}.nav .plus svg{width:17px;height:17px}}
 
 /* ---------- экраны ---------- */
+.scrim{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:9;background:rgba(9,9,11,.45);animation:viewIn .15s ease}
 .sheet{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;background:var(--bg);z-index:10;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
 .top{position:sticky;top:0;z-index:3;display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surface);border-bottom:1px solid var(--line)}
 .top h2{margin:0;font-size:17px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -966,6 +971,7 @@ html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{ba
 @media(min-width:900px){
   .sheet{left:50%;right:auto;top:50%;bottom:auto;width:min(860px,94vw);height:min(880px,calc(var(--app-height) - 48px));max-height:calc(var(--app-height) - 24px);border-radius:18px;border:1px solid var(--line);box-shadow:0 18px 60px rgba(0,0,0,.28);translate:-50% -50%}
   .sheet.car-catalog-sheet{width:min(1240px,96vw)}
+  .sheet.ad-detail{width:min(1180px,96vw)}
  }
  @media(prefers-reduced-motion:reduce){.sp-mark:before{animation:none!important}}
  /* Каталог сервера 14 */
@@ -1785,7 +1791,7 @@ const svg=(n,cls)=>{const s=document.createElementNS('http://www.w3.org/2000/svg
 const skel=s=>h('div',{class:'skel',style:s});
 const skelRow=()=>h('div',{style:'display:flex;gap:10px;align-items:center;padding:9px 0'},skel('width:42px;height:42px;border-radius:50%'),h('div',{style:'flex:1;min-width:0'},skel('height:12px;width:62%;margin-bottom:6px'),skel('height:10px;width:34%')));
 const h=(t,a={},...k)=>{const e=document.createElement(t);for(const[n,v]of Object.entries(a)){if(v==null||v===false)continue;if(n==='class')e.className=v;else if(n.startsWith('on'))e.addEventListener(n.slice(2),v);else e.setAttribute(n,v===true?'':String(v).replace(/^(null|undefined|None)$/,'')||'') }for(const c of k.flat()){if(c==null||c===false)continue;if(typeof c==='object'&&!c.nodeType)continue;const s=(typeof c==='string'||typeof c==='number')?String(c):null;if(s!=null&&(s==='null'||s==='undefined'||s==='None'))continue;e.append(c.nodeType?c:document.createTextNode(s==null?c:s))}return e};
-function closeSheet(el){if(!el||el.dataset.closing)return;if(el.classList.contains('view')){closeView(el);return}pauseProfileTrack(el);if(el._cleanup)el._cleanup();el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
+function closeSheet(el){if(!el||el.dataset.closing)return;if(el.classList.contains('view')){closeView(el);return}pauseProfileTrack(el);if(el._cleanup)el._cleanup();if(el._scrim){el._scrim.remove();el._scrim=null}el.dataset.closing='1';el.classList.add('out');setTimeout(()=>el.remove(),190)}
 function closeView(el){if(!el||el.dataset.closing)return;el.dataset.closing='1';if(el._cleanup)el._cleanup();el.classList.add('out');setTimeout(()=>el.remove(),190)}
 const root=document.getElementById('root');
 function positionToast(t){
@@ -2062,7 +2068,7 @@ function tile(a,i){
   const pic=h('div',{class:'pic'},picInner,h('div',{class:'pic-tags'},a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю')),like,picCount);
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
-  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a,false,curIdx)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{class:'veh-title'},a.title||a.vehicle)):(a.category==='Бизнесы'?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:7px'},bizIconEl((a.title||'')+' '+(a.description||''),'sm'),h('span',{},a.title||'')):h('div',{class:'ttl'},a.title||'')),
+  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),tabindex:'0',role:'button','aria-label':(a.title||a.price||'Объявление'),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a,false,curIdx)},onkeydown:e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();if(!swiped)openAd(a,false,curIdx)}}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{class:'veh-title'},a.title||a.vehicle)):(a.category==='Бизнесы'?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:7px'},bizIconEl((a.title||'')+' '+(a.description||''),'sm'),h('span',{},a.title||'')):h('div',{class:'ttl'},a.title||'')),
     h('div',{class:'tile-info tile-context'},(a.kind==='buy'?'Куплю':a.kind==='rent'?'Сдаю':'Продам')+' · '+catLabel(a.category)),
     a.kind!=='buy'&&a.car_specs&&(a.car_specs.mileage||a.car_specs.owners||a.car_specs.year||a.car_specs.engine)?h('div',{class:'tile-info tile-specs'},a.car_specs.owners?h('span',{},svg('users'),a.car_specs.owners+' влад. по ПТС'):null,a.car_specs.year?h('span',{},svg('calendar'),a.car_specs.year):null,a.car_specs.mileage?h('span',{},svg('gauge'),a.car_specs.mileage+' \u043a\u043c'):null,a.car_specs.engine?h('span',{},svg('engine'),a.car_specs.engine):null):null,
     h('div',{class:'tile-info tile-seller'},a.nick||a.seller_name||'',a.ts?' · '+new Date(a.ts*1000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):''),
@@ -2258,6 +2264,15 @@ function nav(){
   document.body.append(n);
 }
 function go(t){const changed=S.tab!==t;S.tab=t;S.shown=20;render();if(changed){const active=document.querySelector('.nav button.on');if(active)active.classList.add('tab-enter')}}
+/* ESC на ПК закрывает верхнее окно/шторку (заблокированные подтверждения — нет) */
+addEventListener('keydown',e=>{
+  if(e.key!=='Escape')return;
+  const vw=document.querySelector('.view:not(.out)');if(vw){closeView(vw);return}
+  const sheets=[...document.querySelectorAll('.sheet:not(.out)')];
+  for(let i=sheets.length-1;i>=0;i--){if(!sheets[i].dataset.locked){closeSheet(sheets[i]);return}}
+});
+/* Страховка: если шторка удалилась в обход closeSheet — не оставлять затемнение. */
+setInterval(()=>{if(!document.querySelector('.sheet:not(.out),.view:not(.out)'))document.querySelectorAll('.scrim').forEach(sc=>sc.remove())},3000);
 
 /* прилипание панели категорий: под видимой шапкой — на её высоту, под уехавшей — к верху.
    Высоту шапки меряем только при смене раскладки, не на каждый скролл — иначе reflow лагает. */
@@ -2334,6 +2349,9 @@ function leftTxt(a){if(!a.expires_at)return'';const s=a.expires_at-Date.now()/10
 const plural=(n,f)=>{n=Math.abs(n)%100;const k=n%10;return n>10&&n<20?f[2]:k>1&&k<5?f[1]:k===1?f[0]:f[2]};
 
 /* ---------- профиль ---------- */
+/* Затемнение фона под PC-модалкой для шторок, созданных без sheetShell.
+   closeSheet сам убирает el._scrim. */
+function pcScrim(sh,close){if(!matchMedia('(min-width:900px)').matches)return;const sc=h('div',{class:'scrim'});sc.onclick=()=>close&&close();document.body.append(sc);sh._scrim=sc}
 function sheetShell(title,locked){
   pauseProfileTrack();hideSug();
   if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();
@@ -2343,6 +2361,8 @@ function sheetShell(title,locked){
   const body=h('div',{class:'pad'});
   sh.append(h('div',{class:'top'},locked?null:h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},title),locked?null:h('button',{class:'ib','aria-label':'Закрыть',onclick:close},svg('x'))),body);
   document.body.append(sh);
+  // На ПК шторка — карточка по центру: затемняем фон и разрешаем закрыть кликом по нему.
+  if(matchMedia('(min-width:900px)').matches){const sc=h('div',{class:'scrim'});sc.onclick=()=>{if(!sh.dataset.locked)close()};document.body.append(sc);sh._scrim=sc}
   // Полноэкранный экран прокручивается нативно. Не перехватываем жесты
   // внутри списка: свайп вниз раньше смещал весь экран сделок.
   if(!locked&&tg&&tg.BackButton){tg.BackButton.show()}
@@ -2595,6 +2615,7 @@ function openProfile(uid){
   sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},'Профиль')),
     h('div',{class:'pad'},h('div',{style:'display:flex;gap:12px;align-items:center'},skel('width:56px;height:56px;border-radius:50%;flex:none'),h('div',{style:'flex:1;min-width:0'},skel('height:15px;width:50%;margin-bottom:7px'),skel('height:11px;width:30%'))),skel('height:90px;margin-top:14px'),skel('height:12px;width:80%;margin-top:14px'),skel('height:12px;width:65%;margin-top:8px')));
   document.body.append(sh);
+  pcScrim(sh,close);
   if(tg&&tg.BackButton){tg.BackButton.show()}
   api('/api/users/'+uid).then(p=>{
     const st=p.stats||{};
@@ -2796,7 +2817,7 @@ function openAd(a,fromMine,startIndex=0){
     else copy(u||t)}},svg('share'));
   if(!fromMine&&['active','sold'].includes(a.status))sh.append(h('div',{class:'dock'},likeBtn,shareBtn,reveal));
   else if(!fromMine)sh.append(h('div',{class:'dock'},likeBtn,shareBtn));
-  document.body.append(sh);fitAdPhoto(true);if(images[activePhoto])images[activePhoto]._loadFull();
+  document.body.append(sh);pcScrim(sh,close);fitAdPhoto(true);if(images[activePhoto])images[activePhoto]._loadFull();
   if(tg&&tg.BackButton){tg.BackButton.show()}
   loadReviews();if(!fromMine)loadSeller();
   loadAdExtras(a,extraBox,fromMine);
@@ -2896,6 +2917,9 @@ function viewer(photos,i){
     lp={x:e.clientX,y:e.clientY}});
   const up=e=>{ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(ptrs.size===0){lp=null;if(zoom<=1.02)resetZoom()}};
   strip.addEventListener('pointerup',up);strip.addEventListener('pointercancel',up);
+  /* ПК: зум колёсиком мыши и двойным кликом (на телефоне — pinch) */
+  strip.addEventListener('wheel',e=>{e.preventDefault();const nz=Math.min(4,Math.max(1,zoom*(e.deltaY<0?1.12:1/1.12)));if(nz===1){resetZoom();return}zoom=nz;applyZoom()},{passive:false});
+  strip.addEventListener('dblclick',()=>{if(zoom>1.05)resetZoom();else{zoom=2.5;applyZoom()}},{passive:true});
   fit();dg.relayout();
   const resizeViewer=()=>{resetZoom();fit()};addEventListener('resize',resizeViewer);if(window.visualViewport)visualViewport.addEventListener('resize',resizeViewer);
   v._cleanup=()=>{removeEventListener('resize',resizeViewer);if(window.visualViewport)visualViewport.removeEventListener('resize',resizeViewer)};
@@ -3504,7 +3528,7 @@ function openForm(saleOnly=false){
   window.addEventListener('pagehide',saveDraft);
   const closing=new MutationObserver(()=>{if(sh.classList.contains('out')){saveDraft();changes.disconnect();closing.disconnect();window.removeEventListener('pagehide',saveDraft)}});
   closing.observe(sh,{attributes:true,attributeFilter:['class']});
-  document.body.append(sh);
+  document.body.append(sh);pcScrim(sh,close);
   if(tg&&tg.BackButton){tg.BackButton.show()}
 }
 
