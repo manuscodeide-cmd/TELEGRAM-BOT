@@ -1657,7 +1657,7 @@ window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash')
 </script>
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=6"></script>
-<script src="/car_img.js?v=5"></script>
+<script src="/car_img.js?v=6"></script>
 <script src="/make_img.js?v=3"></script>
 <script src="/plates/plate_renderer.js?v=2"></script>
 <script>
@@ -2963,6 +2963,7 @@ const CAR_INDEX=(typeof CAR_DB==='object'&&CAR_DB)?CAR_DB:{};
 const CAR_IMG_DB=(typeof CAR_IMG==='object'&&CAR_IMG)?CAR_IMG:{};
 const CASE_IMG_DB=(typeof CASE_IMG==='object'&&CASE_IMG)?CASE_IMG:{};
 const BIZ_IMG_DB=(typeof BIZ_IMG==='object'&&BIZ_IMG)?BIZ_IMG:{};
+const BIZ_IMG2_DB=(typeof BIZ_IMG2==='object'&&BIZ_IMG2)?BIZ_IMG2:{};
 const SUB_IMG_DB=(typeof SUB_IMG==='object'&&SUB_IMG)?SUB_IMG:{};
 
 const CAR_NAMES=[...VEHICLES];const _carSeen=new Set(VEHICLES.map(carNorm));
@@ -2988,7 +2989,7 @@ const BIZ_EMOJI=(typeof BIZ_TYPE_EMOJI==='object'&&BIZ_TYPE_EMOJI)?BIZ_TYPE_EMOJ
 const bizTypeOf=t=>{const i=bizInfo(t);if(i&&i.t)return i.t;const bn=bizNorm(t||'');for(const k in BIZ_INDEX){if(bn&&bn.includes(k))return BIZ_INDEX[k].t}return ''};
 const bizEntryOf=t=>{const i=bizInfo(t);if(i)return i;const bn=bizNorm(t||'');for(const k in BIZ_INDEX){if(bn&&bn.includes(k))return BIZ_INDEX[k]}return null};
 const bizIcon=t=>BIZ_EMOJI[bizTypeOf(t)]||'🏪';
-const bizImgOf=t=>{const e=bizEntryOf(t);if(e&&e.img)return e.img;const ty=e&&e.t?e.t:bizTypeOf(t);return ty?(BIZ_IMG_DB[bizNorm(ty)]||''):''};
+const bizImgOf=t=>{const e=bizEntryOf(t);if(e&&e.img)return e.img;const ty=e&&e.t?e.t:bizTypeOf(t);const k=ty?bizNorm(ty):'';const arr=k?BIZ_IMG2_DB[k]:null;if(arr&&arr.length){let h=0;const s=bizNorm((e&&e.n)||t||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return arr[h%arr.length]}return k?(BIZ_IMG_DB[k]||''):''};
 const bizIconEl=(t,cls)=>{const u=bizImgOf(t);return u?h('img',{src:u,alt:'',class:'biz-emoji-img'+(cls?' '+cls:''),loading:'lazy'}):h('span',{class:'biz-emoji'+(cls?' '+cls:''),style:cls?'':'font-size:18px'},bizIcon(t))};
 /* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
 const MAKE_ALIAS={'daf':'DAF','zil':'ZIL','kamaz':'KAMAZ','kraz':'KrAZ','maz':'MAZ','gmc':'GMC','man':'MAN','liaz':'LiAZ','paz':'PAZ','alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mercedes-benz':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge','мотоблок':'Bike'};

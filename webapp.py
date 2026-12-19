@@ -684,9 +684,20 @@ async def start(B, bot, port):
 
     async def carimg_file(request):
         name = request.match_info["name"]
-        if not re.fullmatch(r"(?:[0-9a-z]{12}|case_[a-z0-9]+)\.(?:jpg|png)", name):
+        if not re.fullmatch(r"(?:[0-9a-z]{12}|case_[a-z0-9]+|bz_[a-z0-9_]+)\.(?:jpg|png|webp)", name):
             return web.Response(status=404)
         path = os.path.join(CARIMG_DIR, name)
+        if not os.path.isfile(path):
+            return web.Response(status=404)
+        resp = web.FileResponse(path)
+        resp.headers["Cache-Control"] = "public, max-age=604800, immutable"
+        return resp
+
+    async def carimg_biz_file(request):
+        name = request.match_info["name"]
+        if not re.fullmatch(r"[A-Za-z0-9_]+\.(?:png|jpg|webp)", name):
+            return web.Response(status=404)
+        path = os.path.join(CARIMG_DIR, "biz", name)
         if not os.path.isfile(path):
             return web.Response(status=404)
         resp = web.FileResponse(path)
@@ -3462,7 +3473,7 @@ async def start(B, bot, port):
     app.add_routes([
         web.get("/api/prices/{id}", price_history),
         web.get("/api/admin/errors", errors_list),
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/logo/{theme}.svg", theme_logo), web.get("/u/{name}", photo), web.get("/track/{name}", track_file), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
+        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/carimg/biz/{name}", carimg_biz_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/logo/{theme}.svg", theme_logo), web.get("/u/{name}", photo), web.get("/track/{name}", track_file), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.post("/api/profile/track", track_update), web.delete("/api/profile/track", track_delete), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/deal/intent", deal_intent), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/owner/coins", owner_coins_grant), web.post("/api/casino/dice", casino_dice), web.post("/api/casino", casino_spin),
         web.post("/api/search/sub", search_sub), web.get("/api/activity", activity_list),
