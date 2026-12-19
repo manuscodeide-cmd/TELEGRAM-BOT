@@ -950,6 +950,10 @@ html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{ba
 .biz-emoji{font-size:34px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
 .biz-emoji.sm{font-size:18px}
 .veh-item .biz-emoji{font-size:20px;width:26px;text-align:center;flex:none}
+.biz-emoji-img{width:26px;height:26px;object-fit:cover;border-radius:6px;flex:none;background:var(--surface2,#fff)}
+.veh-item .biz-emoji-img{width:22px;height:22px}
+.biz-stock{width:100%;height:100%;object-fit:cover;display:block}
+.biz-emoji-img.lg{width:34px;height:34px;border-radius:8px}
 .glocs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .glocs .chip{flex:none}
 @media(min-width:900px){
@@ -1152,9 +1156,9 @@ html[data-theme] .v-badge{background:var(--accent-soft);border-color:color-mix(i
 html[data-theme] .seller .badges .badge,
 html[data-theme] .prof .badge,
 html[data-theme] .pf-id .badge{max-width:100%;overflow-wrap:anywhere}
-html[data-theme] .veh-mke{background:#eef0f1;border-color:#d3d9dc;border-radius:var(--radius-sm);padding:3px;box-shadow:none;object-fit:contain}
-html[data-theme] .veh-mke.mke-w{background:#30383e;border-color:#4a5359}
-html[data-theme="graphite"] .veh-mke:not(.mke-w){background:#e5e9eb;border-color:#cdd4d8}
+html[data-theme] .veh-mke{background:var(--surface2);border-color:var(--line);border-radius:var(--radius-sm);padding:3px;box-shadow:none;object-fit:contain}
+html[data-theme] .veh-mke.mke-w{background:color-mix(in srgb,var(--text) 82%,transparent);border-color:transparent}
+html[data-theme="graphite"] .veh-mke{background:var(--surface2);border-color:var(--line)}
 html[data-theme="graphite"] .veh-mke.mke-w{background:#30383e;border-color:#4a5359}
 html[data-theme] .sim-p{background:var(--surface2);border-bottom:1px solid var(--line);display:grid;place-items:center}
 html[data-theme] .sim-p img{background:transparent;object-fit:contain;padding:7px}
@@ -1395,7 +1399,7 @@ html[data-theme] .track-seek input[type=range]{appearance:none;-webkit-appearanc
 .theme-preview{grid-template-rows:14px 1fr 9px}.theme-preview .tp-head:before{display:none}.theme-preview .tp-logo{width:12px;height:12px;object-fit:contain;display:block}.theme-preview .tp-head:after{content:'';height:4px;width:25%;background:var(--tp-accent);border-radius:3px}
 .car-catalog-sheet>.pad{max-width:900px;padding:12px}.car-catalog-sheet .catalog-search{position:sticky;top:56px;z-index:2;background:var(--bg);padding:3px 0 10px}.catalog-search .search{height:46px}.catalog-search input{font-size:15px;min-width:0}.catalog-toolbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:6px 0 12px}.catalog-toolbar b{font-size:16px;min-width:0;overflow-wrap:anywhere;line-height:1.3}.catalog-toolbar small{color:var(--muted);font-size:12px;flex:none}.catalog-back{display:inline-flex;align-items:center;gap:5px;color:var(--accent);font-weight:650;font-size:13px;min-height:36px;margin-bottom:4px}.catalog-back svg{width:17px;height:17px}
 .catalog-brand-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.catalog-brand{min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);align-items:center;gap:10px;min-height:76px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:10px;color:var(--text);transition:transform 150ms var(--ease-ui),border-color 150ms var(--ease-ui)}
-.mke-fallback svg{width:62%;height:62%;display:block}.mke.mke-photo{object-fit:contain;background:var(--photo-bg);border-radius:7px}.catalog-matched-brands{margin-bottom:16px}.catalog-matched-brands.single{grid-template-columns:1fr}.car-catalog-sheet .catalog-emblem .mke{padding:1px!important}html[data-theme] .car-catalog-sheet .catalog-emblem .mke{background:#f5f5f3;border:1px solid #d5dadb;filter:none}html[data-theme] .car-catalog-sheet .catalog-emblem .mke-w{background:#364149;border-color:#364149}html[data-theme] .car-catalog-sheet .catalog-emblem .mke-photo{width:100%!important;height:100%!important;padding:0!important;background:var(--photo-bg);border:0;object-fit:contain}.catalog-brand b{display:block;font-size:13px;font-weight:650;line-height:1.3;overflow-wrap:anywhere;white-space:normal}.catalog-brand small{display:block;font-size:11px;color:var(--muted);margin-top:4px}.catalog-brand .catalog-emblem{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--surface2);border-radius:10px;overflow:hidden}.catalog-brand .catalog-emblem .mke,.catalog-brand .catalog-emblem .mke-fallback{width:38px!important;height:38px!important;padding:4px;max-width:100%;margin:0;border-radius:8px}
+.mke-fallback svg{width:62%;height:62%;display:block}.mke.mke-photo{object-fit:contain;background:var(--photo-bg);border-radius:7px}.catalog-matched-brands{margin-bottom:16px}.catalog-matched-brands.single{grid-template-columns:1fr}.car-catalog-sheet .catalog-emblem .mke{padding:1px!important}html[data-theme] .car-catalog-sheet .catalog-emblem .mke{background:var(--surface2);border:1px solid var(--line);filter:none}html[data-theme] .car-catalog-sheet .catalog-emblem .mke-w{background:#364149;border-color:#364149}html[data-theme] .car-catalog-sheet .catalog-emblem .mke-photo{width:100%!important;height:100%!important;padding:0!important;background:var(--photo-bg);border:0;object-fit:contain}.catalog-brand b{display:block;font-size:13px;font-weight:650;line-height:1.3;overflow-wrap:anywhere;white-space:normal}.catalog-brand small{display:block;font-size:11px;color:var(--muted);margin-top:4px}.catalog-brand .catalog-emblem{display:grid;place-items:center;flex:none;width:44px;height:44px;background:var(--surface2);border-radius:10px;overflow:hidden}.catalog-brand .catalog-emblem .mke,.catalog-brand .catalog-emblem .mke-fallback{width:38px!important;height:38px!important;padding:4px;max-width:100%;margin:0;border-radius:8px}
 .catalog-model-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.catalog-model{min-width:0;display:flex;flex-direction:column;align-items:stretch;text-align:left;overflow:hidden;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);color:var(--text);padding:0;transition:border-color 150ms var(--ease-ui),transform 150ms var(--ease-ui)}
 .catalog-model-photo{aspect-ratio:16/9;position:relative;background:var(--photo-bg);overflow:hidden;display:grid;place-items:center}.catalog-model-photo img{width:100%;height:100%;display:block;object-fit:contain}.catalog-model-photo .none{color:var(--photo-ink)}.catalog-model-photo .none svg{width:38px;height:38px}.catalog-model-copy{display:grid;gap:5px;padding:10px;flex:1;align-content:start}.catalog-model-copy b{font-size:14px;line-height:1.35;overflow-wrap:anywhere;font-weight:650}.catalog-model-copy small{color:var(--muted);font-size:11px;line-height:1.35;overflow-wrap:anywhere}.catalog-model-copy .catalog-model-price{color:var(--text);font-size:13px;font-variant-numeric:tabular-nums;font-weight:650;line-height:1.35}.catalog-model-price small{display:block;font-weight:500;margin-top:3px}.car-catalog-sheet .catalog-search .search input{background:transparent!important;box-shadow:none!important;border:0!important}
 .catalog-brand:active,.catalog-model:active{transform:scale(.985);border-color:var(--accent)}.catalog-more{margin-top:14px}.catalog-empty{padding:24px 12px;color:var(--muted);text-align:center;line-height:1.5}.catalog-empty b{display:block;color:var(--text);margin-bottom:5px}.catalog-vehicle-filter{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;min-height:36px;padding:7px 10px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--surface);color:var(--accent);font-size:13px;font-weight:650}.catalog-vehicle-filter svg{width:17px;height:17px}.catalog-vehicle-filter span{min-width:0;overflow-wrap:anywhere}
@@ -1614,8 +1618,8 @@ addEventListener('kp-telegram-ready',function(){if(document.documentElement.data
 window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash');if(!s||s.classList.contains('out'))return;s.classList.add('failed');document.getElementById('spStatus').textContent='Запуск занял слишком много времени. Проверьте соединение и повторите.';const b=document.getElementById('spRetry');b.hidden=false;b.onclick=()=>location.reload()},45000);
 </script>
 <script src="/car_db.js?v=3"></script>
-<script src="/biz_db.js?v=4"></script>
-<script src="/car_img.js?v=4"></script>
+<script src="/biz_db.js?v=5"></script>
+<script src="/car_img.js?v=5"></script>
 <script src="/make_img.js?v=3"></script>
 <script src="/plates/plate_renderer.js?v=2"></script>
 <script>
@@ -2013,11 +2017,11 @@ function tile(a,i){
     dragStrip(strip,track,photos.length,i=>{curIdx=i;if(picCount)picCount.textContent=(i+1)+'/'+photos.length},m=>{if(m)swiped=true});
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
-  }else picInner=h('div',{class:'none'},a.category==='Бизнесы'?h('span',{class:'biz-emoji'},bizIcon((a.title||'')+' '+(a.description||''))):svg(catIcon(a.category)));
+  }else picInner=h('div',{class:'none'},a.category==='Бизнесы'?(bizImgOf((a.title||'')+' '+(a.description||''))?h('img',{src:bizImgOf((a.title||'')+' '+(a.description||'')),alt:'',class:'biz-stock',loading:'lazy'}):h('span',{class:'biz-emoji'},bizIcon((a.title||'')+' '+(a.description||'')))):svg(catIcon(a.category)));
   const pic=h('div',{class:'pic'},picInner,h('div',{class:'pic-tags'},a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю')),like,picCount);
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
-  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a,false,curIdx)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{class:'veh-title'},a.title||a.vehicle)):(a.category==='Бизнесы'?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:7px'},h('span',{class:'biz-emoji sm'},bizIcon((a.title||'')+' '+(a.description||''))),h('span',{},a.title||'')):h('div',{class:'ttl'},a.title||'')),
+  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a,false,curIdx)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{class:'veh-title'},a.title||a.vehicle)):(a.category==='Бизнесы'?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:7px'},bizIconEl((a.title||'')+' '+(a.description||''),'sm'),h('span',{},a.title||'')):h('div',{class:'ttl'},a.title||'')),
     h('div',{class:'tile-info tile-context'},(a.kind==='buy'?'Куплю':a.kind==='rent'?'Сдаю':'Продам')+' · '+catLabel(a.category)),
     a.kind!=='buy'&&a.car_specs&&(a.car_specs.mileage||a.car_specs.owners||a.car_specs.year||a.car_specs.engine)?h('div',{class:'tile-info tile-specs'},a.car_specs.owners?h('span',{},svg('users'),a.car_specs.owners+' влад. по ПТС'):null,a.car_specs.year?h('span',{},svg('calendar'),a.car_specs.year):null,a.car_specs.mileage?h('span',{},svg('gauge'),a.car_specs.mileage+' \u043a\u043c'):null,a.car_specs.engine?h('span',{},svg('engine'),a.car_specs.engine):null):null,
     h('div',{class:'tile-info tile-seller'},a.nick||a.seller_name||'',a.ts?' · '+new Date(a.ts*1000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):''),
@@ -2711,7 +2715,7 @@ function openAd(a,fromMine,startIndex=0){
         b.textContent='ТОП через '+fmtCD(left);haptic('medium');toast('Объявление в ТОП на 1 час')}
       catch(e){toast(e.message)}b.disabled=false};
     return h('div',{style:'margin-top:14px'},b,h('div',{class:'hint',style:'text-align:center'},'Игроки — раз в 6 ч, ютуберы и стримеры — раз в 3 ч · в ТОПе 3 места'))})():null;
-  const photoEl=a.photos.length?car:(()=>{const u=stockImgFor(a);return u?h('div',{class:'car stock-car'},h('img',{src:u,alt:'',loading:'lazy'})):h('div',{class:'car stock-car'},h('div',{class:'stock-none'},a.category==='Бизнесы'?h('span',{class:'biz-emoji'},bizIcon((a.title||'')+' '+(a.description||''))):svg(catIcon(a.category)),h('b',{},a.subcategory||catLabel(a.category)),h('small',{},'Фото нет — модель: '+(a.title||'').split(' ').slice(0,3).join(' '))))})();
+  const photoEl=a.photos.length?car:(()=>{const u=stockImgFor(a);if(u)return h('div',{class:'car stock-car'},h('img',{src:u,alt:'',loading:'lazy'}));const bu=a.category==='Бизнесы'?bizImgOf((a.title||'')+' '+(a.subcategory||'')+' '+(a.description||'')):'';return bu?h('div',{class:'car stock-car'},h('img',{src:bu,alt:'',loading:'lazy'})):h('div',{class:'car stock-car'},h('div',{class:'stock-none'},a.category==='Бизнесы'?bizIconEl((a.title||'')+' '+(a.description||'')):svg(catIcon(a.category)),h('b',{},a.subcategory||catLabel(a.category)),h('small',{},'Фото нет — модель: '+(a.title||'').split(' ').slice(0,3).join(' '))))})();
   const dotsEl=a.photos.length>1?dots:'';
   const adHeading=h('div',{class:'ad-heading'},h('div',{class:'d-price'},a.kind==='buy'?'Бюджет: '+a.price:a.price),h('div',{class:'d-ttl'},a.title));
   const adMeta=h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.verified?h('span',{class:'v-ad'},svg('check'),'Проверен'):null,a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null);
@@ -2906,7 +2910,7 @@ function stockImgFor(a){try{
   const tn=carNorm(((a.title||'')+' '+(a.model||'')+' '+(sub||'')+' '+(a.description||'')).slice(0,400));
   if(cat==='Транспорт'){let best='';for(const n of CAR_NAMES){const c=carNorm(n);if(c.length>5&&c.length>best.length&&(tn.indexOf(c)>=0||c.indexOf(tn)>=0&&tn.length>5)){best=c}}if(best&&CAR_IMG_DB[best])return CAR_IMG_DB[best]}
   if(cat==='Кейсы'&&CASE_IMG_DB[sub])return CASE_IMG_DB[sub];
-  if(cat==='Бизнесы'){const bn=bizNorm(((a.title||'')+' '+(a.description||'')).slice(0,300));for(const k in BIZ_IMG_DB){if(bn.indexOf(k)>=0||k.indexOf(bn)>=0&&bn.length>5)return BIZ_IMG_DB[k]}}
+  if(cat==='Бизнесы'){const bn=bizNorm(((a.title||'')+' '+(a.description||'')).slice(0,300));const bp=' '+bn+' ';for(const k in BIZ_IMG_DB){const kk=' '+k+' ';const hit=k.length<=5?(bp.indexOf(kk)>=0||kk.indexOf(bp.trim())>=0&&bn.length>5):(bp.indexOf(k)>=0||k.indexOf(bn)>=0&&bn.length>5);if(hit)return BIZ_IMG_DB[k]}}
   if(SUB_IMG_DB[cat+'|'+sub])return SUB_IMG_DB[cat+'|'+sub];
 }catch(e){}return ''}
 const BIZ_INDEX=(typeof BIZ_DB==='object'&&BIZ_DB)?BIZ_DB:{};
@@ -2918,6 +2922,8 @@ const BIZ_TYPES=[...new Set(Object.values(BIZ_INDEX).map(v=>v.t).filter(Boolean)
 const BIZ_EMOJI=(typeof BIZ_TYPE_EMOJI==='object'&&BIZ_TYPE_EMOJI)?BIZ_TYPE_EMOJI:{};
 const bizTypeOf=t=>{const i=bizInfo(t);if(i&&i.t)return i.t;const bn=bizNorm(t||'');for(const k in BIZ_INDEX){if(bn&&bn.includes(k))return BIZ_INDEX[k].t}return ''};
 const bizIcon=t=>BIZ_EMOJI[bizTypeOf(t)]||'🏪';
+const bizImgOf=t=>{const ty=bizTypeOf(t);return ty?(BIZ_IMG_DB[bizNorm(ty)]||''):''};
+const bizIconEl=(t,cls)=>{const u=bizImgOf(t);return u?h('img',{src:u,alt:'',class:'biz-emoji-img'+(cls?' '+cls:''),loading:'lazy'}):h('span',{class:'biz-emoji'+(cls?' '+cls:''),style:cls?'':'font-size:18px'},bizIcon(t))};
 /* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
 const MAKE_ALIAS={'daf':'DAF','zil':'ZIL','kamaz':'KAMAZ','kraz':'KrAZ','maz':'MAZ','gmc':'GMC','man':'MAN','liaz':'LiAZ','paz':'PAZ','alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mercedes-benz':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge','мотоблок':'Bike'};
 const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';const c=w.replace(/[^a-zа-я0-9-]/g,'');return MAKE_ALIAS[c]||(c?c[0].toUpperCase()+c.slice(1):'')};
@@ -3156,7 +3162,7 @@ function openForm(saleOnly=false){
     if(v(engIn))L.push(v(engIn));
     if(v(fuelIn))L.push('Топливо: '+v(fuelIn));
     return L.join('\n')};
-  const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес',v=>h('span',{class:'biz-emoji'},bizIcon(v)));
+  const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес',v=>bizIconEl(v));
   const bizFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Бизнес'),bizPick.box,
     h('div',{class:'hint',style:'margin-top:8px'},'Бизнес можно выбрать из списка или вписать вручную — подставятся тип, цена и локация.'));
@@ -3271,7 +3277,7 @@ function openForm(saleOnly=false){
   const stockBtn=h('button',{type:'button',class:'btn sm sec',style:'margin-top:8px;display:none'});
   const syncStock=()=>{let url='';
     if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
-    else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||'';
+    else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||bizImgOf(bizPick.input.value.trim())||'';
     else if(st.cat==='Транспорт'&&vehPick.input.value.trim())url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
     else if(st.subcat)url=SUB_IMG_DB[st.cat+'|'+st.subcat]||'';
     stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить фото кейса':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото'))};

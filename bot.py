@@ -3014,6 +3014,7 @@ async def _monitor_tick(state):
             log_event("🚨 мониторинг сервера\n\nMini App не отвечает на /health — "
                       "возможно, веб-сервер упал или завис. Бот продолжает работать.", keep=True)
         detail.append("Mini App: НЕТ ОТВЕТА")
+        problems.append(("web", "Mini App не отвечает на /health"))
     else:
         state["web"] = 0.0
         detail.append("Mini App: ок")
@@ -3096,7 +3097,11 @@ async def _monitor_tick(state):
         up_h = int((now - state["t0"]) // 3600)
         up_m = int((now - state["t0"]) % 3600 // 60)
         staff_line = ("\n👮 В админ-чате онлайн: " + ", ".join(staff_on)) if staff_on else ""
-        status = "🟢 сервер в норме" if not problems else "🚨 сервер деградировал — смотри алерты выше"
+        if problems:
+            why = "; ".join(msg.split(" — ")[0].split(".")[0] for _, msg in problems)
+            status = f"🚨 сервер деградировал: {why}"
+        else:
+            status = "🟢 сервер в норме"
         log_event(f"мониторинг · heartbeat\n\n{status}\n"
                   f"аптайм {up_h} ч {up_m} мин · зарегистрировано: {total} · "
                   f"онлайн за 15 мин: {online} · активных объявлений: {ads_n}"
