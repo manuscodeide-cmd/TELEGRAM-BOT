@@ -409,7 +409,8 @@ html[data-theme] .search input{background:none;border:0}
 .chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--text);transition:all .15s}
 .catsbar .chip{display:inline-flex;align-items:center;gap:6px}
 .catsbar .chip svg{width:15px;height:15px;display:block;flex:none}
-.rq .chip{display:inline-flex;align-items:center;gap:5px}
+.rq .chip{display:inline-flex;align-items:center;gap:5px;max-width:190px}
+.rq .chip .rq-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rq-x{display:inline-flex;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;color:inherit;opacity:.55;flex:none}
 .rq-x svg{width:10px;height:10px;stroke-width:2.6}
 .chip.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
@@ -2093,7 +2094,7 @@ function drawRQ(){
     const x=h('span',{class:'rq-x','aria-label':'Убрать запрос',onclick:e=>{e.stopPropagation();
       try{let rr=JSON.parse(appStorage.recent_q||'[]');rr=rr.filter(v=>v!==q);appStorage.recent_q=JSON.stringify(rr)}catch(_){}
       drawRQ()}},svg('x'));
-    return h('button',{class:'chip',type:'button',onclick:()=>{S.q=q;appStorage.q=q;const i=document.querySelector('.search input');if(i)i.value=q;S.shown=20;drawList();drawRQ();hideSug()}},q,x)})]:[]));
+    return h('button',{class:'chip',type:'button',onclick:()=>{S.q=q;appStorage.q=q;const i=document.querySelector('.search input');if(i)i.value=q;S.shown=20;drawList();drawRQ();hideSug()}},h('span',{class:'rq-t'},q),x)})]:[]));
 }
 /* подсказки поиска: марки и модели авто с логотипами — «бмв» → BMW с эмблемой */
 let sugEl=null;
