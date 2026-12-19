@@ -938,7 +938,7 @@ html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{ba
  @media(max-width:420px){.deal-actions{grid-template-columns:minmax(0,1fr)}.sheet>.pad{padding-left:12px;padding-right:12px}.seller{gap:8px}.seller .seller-details{grid-column:1/-1}.seller .seller-fav{width:34px;height:34px}.head .brand-r{gap:4px}.head .ib{width:35px;height:35px}.nav button svg{width:20px;height:20px}}
  @media(max-width:350px){.seller .who .seller-name{font-size:14px}.seller .badge{font-size:10px}.brand{gap:5px}.head .logo{gap:5px}.stat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
  @media(max-height:460px){.sp-mark,.sp-logo{width:76px;height:76px}.sp-mark:before{top:-8px;right:-8px;bottom:-8px;left:-8px;inset:-8px}.sp-hello{margin-top:18px}.sp-loading{margin-top:20px}.sp-foot{margin-top:14px}.sp-in{padding:8px 0}}
- @media(min-width:700px){.head>.brand,.head>.search,.head>.chips,.head>.tools{max-width:1120px;margin-inline:auto}.bar{max-width:1120px;margin-inline:auto}.sheet .theme-options{max-width:900px}.view{padding:16px}}
+ @media(min-width:700px){.head>.brand,.head>.search,.head>.chips,.head>.tools{max-width:1120px;margin-inline:auto}.bar{max-width:1120px;margin-inline:auto}.sheet .theme-options{max-width:900px}.view{padding:16px}.nav{max-width:none;margin:0;border-radius:0;padding-left:max(12px,calc((100% - 720px)/2));padding-right:max(12px,calc((100% - 720px)/2))}}
  @media(prefers-reduced-motion:reduce){.sp-mark:before{animation:none!important}}
  /* Каталог сервера 14 */
  .head .market-brand{display:flex;flex-direction:column;min-width:0;line-height:1.2;gap:3px}
@@ -1840,12 +1840,34 @@ const PLATE_LETTERS={
   kaz:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 '};
 const LAT2CYR={A:'А',B:'В',E:'Е',K:'К',M:'М',H:'Н',O:'О',P:'Р',C:'С',T:'Т',Y:'У',X:'Х',I:'І'};
 const PLATE_FRAMES={'Россия':'rus','Беларусь':'bel','Украина':'ukr','Казахстан':'kaz'};
+/* позиционная маска: L — буква, D — цифра, E — цифра 0–8; строчные — необязательная позиция */
+const PLATE_MASK={rus:'LDDDLLDDd',bel:'DDDDLLE',ukr:'LLDDDDLL',kaz:'DDDLLlDD'};
+const PLATE_IS_LETTER=/[A-Za-zА-ЯІЇЄҐЁ]/;
+function maskPlateOk(c,ch){
+  if(c==='L'||c==='l')return PLATE_IS_LETTER.test(ch);
+  if(c==='D'||c==='d')return /\d/.test(ch);
+  if(c==='E')return /[0-8]/.test(ch);
+  return false;
+}
+function maskPlate(f,t){
+  const m=PLATE_MASK[f];if(!m)return t;
+  const cs=[...t];let out='',i=0,ci=0;
+  while(ci<cs.length&&i<m.length){
+    const c=m.charAt(i),ch=cs[ci];
+    if(c>='a'&&c<='z'){if(maskPlateOk(c,ch)){out+=ch;i++;ci++}else i++}
+    else if(maskPlateOk(c,ch)){out+=ch;i++;ci++}
+    else ci++;
+  }
+  return out;
+}
 function sanitizePlateInput(f,v){
   let t=(v||'').toUpperCase().replace(/Ё/g,'Е');
   if(f==='rus'||f==='ukr')t=[...t].map(c=>LAT2CYR[c]||c).join('');
   else if(f==='bel'||f==='kaz')t=[...t].map(c=>PLATE_LATIN[c]||c).join('');
   const allow=f?PLATE_LETTERS[f]:'АБВГДЕЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯІABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 -';
-  return t.replace(new RegExp('[^'+allow.replace(/[\]\\^-]/g,'\\$&')+']','g'),'').replace(/\s+/g,' ').replace(/-+/g,'-').trimStart().slice(0,16);
+  t=t.replace(new RegExp('[^'+allow.replace(/[\]\\^-]/g,'\\$&')+']','g'),'');
+  if(f)t=maskPlate(f,t);
+  return t.replace(/\s+/g,' ').replace(/-+/g,'-').trimStart().slice(0,16);
 }
 function drawPlatePreview(box,key,text){
   const seq=(box._seq||0)+1;box._seq=seq;clearTimeout(box._t);
