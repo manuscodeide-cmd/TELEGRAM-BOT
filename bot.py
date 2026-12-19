@@ -111,6 +111,8 @@ MON_DISK_FREE_MB = int(os.getenv("MON_DISK_FREE_MB", "500") or 500)  # своб�
 MON_ERR_5XX = int(os.getenv("MON_ERR_5XX", "10") or 10)              # 500-е за 10 мин — алерт
 MON_BLOCKED = int(os.getenv("MON_BLOCKED", "200") or 200)           # блокировок анти-DDoS за 10 мин — алерт
 MON_COOLDOWN = 1800                                                 # один алерт одного типа — раз в 30 мин
+MON_HEARTBEAT = int(os.getenv("MON_HEARTBEAT", "3600") or 3600)     # «всё работает» в журнал, сек; 0 — выкл
+MON_WEB_COOLDOWN = 600                                              # алерт «Mini App лёг» — раз в 10 мин
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -2984,10 +2986,37 @@ def _mem_usage():
     return None
 
 
+async def _web_alive():
+    """True, если Mini App отвечает на /health по локальному порту."""
+    try:
+        r, w = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", PORT), 3)
+        try:
+            w.write(b"GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n")
+            await w.drain()
+            head = await asyncio.wait_for(r.read(200), 3)
+            return b" 200" in head.split(b"\r\n", 1)[0]
+        finally:
+            w.close()
+    except Exception:
+        return False
+
+
 async def _monitor_tick(state):
     """Один проход health-монитора: собрать метрики и кинуть алерты в чат журнала."""
     problems = []
     detail = []
+
+    # Критично: жив ли сам Mini App — проверяем каждый тик, при падении алертим чаще.
+    if not await _web_alive():
+        now0 = time.time()
+        if now0 - state.get("web", 0) >= MON_WEB_COOLDOWN:
+            state["web"] = now0
+            log_event("🚨 мониторинг сервера\n\nMini App не отвечает на /health — "
+                      "возможно, веб-сервер упал или завис. Бот продолжает работать.", keep=True)
+        detail.append("Mini App: НЕТ ОТВЕТА")
+    else:
+        state["web"] = 0.0
+        detail.append("Mini App: ок")
 
     wa = sys.modules.get("webapp")
     stats = wa.monitor_snapshot() if wa and hasattr(wa, "monitor_snapshot") else {}
@@ -3024,9 +3053,8 @@ async def _monitor_tick(state):
     except OSError:
         pass
 
-    if not problems:
-        return
     now = time.time()
+    state.setdefault("t0", now)
     lines = []
     for kind, msg in problems:
         if now - state.get(kind, 0) < MON_COOLDOWN:
@@ -3038,6 +3066,21 @@ async def _monitor_tick(state):
         if detail:
             body += "\n\n<i>" + " · ".join(detail) + "</i>"
         log_event(f"мониторинг сервера\n\n{body}", keep=True)
+
+    # Ежечасный heartbeat: «всё работает» + сводка. При активных алертах — ⚠️.
+    if MON_HEARTBEAT and now - state.get("beat", 0) >= MON_HEARTBEAT:
+        state["beat"] = now
+        try:
+            online = (q("SELECT COUNT(*) AS c FROM users WHERE last_seen>?", (int(now) - 900,), "one") or {}).get("c", 0)
+            ads_n = (q("SELECT COUNT(*) AS c FROM ads WHERE status='active'", fetch="one") or {}).get("c", 0)
+        except Exception:
+            online = ads_n = "?"
+        up_h = int((now - state["t0"]) // 3600)
+        up_m = int((now - state["t0"]) % 3600 // 60)
+        icon = "⚠️" if problems else "🟢"
+        log_event(f"мониторинг · heartbeat\n\n{icon} сервер в норме\n"
+                  f"аптайм {up_h} ч {up_m} мин · онлайн за 15 мин: {online} · "
+                  f"активных объявлений: {ads_n}\n<i>" + " · ".join(detail) + "</i>", keep=True)
 
 
 async def health_monitor_loop():
