@@ -117,6 +117,9 @@ def validate_car_specs(B, raw):
             raise ValueError(f"{label}: укажите четыре цифры")
         if key in ("mileage", "power") and not re.fullmatch(r"[0-9]+(?:[ .][0-9]+)*", value):
             raise ValueError(f"{label}: укажите число")
+        if key == "owners":
+            if not re.fullmatch(r"[0-9]{1,2}", value) or not 1 <= int(value) <= 20:
+                raise ValueError(f"{label}: укажите число от 1 до 20")
         result[key] = value
     violation = listing_violation({"description": " ".join(result.values())})
     if violation:
