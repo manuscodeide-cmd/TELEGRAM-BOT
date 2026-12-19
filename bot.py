@@ -3071,16 +3071,36 @@ async def _monitor_tick(state):
     if MON_HEARTBEAT and now - state.get("beat", 0) >= MON_HEARTBEAT:
         state["beat"] = now
         try:
+            total = (q("SELECT COUNT(*) AS c FROM users", fetch="one") or {}).get("c", 0)
             online = (q("SELECT COUNT(*) AS c FROM users WHERE last_seen>?", (int(now) - 900,), "one") or {}).get("c", 0)
             ads_n = (q("SELECT COUNT(*) AS c FROM ads WHERE status='active'", fetch="one") or {}).get("c", 0)
         except Exception:
-            online = ads_n = "?"
+            total = online = ads_n = "?"
+        # Кто из персонала сейчас онлайн (last_seen за последние 15 мин)
+        staff_on = []
+        try:
+            ids = sorted(staff_ids())
+            if ids:
+                marks = ",".join("?" * len(ids))
+                rows = q(f"SELECT user_id, display_name, last_seen FROM users WHERE user_id IN ({marks})",
+                         tuple(ids), "all") or []
+                fresh = {int(r["user_id"]): r for r in rows
+                         if int(r["last_seen"] or 0) > now - 900}
+                for uid in ids:
+                    r = fresh.get(uid)
+                    if r:
+                        nm = esc(r["display_name"] or str(uid))
+                        staff_on.append(f"{nm} ({role_name(uid)})")
+        except Exception:
+            pass
         up_h = int((now - state["t0"]) // 3600)
         up_m = int((now - state["t0"]) % 3600 // 60)
         icon = "⚠️" if problems else "🟢"
+        staff_line = ("\n👮 В админ-чате онлайн: " + ", ".join(staff_on)) if staff_on else ""
         log_event(f"мониторинг · heartbeat\n\n{icon} сервер в норме\n"
-                  f"аптайм {up_h} ч {up_m} мин · онлайн за 15 мин: {online} · "
-                  f"активных объявлений: {ads_n}\n<i>" + " · ".join(detail) + "</i>", keep=True)
+                  f"аптайм {up_h} ч {up_m} мин · зарегистрировано: {total} · "
+                  f"онлайн за 15 мин: {online} · активных объявлений: {ads_n}"
+                  f"{staff_line}\n<i>" + " · ".join(detail) + "</i>", keep=True)
 
 
 async def health_monitor_loop():
