@@ -251,6 +251,12 @@ async def start(B, bot, port):
         ad_id INTEGER NOT NULL, user_id INTEGER NOT NULL, ts INTEGER NOT NULL,
         PRIMARY KEY (ad_id, user_id)
     )""")
+    B.q("""CREATE TABLE IF NOT EXISTS deal_intents (
+        ad_id INTEGER NOT NULL, seller_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'buyer_confirmed', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+        PRIMARY KEY (ad_id, buyer_id)
+    )""")
+    B.q("CREATE INDEX IF NOT EXISTS deal_intents_seller ON deal_intents(seller_id, status)")
     B.q("""CREATE TABLE IF NOT EXISTS reviews (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ad_id INTEGER NOT NULL,
@@ -707,6 +713,11 @@ async def start(B, bot, port):
                 continue
             buckets[min(3,(row['updated_at']-start)//week)].append(row['amount'])
         prices = sum(buckets,[])
+        # Game currency is integer based. statistics.median returns a float for
+        # an even sample, so round once at the API boundary for clean display.
+        def market_median(values):
+            return int(round(median(values))) if values else None
+
         offers = B.q("""SELECT id,title,price FROM ads WHERE server_id=14 AND status='active'
             AND kind='sell' AND (expires_at=0 OR expires_at>?) AND category=? AND COALESCE(subcategory,'')=?
             AND COALESCE(vehicle,'')=? AND COALESCE(qty,1)=?
@@ -723,10 +734,10 @@ async def start(B, bot, port):
         matches.sort(key=lambda i:i['price'])
         return web.json_response(dict(server_id=14,updated=now,match=model or ad['title'],limited=len(rows)>500 or len(offers)>500,
             minimum=min(prices,default=None),maximum=max(prices,default=None),
-            average=round(sum(prices)/len(prices),2) if prices else None,
+            average=int(round(sum(prices)/len(prices))) if prices else None,
             offers=len(matches),similar=[m for m in matches if m['id']!=aid][:5],
-            count=len(prices),median=median(prices) if prices else None,
-            weeks=[dict(start=start+i*week,count=len(p),median=median(p) if p else None) for i,p in enumerate(buckets)]))
+            count=len(prices),median=market_median(prices),
+            weeks=[dict(start=start+i*week,count=len(p),median=market_median(p)) for i,p in enumerate(buckets)]))
 
     async def ad_one(request):
         """Одно объявление по id — для deep-link ?startapp=ad_ID."""
@@ -860,7 +871,7 @@ async def start(B, bot, port):
         return web.json_response({"ok": True, "profile": prof})
 
     THEMES = ("", "graphite", "paper", "slate", "custom", "light", "minimal", "premium", "dark", "mint", "violet")
-    USER_BADGES = ("", "Перекуп", "Крутой перекуп", "Дилер", "Проверенный продавец")
+    USER_BADGES = ('', 'Перекуп', 'Крутой перекуп', 'Дилер', 'Проверенный продавец')
 
     async def theme_update(request):
         """Сохранение выбранной темы оформления (per-user, в БД)."""
@@ -936,7 +947,7 @@ async def start(B, bot, port):
         по умолчанию — весь staff (модераторы+)."""
         uid = request["user"]["id"]
         ok = ((B.is_owner(uid) or B.is_creator(uid)) if owner
-              else (B.is_admin(uid) or B.is_dev(uid)) if admin
+              else B.is_admin(uid) if admin
               else B.is_mod(uid) or (support and B.is_support(uid)))
         if not ok:
             raise web.HTTPForbidden(text=json.dumps({"error": "Нет доступа"}), content_type="application/json")
@@ -946,9 +957,9 @@ async def start(B, bot, port):
         return web.json_response({"error": msg}, status=code)
 
     async def notify_mod(text, keep=False):
-        """Уведомление модераторам через общую очередь bot.py: ретраи при сбое,
-        удаление рутинных через 10 минут (keep=True — остаётся)."""
-        B.log_raw(text, keep=keep)
+        """Send reports and support events through the shared log queue."""
+        B.log_event(text, keep=keep)
+
 
     def favs_of(uid):
         return [r["ad_id"] for r in B.q("SELECT ad_id FROM favs WHERE user_id=?", (uid,), "all")]
@@ -1728,6 +1739,8 @@ async def start(B, bot, port):
                 return err("Срок бана: целое число часов")
             reason = B.clean(d.get("reason", ""))[:200]
             removed = await B.do_ban(bot, uid, hours, reason, request["user"]["id"])
+            if removed < 0:
+                return err("Бан не выполнен: недостаточно прав или сотрудник защищён", 403)
             await B.mod_log(bot, B.log_block("Пользователь забанен",
                                              ("игрок", f"id {uid}"), ("срок", f"{hours or 'навсегда'} ч"),
                                              ("причина", B.esc(reason) or "—"),
@@ -2319,6 +2332,31 @@ async def start(B, bot, port):
             B.award_xp(uid, f"contact:{ad['id']}:{uid}", 2, ad["title"])
         return web.json_response({"username":name,"nick":ad.get("nick") or "", "author_id":ad["user_id"]})
 
+    async def deal_intent(request):
+        uid = request["user"]["id"]
+        try:
+            ad_id = int((await request.json())["id"])
+        except (ValueError, KeyError, TypeError):
+            return err("Ошибка")
+        ad = B.get_ad(ad_id)
+        if not ad or ad["status"] not in ("active", "sold"):
+            return err("Объявление недоступно", 404)
+        if ad["user_id"] == uid:
+            return err("Нельзя подтвердить сделку с самим собой", 400)
+        if not B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one"):
+            return err("Сначала открой контакты продавца", 409)
+        now = int(time.time())
+        B.q("""INSERT INTO deal_intents(ad_id,seller_id,buyer_id,status,created_at,updated_at) VALUES(?,?,?,'buyer_confirmed',?,?)
+               ON CONFLICT(ad_id,buyer_id) DO UPDATE SET status='buyer_confirmed',updated_at=excluded.updated_at""",
+            (ad_id, ad["user_id"], uid, now, now))
+        try:
+            B.q("""INSERT INTO notifications(user_id,kind,title,text,link,ts,read) VALUES(?,?,?,?,?,?,0)""",
+                (ad["user_id"], "deal", "Покупатель подтвердил намерение",
+                 "Покупатель отметил, что вы договорились. Завершите сделку через предложение цены и передачу в игре.", f"ad:{ad_id}", now))
+        except Exception:
+            pass
+        return web.json_response({"ok": True, "intent": True, "review_after": "completed_deal"})
+
     async def avatar_upload(request):
         """Загрузка своего фото профиля: квадрат 256px JPEG в uploads, avatar_url=/u/..."""
         uid = request["user"]["id"]
@@ -2383,16 +2421,21 @@ async def start(B, bot, port):
                       LEFT JOIN ads a ON a.id=rv.ad_id
                       WHERE rv.seller_id=? AND rv.status='active' ORDER BY rv.ts DESC LIMIT 50""", (uid, seller_id), "all")
         unlocked = B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one") is not None
+        completed = B.q("SELECT 1 FROM deals WHERE ad_id=? AND seller_id=? AND buyer_id=? AND status='completed' LIMIT 1",
+                        (ad_id, seller_id, uid), "one") is not None
+        intent = B.q("SELECT 1 FROM deal_intents WHERE ad_id=? AND buyer_id=? AND status='buyer_confirmed'", (ad_id, uid), "one") is not None
         own = seller_id == uid
         prev_rev = B.q("SELECT status FROM reviews WHERE ad_id=? AND user_id=?", (ad_id, uid), "one")
         already = prev_rev is not None
         return web.json_response({
             "rating": stat["av"], "count": stat["n"],
-            "can": unlocked and not own and not already,
+            "can": completed and not own and not already,
+            "deal_completed": completed, "deal_intent": intent,
             "reason": ("Это твоё объявление" if own else
                        "Отзыв уже на проверке" if prev_rev and prev_rev["status"] == "pending" else
                        "Ты уже оставил отзыв" if already else
-                       "" if unlocked else "Отзыв могут оставить покупатели, открывшие контакты"),
+                       "Сделка завершена — можно оставить отзыв" if completed else
+                       "Сначала договоритесь о сделке и подтвердите передачу в Radmir RP"),
             "items": [{"id": r["id"], "ad_id": r["ad_id"], "ad": B.dec(r["ad_title"] or ""),
                        "rating": r["rating"], "text": B.dec(r["text"]),
                        "tips": B.dec(r["tips"] or ""), "ts": r["ts"],
@@ -2424,6 +2467,9 @@ async def start(B, bot, port):
             return err("Своё объявление оценить нельзя")
         if not B.q("SELECT 1 FROM contact_unlocks WHERE ad_id=? AND user_id=?", (ad_id, uid), "one"):
             return err("Сначала открой контакты продавца")
+        if not B.q("SELECT 1 FROM deals WHERE ad_id=? AND seller_id=? AND buyer_id=? AND status='completed' LIMIT 1",
+                   (ad_id, ad["user_id"], uid), "one"):
+            return err("Отзыв доступен только после завершённой сделки в Radmir RP", 409)
         written = B.q("""INSERT OR IGNORE INTO reviews (ad_id, seller_id, user_id, rating, text, tips, ts, status)
                          VALUES (?,?,?,?,?,?,?,'pending')""",
                       (ad_id, ad["user_id"], uid, rating, B.enc(text), B.enc(tips), int(time.time())), "rows")
@@ -2640,6 +2686,27 @@ async def start(B, bot, port):
         return web.json_response({"ok": True, "coins": (bal or {}).get("c") or 0,
                                   "got": amt, "streak": streak, "mult": mult})
 
+    async def owner_coins_grant(request):
+        actor = need(request, owner=True)
+        try:
+            d = await request.json()
+            who = str(d.get("who") or "").strip()
+            amount = int(d.get("amount"))
+        except (ValueError, TypeError, KeyError):
+            return err("Укажи @username или ID и количество койнов")
+        if not 1 <= amount <= 1_000_000_000:
+            return err("Количество — от 1 до 1 000 000 000")
+        target = B.resolve_uid(who)
+        if not target or not B.q("SELECT 1 FROM users WHERE user_id=?", (target,), "one"):
+            return err("Пользователь не найден в базе", 404)
+        B.q("UPDATE users SET coins=COALESCE(coins,0)+? WHERE user_id=?", (amount, target))
+        row = B.q("SELECT COALESCE(coins,0) AS c FROM users WHERE user_id=?", (target,), "one")
+        await B.mod_log(bot, B.log_block("Выдача койнов владельцем",
+                                         ("получатель", f"id {target}"), ("количество", f"+{amount}"),
+                                         ("остаток", row.get("c") if row else 0), ("кто выдал", f"id {actor}"),
+                                         ("когда", B.fmt_msk())))
+        return web.json_response({"ok": True, "user_id": target, "coins": (row or {}).get("c") or 0})
+
     # ---------- подписка на поиск ----------
     async def search_sub(request):
         uid = request["user"]["id"]
@@ -2824,6 +2891,39 @@ async def start(B, bot, port):
                   "price": r["price"], "ts": r["ts"],
                   "name": clean(r["game_nick"] or r["display_name"], 30)} for r in rows]
         return web.json_response({"items": items})
+
+    async def casino_dice(request):
+        """SAMP-style dice table: three dice, server-side result, atomic coin settlement."""
+        uid = request["user"]["id"]
+        try:
+            d = await request.json()
+            stake = int(d.get("stake") or 0)
+            mode = str(d.get("mode") or "ordinary")
+        except (ValueError, TypeError):
+            return err("Укажи ставку")
+        if mode not in ("ordinary", "professional"):
+            return err("Неизвестный режим")
+        if not 1 <= stake <= 2_000_000:
+            return err("Ставка должна быть от 1 до 2 000 000 койнов")
+        # Three dice as in the SAMP table. The server owns the random result.
+        player = [random.randint(1, 6) for _ in range(3)]
+        dealer = [random.randint(1, 6) for _ in range(3)]
+        p_total, d_total = sum(player), sum(dealer)
+        if p_total > d_total:
+            payout, winner = stake * (2 if mode == "ordinary" else 3), "player"
+        elif p_total == d_total:
+            payout, winner = stake, "draw"
+        else:
+            payout, winner = 0, "dealer"
+        rows = B.q("UPDATE users SET coins=coins-?+? WHERE user_id=? AND COALESCE(coins,0)>=?",
+                   (stake, payout, uid, stake), "rows")
+        if not rows:
+            return err("Не хватает койнов для ставки", 402)
+        bal = B.q("SELECT COALESCE(coins,0) AS c FROM users WHERE user_id=?", (uid,), "one")
+        return web.json_response({"ok": True, "mode": mode, "stake": stake, "player": player,
+                                  "dealer": dealer, "player_total": p_total, "dealer_total": d_total,
+                                  "winner": winner, "payout": payout, "net": payout-stake,
+                                  "coins": (bal or {}).get("c") or 0})
 
     async def casino_spin(request):
         uid = request["user"]["id"]
@@ -3101,7 +3201,7 @@ async def start(B, bot, port):
         web.get("/api/admin/errors", errors_list),
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/u/{name}", photo), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.get("/api/users/{uid}", user_profile),
-        web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/casino", casino_spin),
+        web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/deal/intent", deal_intent), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/owner/coins", owner_coins_grant), web.post("/api/casino/dice", casino_dice), web.post("/api/casino", casino_spin),
         web.post("/api/search/sub", search_sub), web.get("/api/activity", activity_list),
         web.post("/api/ad/watch", ad_watch), web.post("/api/offer", offer_create),
         web.post("/api/offer/act", offer_act), web.post("/api/ad/verify", ad_verify),

@@ -305,8 +305,25 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(status, 200)
         self.assertIn(ad_id, {a["id"] for a in feed["items"]})
 
-        # покупатель открывает контакты -> может оставить отзыв
+        # покупатель открывает контакты и проводит сделку до конца -> может оставить отзыв
         status, _ = await self.api("post", "/api/tear", uid=6000, json={"id": ad_id})
+        self.assertEqual(status, 200)
+        status, rv = await self.api("get", f"/api/reviews?ad_id={ad_id}", uid=6000)
+        self.assertEqual(status, 200, rv)
+        self.assertFalse(rv["can"], "до завершения сделки отзыв недоступен")
+        status, offer = await self.api("post", "/api/offer", uid=6000,
+                                       json={"id": ad_id, "amount": 1000000})
+        self.assertEqual(status, 200, offer)
+        oid = bot.q("SELECT id FROM offers WHERE ad_id=? AND buyer_id=?", (ad_id, 6000), "one")["id"]
+        status, act = await self.api("post", "/api/offer/act", uid=5000,
+                                     json={"id": oid, "action": "accept"})
+        self.assertEqual(status, 200, act)
+        did = act["deal_id"]
+        status, _ = await self.api("post", "/api/deals/action", uid=5000,
+                                   json={"id": did, "action": "handover"})
+        self.assertEqual(status, 200)
+        status, _ = await self.api("post", "/api/deals/action", uid=6000,
+                                   json={"id": did, "action": "confirm"})
         self.assertEqual(status, 200)
         status, rv = await self.api("get", f"/api/reviews?ad_id={ad_id}", uid=6000)
         self.assertEqual(status, 200, rv)

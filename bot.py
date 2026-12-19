@@ -511,6 +511,12 @@ def init_db():
         ad_id INTEGER NOT NULL, user_id INTEGER NOT NULL, ts INTEGER NOT NULL,
         PRIMARY KEY (ad_id, user_id)
     )""")
+    q("""CREATE TABLE IF NOT EXISTS deal_intents (
+        ad_id INTEGER NOT NULL, seller_id INTEGER NOT NULL, buyer_id INTEGER NOT NULL,
+        status TEXT NOT NULL DEFAULT 'buyer_confirmed', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL,
+        PRIMARY KEY (ad_id, buyer_id)
+    )""")
+    q("CREATE INDEX IF NOT EXISTS deal_intents_seller ON deal_intents(seller_id, status)")
     q("""CREATE TABLE IF NOT EXISTS reviews (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         ad_id INTEGER NOT NULL,
@@ -1027,8 +1033,8 @@ async def actor_name(bot, uid) -> str:
 # иначе при двух чатах один оставался пустым). Полный провал — возврат
 # в очередь с паузой, до 5 кругов, потом событие уходит в stderr.
 
-_log_q = queue.Queue(maxsize=2000)
-LOG_TTL = 86400  # устарело: автоудаление логов отключено, журнал хранится постоянно
+_log_q = queue.Queue(maxsize=10000)
+LOG_TTL = 86400  # рутинные записи удаляются через сутки
 
 
 def mod_chat_id():
@@ -1064,11 +1070,20 @@ def _enqueue(item) -> bool:
         return False
 
 
-def log_event(text: str, keep: bool = False) -> bool:
-    """Событие журнала: шапка «лог · время» + текст. keep=True — не удалять.
-    Безопасно вызывать из любого места, включая синхронный код."""
-    return _enqueue((f"// <b>лог</b> · {fmt_msk()}\n{DIV}\n\n{text}", bool(keep), None, 0))
+LOG_MAX_CHARS = 3900
 
+def log_event(text: str, keep: bool = False) -> bool:
+    """Queue one consistently formatted, Telegram-safe admin log message."""
+    body = str(text or "").strip()
+    if body.startswith("//"):
+        body = body[2:].lstrip()
+    # Telegram rejects messages over 4096 characters. Keep a readable marker.
+    if len(body) > LOG_MAX_CHARS:
+        body = body[:LOG_MAX_CHARS - 32].rstrip() + "\n… [лог сокращён]"
+    message = (f"<b>КУПИ-ПРОДАЙ · событие</b>\n"
+               f"<code>{fmt_msk()}</code>\n"
+               f"<i>────────────</i>\n\n{body}")
+    return _enqueue((message, bool(keep), None, 0))
 
 def log_notice(text: str) -> bool:
     """Важное служебное уведомление без шапки «лог» (старт/стоп бота, деплой)."""
@@ -1122,16 +1137,24 @@ async def _deliver(bot, item):
     delivered = False
     for target in targets:
         try:
-            await bot.send_message(target, text, reply_markup=markup)
+            message = await bot.send_message(target, text, reply_markup=markup)
             delivered = True
+            # Рутинные записи удаляются по TTL, важные остаются в истории.
+            if not keep and getattr(message, "message_id", None):
+                asyncio.create_task(_log_delete_later(
+                    bot, target, message.message_id, delay=LOG_TTL
+                ))
         except Exception as e:
             logging.warning("Уведомление не доставлено в %s: %s", target, e)
     if delivered:
         return
     # Ни один чат не принял — временный сбой? Возвращаем в очередь (до 5 кругов).
     if tries < 5:
-        await asyncio.sleep(30)
-        _enqueue((text, keep, markup, tries + 1))
+        # Не блокируем единственный worker во время временной ошибки Telegram.
+        async def retry_later():
+            await asyncio.sleep(min(30 * (tries + 1), 120))
+            _enqueue((text, keep, markup, tries + 1))
+        asyncio.create_task(retry_later())
     else:
         logging.error("Уведомление потеряно после 5 попыток: %s", text[:120])
 
@@ -1178,12 +1201,14 @@ async def _log_worker(bot):
 
 
 def log_block(title, *pairs):
-    """Аккуратная запись журнала: заголовок события и строки «ключ: значение».
-    Пустые значения пропускаются. Текст значений экранируйте через esc()."""
-    lines = [f"// <b>{title}</b>", ""]
-    for k, v in pairs:
-        if v not in (None, ""):
-            lines.append(f"{k}: {v}")
+    """Build a compact, escaped event block for the admin chat."""
+    def field(value):
+        return esc(html.unescape(str(value or "")))
+
+    lines = [f"<b>{field(title)}</b>", ""]
+    for key, value in pairs:
+        if value not in (None, ""):
+            lines.append(f"<b>{field(key)}:</b> {field(value)}")
     return "\n".join(lines)
 
 
@@ -1396,21 +1421,12 @@ def is_moderation_chat(chat):
 
 
 async def can_moderate_chat(bot: Bot, uid: int, chat_ref=None) -> bool:
-    """Модератор/админ или участник группы проверки. Проверка на сервере."""
-    if is_banned(uid) and not is_mod(uid):
-        return False
-    if is_mod(uid):
-        return True
-    ref = chat_ref or mod_chat_id()
-    if not ref:
-        return False
-    try:
-        mem = await bot.get_chat_member(ref, uid)
-        status = getattr(mem, "status", "")
-        return status in ("creator", "administrator", "member") or (
-            status == "restricted" and bool(getattr(mem, "is_member", False)))
-    except Exception:
-        return False
+    """Проверяет право принимать решения в штабе.
+
+    Сам факт нахождения в группе больше не даёт доступ: иначе любой приглашённый
+    участник мог одобрить лот, отклонить его или запустить бан автора.
+    """
+    return is_mod(uid) and not is_banned(uid)
 
 
 def ad_photo_files(ad):
@@ -2474,6 +2490,10 @@ async def do_ban(bot: Bot, uid: int, hours: int = 0, reason: str = "", actor_id:
     -1 — отказ: у цели есть staff-роль, банить сотрудников нельзя ниоткуда."""
     if role_name(uid) != "user":
         return -1
+    if actor_id and role_name(actor_id) not in ("owner", "creator", "admin"):
+        return -1
+    if actor_id and actor_id == uid:
+        return -1
     ts = int(time.time())
     until = ts + hours * 3600 if hours else 0
     q("""INSERT INTO users (user_id, banned, ban_until, reason, first_seen, last_seen) VALUES (?,1,?,?,?,?)
@@ -3013,6 +3033,7 @@ async def cmd_testlog(m: Message, bot: Bot):
     await m.answer(rep)
 
 
+@router.message(Command("addlyric"))
 @router.message(Command("addyric"))
 async def cmd_addlyric(m: Message):
     """Добавляет строку в lyrics.txt — она будет попадаться в «открытках» к логам.
