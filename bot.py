@@ -3095,12 +3095,12 @@ async def _monitor_tick(state):
             pass
         up_h = int((now - state["t0"]) // 3600)
         up_m = int((now - state["t0"]) % 3600 // 60)
-        icon = "⚠️" if problems else "🟢"
         staff_line = ("\n👮 В админ-чате онлайн: " + ", ".join(staff_on)) if staff_on else ""
-        log_event(f"мониторинг · heartbeat\n\n{icon} сервер в норме\n"
+        status = "🟢 сервер в норме" if not problems else "🚨 сервер деградировал — смотри алерты выше"
+        log_event(f"мониторинг · heartbeat\n\n{status}\n"
                   f"аптайм {up_h} ч {up_m} мин · зарегистрировано: {total} · "
                   f"онлайн за 15 мин: {online} · активных объявлений: {ads_n}"
-                  f"{staff_line}\n<i>" + " · ".join(detail) + "</i>", keep=True)
+                  f"{staff_line}", keep=True)
 
 
 async def health_monitor_loop():

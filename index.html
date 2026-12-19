@@ -2281,7 +2281,9 @@ function sheetShell(title,locked){
 function priceSheet(){
   const s=sheetShell('Цена');s.body.classList.add('f');
   const pmaxN=1000000000;
-  const mk=(ph,val)=>{const i=h('input',{type:'text',inputmode:'numeric',maxlength:15,placeholder:ph,value:val,style:'font-size:17px;font-weight:600'});livePriceFormat(i);return i};
+  const mk=(ph,val)=>{const i=h('input',{type:'text',inputmode:'numeric',maxlength:15,placeholder:ph,value:val,style:'font-size:17px;font-weight:600'});
+    i.addEventListener('input',()=>{const d=i.value.replace(/\D/g,'');if(i.value!==d)i.value=d}); // только цифры — и на ПК тоже
+    livePriceFormat(i);return i};
   const lo=mk('от, например 500.000',S.pmin!=null?fmt(S.pmin):'');
   const hi=mk('до, например 5.000.000',S.pmax!=null?fmt(S.pmax):'');
   const hint=h('div',{class:'hint'},'Можно просто цифры — точки расставятся сами. «5кк» = 5.000.000. Договорные цены под фильтр не попадают.');
