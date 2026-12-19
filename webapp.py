@@ -453,6 +453,9 @@ async def start(B, bot, port):
     IP_HITS = {}
     IP_LIMIT = 300          # запросов в минуту с одного IP на все пути
     IP_WINDOW = 60
+    GLOBAL_HITS = deque()   # глобальный счётчик: защита от распределённого флуда (много IP сразу)
+    GLOBAL_LIMIT = 2000     # запросов
+    GLOBAL_WINDOW = 10      # за 10 секунд на весь сервис
 
     incidents = deque(maxlen=50)
 
@@ -468,6 +471,11 @@ async def start(B, bot, port):
         # левыми IP, а реальный адрес дописывает наш прокси в конец.
         ip = fwd.split(",")[-1].strip() if fwd and os.getenv("TRUST_PROXY") == "1" else (request.remote or "?")
         now = time.time()
+        while GLOBAL_HITS and now - GLOBAL_HITS[0] > GLOBAL_WINDOW:
+            GLOBAL_HITS.popleft()
+        if len(GLOBAL_HITS) >= GLOBAL_LIMIT:
+            return web.Response(status=503, text="Service busy")
+        GLOBAL_HITS.append(now)
         hits = [t for t in IP_HITS.get(ip, ()) if now - t < IP_WINDOW]
         if len(hits) >= IP_LIMIT:
             return web.Response(status=429, text="Too many requests")
