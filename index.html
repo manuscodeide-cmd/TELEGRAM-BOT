@@ -360,7 +360,7 @@ html[data-theme] .search input{background:none;border:0}
 .f label em{font-weight:400;font-style:normal;color:var(--muted)}
 .f input[type=text],.f input[type=tel],.f textarea,.f select{width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius-sm);padding:12px 14px;outline:0;transition:border-color .15s,box-shadow .15s}
 .f input:focus,.f textarea:focus,.f select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 14%,transparent)}
-.f textarea{min-height:120px;resize:vertical}
+.f textarea{min-height:120px;resize:none}
 .veh{position:relative}
 .veh-list{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);max-height:220px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--sh-pop)}
 .veh-item{display:flex;align-items:center;gap:9px;width:100%;text-align:left;padding:11px 13px;border-bottom:1px solid var(--line2);font-size:14px;border-radius:var(--radius-sm)}
@@ -945,7 +945,21 @@ html[data-theme="graphite"] .mke-w,html[data-theme="graphite"] .veh-mke.mke-w{ba
  @media(min-width:700px){.head{padding-left:12px;padding-right:12px}.head>.brand,.head>.search,.head>.chips,.head>.tools{max-width:1096px;margin-inline:auto}.bar{max-width:1120px;margin-inline:auto}.sheet .theme-options{max-width:900px;margin-inline:auto}.view{padding:16px}.nav{max-width:none;margin:0;border-radius:0;padding-left:max(12px,calc((100% - 720px)/2));padding-right:max(12px,calc((100% - 720px)/2))}}
  /* ПК: шторки — центрированная карточка, а не весь экран. translate-свойство
     отдельное от transform — анимации sheetIn/.out его не сбивают. */
- @media(min-width:900px){
+ .ad-cols{display:block}
+.ad-l-info{padding:14px 16px 8px}
+.biz-emoji{font-size:34px;line-height:1;display:inline-flex;align-items:center;justify-content:center}
+.biz-emoji.sm{font-size:18px}
+.veh-item .biz-emoji{font-size:20px;width:26px;text-align:center;flex:none}
+.glocs{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.glocs .chip{flex:none}
+@media(min-width:900px){
+ .ad-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:22px;padding:16px clamp(16px,3vw,32px) 8px;align-items:start}
+ .ad-col-l .car{max-width:none}
+ .ad-col-l .stock-car{max-width:none}
+ .ad-l-info{padding:10px 0 0}
+ .ad-cols .ad-col-r{padding:0!important}
+}
+@media(min-width:900px){
   .sheet{left:50%;right:auto;top:50%;bottom:auto;width:min(860px,94vw);height:min(880px,calc(var(--app-height) - 48px));max-height:calc(var(--app-height) - 24px);border-radius:18px;border:1px solid var(--line);box-shadow:0 18px 60px rgba(0,0,0,.28);translate:-50% -50%}
   .sheet.car-catalog-sheet{width:min(1240px,96vw)}
  }
@@ -1600,7 +1614,7 @@ addEventListener('kp-telegram-ready',function(){if(document.documentElement.data
 window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash');if(!s||s.classList.contains('out'))return;s.classList.add('failed');document.getElementById('spStatus').textContent='Запуск занял слишком много времени. Проверьте соединение и повторите.';const b=document.getElementById('spRetry');b.hidden=false;b.onclick=()=>location.reload()},45000);
 </script>
 <script src="/car_db.js?v=3"></script>
-<script src="/biz_db.js?v=3"></script>
+<script src="/biz_db.js?v=4"></script>
 <script src="/car_img.js?v=4"></script>
 <script src="/make_img.js?v=3"></script>
 <script src="/plates/plate_renderer.js?v=2"></script>
@@ -1656,8 +1670,8 @@ const GARDEN_LOCS=['Простоквасино','Батырево','Армейс
 const KIOSK_LOCS=['ТЦ «Leka»']; // киоски перенесены в торговый центр Leka
 const MAX_CATEGORY=40;
 const catLabel=v=>(CATS.find(c=>c.v===v)||{l:v}).l;
-const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные'};
-const SORT_SHORT={new:'Сортировка',cheap:'Дешевле',exp:'Дороже',pop:'Сортировка'};
+const SORTS={new:'Сначала новые',cheap:'Сначала дешёвые',exp:'Сначала дорогие',pop:'Популярные',name:'По алфавиту'};
+const SORT_SHORT={new:'Сортировка',cheap:'Дешевле',exp:'Дороже',pop:'Сортировка',name:'А-Я'};
 const STATUS={pending:'На проверке',active:'В ленте',rejected:'Отклонено',sold:'Снято',removed:'Удалено модератором',publishing:'Публикуется',expired:'Срок истёк'};
 const DURS=[[3600,'1 час'],[21600,'6 часов'],[86400,'1 день'],[259200,'3 дня'],[604800,'7 дней']];
 const ICON={
@@ -1782,15 +1796,17 @@ function confetti(){try{if(matchMedia('(prefers-reduced-motion:reduce)').matches
       x.save();x.globalAlpha=Math.max(0,p.l);x.translate(p.x,p.y);x.rotate(p.r);x.fillStyle=p.c;x.fillRect(-p.s/2,-p.s/3,p.s,p.s*.66);x.restore()}
     if(alive&&t<260)requestAnimationFrame(fr);else cv.remove()})()}catch(e){}}
 function ago(ts){const s=Date.now()/1000-ts;if(s<3600){const m=Math.max(1,Math.floor(s/60));return m+' '+plural(m,['минуту','минуты','минут'])+' назад'}if(s<86400){const h=Math.floor(s/3600);return h+' '+plural(h,['час','часа','часов'])+' назад'}const d=Math.floor(s/86400);if(d===1)return'вчера';if(d<30)return d+' '+plural(d,['день','дня','дней'])+' назад';return new Date(ts*1000).toLocaleDateString('ru')}
-function parsePrice(t){t=(t||'').toLowerCase();const m=t.match(/(\d+(?:[ .,]\d+)*)\s*(млрд|ккк|kkk|млн|кк|kk|к|k|м|m)?(?![a-zа-я])/);if(!m)return null;const mul={'млрд':1e9,'ккк':1e9,'kkk':1e9,'млн':1e6,'кк':1e6,'kk':1e6,'м':1e6,'m':1e6,'к':1e3,'k':1e3}[m[2]]||1;const v=m[2]?parseFloat(m[1].replace(/ /g,'').replace(',','.')):parseFloat(m[1].replace(/[ .,]/g,''));return isNaN(v)?null:Math.round(v*mul)}
+const stripPriceDec=t=>{const s=(t.match(/[.,]/g)||[]).length;return s>=2?t.replace(/[.,]\d{1,2}$/,''):t};
+function parsePrice(t){t=(t||'').toLowerCase();if(!/[a-zа-яё]/i.test(t))t=stripPriceDec(t);const m=t.match(/(\d+(?:[ .,]\d+)*)\s*(млрд|ккк|kkk|млн|кк|kk|к|k|м|m)?(?![a-zа-я])/);if(!m)return null;const mul={'млрд':1e9,'ккк':1e9,'kkk':1e9,'млн':1e6,'кк':1e6,'kk':1e6,'м':1e6,'m':1e6,'к':1e3,'k':1e3}[m[2]]||1;const v=m[2]?parseFloat(m[1].replace(/ /g,'').replace(',','.')):parseFloat(m[1].replace(/[ .,]/g,''));return isNaN(v)?null:Math.round(v*mul)}
 const fmtGP=s=>{let d=(s||'').replace(/\D/g,'').slice(0,8),p=[];while(d.length>2){p.unshift(d.slice(-2));d=d.slice(0,-2)}if(d)p.unshift(d);return p.join('-')};
 const fmt=n=>n==null?'':String(Math.floor(n)).replace(/\B(?=(\d{3})+(?!\d))/g,'.');
 /* живая расстановка точок: пользователь печатает цифры — поле само показывает 1.000.000.
    Ввод с буквами/суффиксами (5кк, договорная) не трогаем — его разбирает parsePrice. */
 function livePriceFormat(inp){
   inp.addEventListener('input',()=>{
-    const v=inp.value;
+    let v=inp.value;
     if(!/^[\d\s.,]*$/.test(v))return;
+    v=stripPriceDec(v);
     const d=v.replace(/\D/g,'').slice(0,10);
     const before=(v.slice(0,inp.selectionStart).match(/\d/g)||[]).length;
     const nv=d?fmt(+d):'';
@@ -1958,6 +1974,7 @@ function sorted(list){
     cheap:(x,y)=>((price(x)==null?Infinity:price(x))-(price(y)==null?Infinity:price(y)))||hp(y)-hp(x)||y.id-x.id,
     exp:(x,y)=>((price(y)==null?-1:price(y))-(price(x)==null?-1:price(x)))||hp(y)-hp(x)||y.id-x.id,
     pop:(x,y)=>(y.likes*3+y.views+hp(y)*12)-(x.likes*3+x.views+hp(x)*12)||y.id-x.id,
+    name:(x,y)=>String(x.title||'').localeCompare(String(y.title||''),'ru')||y.id-x.id,
   }[S.sort])||((x,y)=>y.id-x.id);
   a.sort((x,y)=>cmp(x,y)||Number(y.vip)-Number(x.vip));
   return a;
@@ -1996,11 +2013,11 @@ function tile(a,i){
     dragStrip(strip,track,photos.length,i=>{curIdx=i;if(picCount)picCount.textContent=(i+1)+'/'+photos.length},m=>{if(m)swiped=true});
     picInner=strip;
     if(photos.length>1)picCount=h('div',{class:'n'},'1/'+photos.length);
-  }else picInner=h('div',{class:'none'},svg(catIcon(a.category)));
+  }else picInner=h('div',{class:'none'},a.category==='Бизнесы'?h('span',{class:'biz-emoji'},bizIcon((a.title||'')+' '+(a.description||''))):svg(catIcon(a.category)));
   const pic=h('div',{class:'pic'},picInner,h('div',{class:'pic-tags'},a.status==='sold'?h('div',{class:'tag'},'Снято'):(a.vip&&h('div',{class:'tag vip'},svg('flame','em'),' ТОП')),a.kind==='buy'&&h('div',{class:'tag'},'Куплю'),a.kind==='rent'&&h('div',{class:'tag'},'Сдаю')),like,picCount);
   const vehMk=a.vehicle?carMake(a.vehicle):'';
   const vehMkEl=vehMk?mkImgEl(vehMk):null;
-  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a,false,curIdx)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{class:'veh-title'},a.title||a.vehicle)):h('div',{class:'ttl'},a.title||''),
+  return h('div',{class:'tile'+(isPlate?' plate-tile':'')+(a.status==='sold'?' sold':'')+(a.vip?' vip':''),style:i!=null?'animation-delay:'+(i%8)*28+'ms':'',onclick:()=>{if(!swiped)openAd(a,false,curIdx)}},pic,h('div',{class:'tb'},h('div',{class:'price'},a.price),vehMkEl?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:6px'},vehMkEl,h('span',{class:'veh-title'},a.title||a.vehicle)):(a.category==='Бизнесы'?h('div',{class:'ttl',style:'display:flex;align-items:center;gap:7px'},h('span',{class:'biz-emoji sm'},bizIcon((a.title||'')+' '+(a.description||''))),h('span',{},a.title||'')):h('div',{class:'ttl'},a.title||'')),
     h('div',{class:'tile-info tile-context'},(a.kind==='buy'?'Куплю':a.kind==='rent'?'Сдаю':'Продам')+' · '+catLabel(a.category)),
     a.kind!=='buy'&&a.car_specs&&(a.car_specs.mileage||a.car_specs.owners||a.car_specs.year||a.car_specs.engine)?h('div',{class:'tile-info tile-specs'},a.car_specs.owners?h('span',{},svg('users'),a.car_specs.owners+' влад. по ПТС'):null,a.car_specs.year?h('span',{},svg('calendar'),a.car_specs.year):null,a.car_specs.mileage?h('span',{},svg('gauge'),a.car_specs.mileage+' \u043a\u043c'):null,a.car_specs.engine?h('span',{},svg('engine'),a.car_specs.engine):null):null,
     h('div',{class:'tile-info tile-seller'},a.nick||a.seller_name||'',a.ts?' · '+new Date(a.ts*1000).toLocaleDateString('ru-RU',{day:'numeric',month:'short'}):''),
@@ -2059,8 +2076,8 @@ function shell(){
         h('button',{class:'chip'+(S.favTab===k?' on':''),onclick:()=>{S.favTab=k;render()}},l)));
     }
     const priceOn=S.pmin!=null||S.pmax!=null;
-    const kindBtns=[['','Все'],['sell','Купить'],['buy','Заявки'],['rent','Аренда']].map(([k,l])=>h('button',{type:'button',class:'sbtn kbtn'+(S.kind===k?' on':''),onclick:e=>{S.kind=k;if(k==='sell'&&S.tab==='feed'&&!S.cat&&marketCategories().includes('Транспорт')){S.cat='Транспорт';S.sub='';saved();S.shown=20;render();return}saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.kbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},l));
-    const kindsRow=h('div',{class:'kinds'},...kindBtns,S.tab==='feed'?h('button',{type:'button',class:'sbtn',onclick:()=>openForm(true)},'Продать'):null);
+    const kindBtns=[['','Все'],['sell','Продажа'],['buy','Покупка'],['rent','Аренда']].map(([k,l])=>h('button',{type:'button',class:'sbtn kbtn'+(S.kind===k?' on':''),onclick:e=>{S.kind=k;if(k==='sell'&&S.tab==='feed'&&!S.cat&&marketCategories().includes('Транспорт')){S.cat='Транспорт';S.sub='';saved();S.shown=20;render();return}saved();S.shown=20;drawList();e.currentTarget.parentElement.querySelectorAll('.kbtn').forEach(b=>b.classList.toggle('on',b===e.currentTarget))}},l));
+    const kindsRow=h('div',{class:'kinds'},...kindBtns);
     const sortBtn=h('button',{type:'button',class:'sbtn sortbtn'+(S.sort!=='new'?' on':''),'aria-label':'Сортировка',onclick:sortSheet},SORT_SHORT[S.sort]||'Сортировка');
     const tools=h('div',{class:'tools'},h('span',{id:'cnt'}),
       S.tab==='feed'?h('button',{type:'button',class:'sbtn'+(priceOn?' on':''),onclick:priceSheet},priceOn?'Цена ✓':'Цена'):null,
@@ -2694,10 +2711,12 @@ function openAd(a,fromMine,startIndex=0){
         b.textContent='ТОП через '+fmtCD(left);haptic('medium');toast('Объявление в ТОП на 1 час')}
       catch(e){toast(e.message)}b.disabled=false};
     return h('div',{style:'margin-top:14px'},b,h('div',{class:'hint',style:'text-align:center'},'Игроки — раз в 6 ч, ютуберы и стримеры — раз в 3 ч · в ТОПе 3 места'))})():null;
-  sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},catLabel(a.category))),
-    a.photos.length?car:(()=>{const u=stockImgFor(a);return u?h('div',{class:'car stock-car'},h('img',{src:u,alt:'',loading:'lazy'})):h('div',{class:'car stock-car'},h('div',{class:'stock-none'},svg(catIcon(a.category)),h('b',{},a.subcategory||catLabel(a.category)),h('small',{},'Фото нет — модель: '+(a.title||'').split(' ').slice(0,3).join(' '))))})(),a.photos.length>1?dots:'',
-    h('div',{class:'pad ad'},h('div',{class:'ad-heading'},h('div',{class:'d-price'},a.kind==='buy'?'Бюджет: '+a.price:a.price),h('div',{class:'d-ttl'},a.title)),
-      h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.verified?h('span',{class:'v-ad'},svg('check'),'Проверен'):null,a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null),
+  const photoEl=a.photos.length?car:(()=>{const u=stockImgFor(a);return u?h('div',{class:'car stock-car'},h('img',{src:u,alt:'',loading:'lazy'})):h('div',{class:'car stock-car'},h('div',{class:'stock-none'},a.category==='Бизнесы'?h('span',{class:'biz-emoji'},bizIcon((a.title||'')+' '+(a.description||''))):svg(catIcon(a.category)),h('b',{},a.subcategory||catLabel(a.category)),h('small',{},'Фото нет — модель: '+(a.title||'').split(' ').slice(0,3).join(' '))))})();
+  const dotsEl=a.photos.length>1?dots:'';
+  const adHeading=h('div',{class:'ad-heading'},h('div',{class:'d-price'},a.kind==='buy'?'Бюджет: '+a.price:a.price),h('div',{class:'d-ttl'},a.title));
+  const adMeta=h('div',{class:'meta'},a.kind==='buy'?h('span',{},svg('tag'),'Куплю'):a.kind==='rent'?h('span',{},svg('tag'),'Сдаю'):null,h('span',{},svg('clock'),ago(a.ts)),h('span',{},svg('eye'),a.views),h('span',{},svg('heart'),likeCount),a.verified?h('span',{class:'v-ad'},svg('check'),'Проверен'):null,a.subcategory?h('span',{},svg('tag'),a.subcategory):null,a.expires_at?h('span',{},svg('clock'),leftTxt(a)):null);
+  const adLeft=h('div',{class:'ad-col-l'},photoEl,dotsEl,h('div',{class:'ad-l-info'},adHeading,adMeta));
+  const adRight=h('div',{class:'pad ad ad-col-r'},
       extraBox,
       ['active','sold','expired'].includes(a.status)&&a.kind!=='rent'?h('button',{type:'button',class:'market-link',onclick:()=>marketPrices(a)},svg('clock'),'Цены сделок за 28 дней',svg('next')):null,
       fromMine?null:h('div',{style:'margin-top:14px'},box),
@@ -2724,7 +2743,9 @@ function openAd(a,fromMine,startIndex=0){
           h('div',{class:'sim-row'},sim.map(x=>h('button',{class:'sim',type:'button',onclick:()=>{close();openAd(x)}},
             h('div',{class:'sim-p'},x.thumbs&&x.thumbs[0]?lazyImg(x.thumbs[0],'',x.photos&&x.photos[0],im=>{const r=im.naturalWidth/im.naturalHeight;if(r>0.62&&r<1.75)im.parentElement.style.aspectRatio=r},true):h('div',{class:'none'},svg(catIcon(x.category)))),
             h('div',{class:'sim-b'},h('b',{},x.price),h('span',{},x.title||'')))))):null})(),
-      fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться')));
+      fromMine||a.status!=='active'?'':h('button',{class:'link',onclick:()=>ask('Пожаловаться на это объявление?',async()=>{try{await post('/api/report',{id:a.id});toast('Жалоба отправлена')}catch(e){toast(e.message)}})},'Пожаловаться'));
+  sh.append(h('div',{class:'top'},h('button',{class:'ib',onclick:close,'aria-label':'Назад'},svg('back')),h('h2',{},catLabel(a.category))),
+    h('div',{class:'ad-cols'},adLeft,adRight));
   const shareBtn=h('button',{class:'btn sec','aria-label':'Поделиться',onclick:()=>{const u=a.share||'';const t='«'+(a.title||'Объявление')+'» — '+a.price+' · '+catLabel(a.category)+' · доска «Купи-продай»';
     if(u&&tg&&tg.openTelegramLink){tg.openTelegramLink('https://t.me/share/url?url='+encodeURIComponent(u)+'&text='+encodeURIComponent(t))}
     else copy(u||t)}},svg('share'));
@@ -2894,6 +2915,9 @@ const BIZ_NAMES=Object.keys(BIZ_INDEX).map(k=>BIZ_INDEX[k].n);
 const BIZ_LIST=[...new Map(BIZ_NAMES.map(v=>[bizNorm(v),v])).values()].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 const bizInfo=name=>BIZ_INDEX[bizNorm(name)]||null;
 const BIZ_TYPES=[...new Set(Object.values(BIZ_INDEX).map(v=>v.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
+const BIZ_EMOJI=(typeof BIZ_TYPE_EMOJI==='object'&&BIZ_TYPE_EMOJI)?BIZ_TYPE_EMOJI:{};
+const bizTypeOf=t=>{const i=bizInfo(t);if(i&&i.t)return i.t;const bn=bizNorm(t||'');for(const k in BIZ_INDEX){if(bn&&bn.includes(k))return BIZ_INDEX[k].t}return ''};
+const bizIcon=t=>BIZ_EMOJI[bizTypeOf(t)]||'🏪';
 /* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
 const MAKE_ALIAS={'daf':'DAF','zil':'ZIL','kamaz':'KAMAZ','kraz':'KrAZ','maz':'MAZ','gmc':'GMC','man':'MAN','liaz':'LiAZ','paz':'PAZ','alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mercedes-benz':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge','мотоблок':'Bike'};
 const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';const c=w.replace(/[^a-zа-я0-9-]/g,'');return MAKE_ALIAS[c]||(c?c[0].toUpperCase()+c.slice(1):'')};
@@ -2922,14 +2946,14 @@ const _lev1=(a,b)=>{if(Math.abs(a.length-b.length)>1)return false;let i=0,j=0,d=
 const fuzzyHit=(w,words)=>{if(w.length<4)return false;for(const x of words){if(Math.abs(x.length-w.length)<=1&&_lev1(w,x))return true}return false};
 const vehQueries=s=>{const a=cyrQ(s);const b=a.replace(/v/g,'w');return b===a?[a]:[a,b]}; // 'бмв'->'bmw' тоже
 const vehQuery=s=>cyrQ(s);
-function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни вводить модель'){
+function vehiclePicker(value='',onsel,pool=VEHICLE_LIST,ph='Начни вводить модель',iconFn){
   const input=h('input',{type:'text',maxlength:120,placeholder:ph,autocomplete:'off',value});
   const list=h('div',{class:'veh-list',style:'display:none'});
   const show=()=>{
     const qs=vehQueries(input.value);const q=qs[0];
     const P=typeof pool==='function'?pool():pool;
     const items=q?P.filter(v=>{const n=vehQuery(v);return qs.some(x=>n.includes(x))}):P.slice(0,80);
-    list.replaceChildren(...(items.length?items.slice(0,100).map(v=>{const mk=CAR_INDEX[carNorm(v)]?carMake(v):'';return h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},mkImgEl(mk),h('span',{class:'veh-nm'},v))}):[h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')]));
+    list.replaceChildren(...(items.length?items.slice(0,100).map(v=>{const mk=CAR_INDEX[carNorm(v)]?carMake(v):'';const ic=iconFn?iconFn(v):(mk?mkImgEl(mk):null);return h('button',{type:'button',class:'veh-item',onmousedown:e=>{e.preventDefault();input.value=v;list.style.display='none';onsel&&onsel(v)}},ic,h('span',{class:'veh-nm'},v))}):[h('div',{class:'veh-empty'},'Не нашёл — можно вписать модель вручную')]));
     list.style.display='block';
   };
   input.addEventListener('focus',show);
@@ -3016,7 +3040,7 @@ function openForm(saleOnly=false){
   const subFreeBox=h('div',{style:'display:none'},h('label',{},'Подкатегория ',h('em',{},'необязательно')),subFree);
   subFree.oninput=()=>{st.subcat=subFree.value.trim();st.item='';maybeAuto()};
   const kindRows=[];
-  const setKind=k=>{st.kind=k;
+  const setKind=(k,auto)=>{st.kind=k;if(!auto)st.rentMem=(k==='rent');
     const kt=KIND_TEXT[k];priceLab.textContent=kt.price;phint.textContent=kt.phint;
     desc.placeholder=(k==='buy'&&COND_CATS.includes(st.cat))?kt.descCond:kt.desc;
     const buying=k==='buy';
@@ -3132,7 +3156,7 @@ function openForm(saleOnly=false){
     if(v(engIn))L.push(v(engIn));
     if(v(fuelIn))L.push('Топливо: '+v(fuelIn));
     return L.join('\n')};
-  const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес');
+  const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес',v=>h('span',{class:'biz-emoji'},bizIcon(v)));
   const bizFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Бизнес'),bizPick.box,
     h('div',{class:'hint',style:'margin-top:8px'},'Бизнес можно выбрать из списка или вписать вручную — подставятся тип, цена и локация.'));
@@ -3170,7 +3194,7 @@ function openForm(saleOnly=false){
     else{price.value='';phint.textContent=(buying?'Укажи, сколько кейсов ищешь и цену за штуку':'Укажи количество и цену за штуку')+' — итог посчитается сам';caseTotal.textContent=''}
   }
   const gardenLoc=h('input',{type:'text',maxlength:40,placeholder:'Выбери локацию или впиши свою',autocomplete:'off'});
-  const gardenLocChips=h('div',{class:'chips',style:'padding:0;flex-wrap:wrap;gap:8px;margin-top:6px'},
+  const gardenLocChips=h('div',{class:'glocs'},
     GARDEN_LOCS.map(l=>{const b=h('button',{type:'button',class:'chip'},l);b.onclick=()=>{gardenLoc.value=l;[...gardenLocChips.children].forEach(x=>x.classList.toggle('on',x===b));haptic()};return b}));
   const gardenHours=h('input',{type:'text',inputmode:'numeric',maxlength:3,placeholder:'2–168'});
   gardenHours.oninput=()=>{gardenHours.value=gardenHours.value.replace(/\D/g,'').slice(0,3)};
@@ -3188,7 +3212,8 @@ function openForm(saleOnly=false){
     const kis=st.cat==='Недвижимость'&&st.subcat==='Киоски';
     const rentOk=st.cat==='Недвижимость'&&st.subcat==='Огороды'; // «Сдаю» только для огородов
     kioskBox.style.display=kis?'block':'none';
-    if(st.kind==='rent'&&!rentOk)setKind('sell');
+    if(st.kind==='rent'&&!rentOk){st.rentMem=true;setKind('sell',true)}
+    else if(rentOk&&st.rentMem&&st.kind==='sell')setKind('rent');
     kindRows.forEach(r=>[...r.children].forEach(b=>{const dis=!rentOk&&b._k==='rent';b.disabled=dis;b.style.opacity=dis?'.4':''}));
   }
   /* Номера: конструктор — рамка страны с живым превью ИЛИ своя фотография без рамки */
