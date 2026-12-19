@@ -1650,7 +1650,7 @@ addEventListener('kp-telegram-ready',function(){if(document.documentElement.data
 window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash');if(!s||s.classList.contains('out'))return;s.classList.add('failed');document.getElementById('spStatus').textContent='Запуск занял слишком много времени. Проверьте соединение и повторите.';const b=document.getElementById('spRetry');b.hidden=false;b.onclick=()=>location.reload()},45000);
 </script>
 <script src="/car_db.js?v=3"></script>
-<script src="/biz_db.js?v=5"></script>
+<script src="/biz_db.js?v=6"></script>
 <script src="/car_img.js?v=5"></script>
 <script src="/make_img.js?v=3"></script>
 <script src="/plates/plate_renderer.js?v=2"></script>
@@ -2258,27 +2258,6 @@ function nav(){
   document.body.append(n);
 }
 function go(t){const changed=S.tab!==t;S.tab=t;S.shown=20;render();if(changed){const active=document.querySelector('.nav button.on');if(active)active.classList.add('tab-enter')}}
-/* Свайп по главному экрану: влево — следующая вкладка (Лента→Избранное→Профиль),
-   вправо — назад (Профиль→Избранное→Лента), на Ленте вправо открывает «Сделки». */
-(function(){
-  const ORDER=['feed','favs','mine'];
-  let sx=0,sy=0,st=0,on=false;
-  const EXCL='.sheet:not(.out),.view:not(.out),.nav,.catsbar,.bar,.sort,.chips,.kindpick,.ps,.veh-list,.srch-sug,.dock,.to-top,.ptr,.recent,.tools,.head,.tile .pic';
-  addEventListener('touchstart',e=>{
-    if(e.touches.length!==1)return;
-    const t=e.target&&e.target.closest?e.target.closest(EXCL):null;
-    on=!t;sx=e.touches[0].clientX;sy=e.touches[0].clientY;st=Date.now();
-  },{passive:true});
-  addEventListener('touchend',e=>{
-    if(!on)return;on=false;
-    const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;
-    if(Math.abs(dx)<70||Math.abs(dx)<Math.abs(dy)*1.15||Date.now()-st>700)return;
-    const i=ORDER.indexOf(S.tab);if(i<0)return;
-    if(dx<0)go(ORDER[(i+1)%ORDER.length]);
-    else if(i===0)dealsSheet(false);
-    else go(ORDER[i-1]);
-  },{passive:true});
-})();
 
 /* прилипание панели категорий: под видимой шапкой — на её высоту, под уехавшей — к верху.
    Высоту шапки меряем только при смене раскладки, не на каждый скролл — иначе reflow лагает. */
@@ -2972,7 +2951,7 @@ function stockImgFor(a){try{
   const tn=carNorm(((a.title||'')+' '+(a.model||'')+' '+(sub||'')+' '+(a.description||'')).slice(0,400));
   if(cat==='Транспорт'){let best='';for(const n of CAR_NAMES){const c=carNorm(n);if(c.length>5&&c.length>best.length&&(tn.indexOf(c)>=0||c.indexOf(tn)>=0&&tn.length>5)){best=c}}if(best&&CAR_IMG_DB[best])return CAR_IMG_DB[best]}
   if(cat==='Кейсы'&&CASE_IMG_DB[sub])return CASE_IMG_DB[sub];
-  if(cat==='Бизнесы'){const bn=bizNorm(((a.title||'')+' '+(a.description||'')).slice(0,300));const bp=' '+bn+' ';for(const k in BIZ_IMG_DB){const kk=' '+k+' ';const hit=k.length<=5?(bp.indexOf(kk)>=0||kk.indexOf(bp.trim())>=0&&bn.length>5):(bp.indexOf(k)>=0||k.indexOf(bn)>=0&&bn.length>5);if(hit)return BIZ_IMG_DB[k]}}
+  if(cat==='Бизнесы'){const u=bizImgOf(((a.title||'')+' '+(a.subcategory||'')+' '+(a.description||'')).slice(0,300));if(u)return u;const bn=bizNorm(((a.title||'')+' '+(a.description||'')).slice(0,300));for(const k in BIZ_IMG_DB){const kk=' '+k+' ';const hit=k.length<=5?((' '+bn+' ').indexOf(kk)>=0||kk.indexOf((' '+bn+' ').trim())>=0&&bn.length>5):((' '+bn+' ').indexOf(k)>=0||k.indexOf(bn)>=0&&bn.length>5);if(hit)return BIZ_IMG_DB[k]}}
   if(SUB_IMG_DB[cat+'|'+sub])return SUB_IMG_DB[cat+'|'+sub];
 }catch(e){}return ''}
 const BIZ_INDEX=(typeof BIZ_DB==='object'&&BIZ_DB)?BIZ_DB:{};
@@ -2983,8 +2962,9 @@ const bizInfo=name=>BIZ_INDEX[bizNorm(name)]||null;
 const BIZ_TYPES=[...new Set(Object.values(BIZ_INDEX).map(v=>v.t).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'ru',{sensitivity:'base'}));
 const BIZ_EMOJI=(typeof BIZ_TYPE_EMOJI==='object'&&BIZ_TYPE_EMOJI)?BIZ_TYPE_EMOJI:{};
 const bizTypeOf=t=>{const i=bizInfo(t);if(i&&i.t)return i.t;const bn=bizNorm(t||'');for(const k in BIZ_INDEX){if(bn&&bn.includes(k))return BIZ_INDEX[k].t}return ''};
+const bizEntryOf=t=>{const i=bizInfo(t);if(i)return i;const bn=bizNorm(t||'');for(const k in BIZ_INDEX){if(bn&&bn.includes(k))return BIZ_INDEX[k]}return null};
 const bizIcon=t=>BIZ_EMOJI[bizTypeOf(t)]||'🏪';
-const bizImgOf=t=>{const ty=bizTypeOf(t);return ty?(BIZ_IMG_DB[bizNorm(ty)]||''):''};
+const bizImgOf=t=>{const e=bizEntryOf(t);if(e&&e.img)return e.img;const ty=e&&e.t?e.t:bizTypeOf(t);return ty?(BIZ_IMG_DB[bizNorm(ty)]||''):''};
 const bizIconEl=(t,cls)=>{const u=bizImgOf(t);return u?h('img',{src:u,alt:'',class:'biz-emoji-img'+(cls?' '+cls:''),loading:'lazy'}):h('span',{class:'biz-emoji'+(cls?' '+cls:''),style:cls?'':'font-size:18px'},bizIcon(t))};
 /* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
 const MAKE_ALIAS={'daf':'DAF','zil':'ZIL','kamaz':'KAMAZ','kraz':'KrAZ','maz':'MAZ','gmc':'GMC','man':'MAN','liaz':'LiAZ','paz':'PAZ','alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mercedes-benz':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge','мотоблок':'Bike'};
