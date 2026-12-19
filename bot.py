@@ -1989,12 +1989,13 @@ async def notify_search_subs(bot, ad):
             except Exception:
                 pass
             try:
-                await bot.send_message(
-                    uid, f"{BRAND}\n{DIV}\n\n// <b>нашлось по твоему поиску</b>\n\n"
-                         f"«{esc(ad['title'])}» — {esc(ad.get('price') or 'цена не указана')}\n"
-                         "Уже на доске — не упусти.")
-            except Exception:
-                pass
+                # Полная карточка как в канале: фото + описание + продавец, а не сухая строка
+                card = (f"{BRAND}\n{DIV}\n\n// <b>нашлось по твоему поиску «{esc(qq)}»</b>\n\n"
+                        + ad_text(ad))
+                await send_ad(bot, uid, ad, text=card)
+            except Exception as e:
+                logging.warning("search sub DM failed uid=%s ad=%s: %s", uid, ad.get("id"), type(e).__name__)
+            await asyncio.sleep(0.05)   # щадим лимиты Telegram при большом числе подписчиков
     except Exception:
         logging.exception("search subs notify failed")
 
