@@ -2955,10 +2955,10 @@ function draftStore(key,op,value){
     tx.oncomplete=()=>resolve(req.result);tx.onabort=tx.onerror=()=>reject(tx.error)
   }))
 }
-const CAR_SPEC_FIELDS=[['mileage','Пробег, км','90 000',12],['owners','Владельцев по ПТС','1',2]];
+const CAR_SPEC_FIELDS=[['mileage','Пробег, км','90 000',9],['owners','Владельцев по ПТС','1',3]];
 function carSpecEditor(initial={}){const inputs={};const box=h('div',{class:'car-spec-grid'},CAR_SPEC_FIELDS.map(([key,label,placeholder,maxlength])=>{const input=h('input',{type:'text',maxlength,placeholder,value:initial[key]||'',inputmode:['mileage','owners'].includes(key)?'numeric':'text','aria-label':label});inputs[key]=input;return h('div',{},h('label',{},label),input)}));return {box,inputs,values:()=>Object.fromEntries(Object.entries(inputs).map(([k,input])=>[k,input.value.trim()]).filter(([,v])=>v))}}
 function carSpecRows(specs={}){const icons={mileage:'gauge',owners:'users'};return CAR_SPEC_FIELDS.map(([k,label])=>gpRow(label,specs[k],'',icons[k])).filter(Boolean)}
-function validCarSpecs(specs){for(const [k,v] of Object.entries(specs)){if(!junkOk(v)||AD_URL_RE.test(v)){toast('Проверь характеристики автомобиля: ссылки и мусорные символы запрещены');return false}{const ow=parseInt(v,10);if(k==='owners'&&(!/^\d{1,2}$/.test(v)||ow<1||ow>20)){toast('Владельцев по ПТС: число от 1 до 20');return false}if(k==='mileage'&&!/^\d+(?:[ .]\d+)*$/.test(v)){toast('Пробег указывается цифрами');return false}}}return true}
+function validCarSpecs(specs){for(const [k,v] of Object.entries(specs)){if(!junkOk(v)||AD_URL_RE.test(v)){toast('Проверь характеристики автомобиля: ссылки и мусорные символы запрещены');return false}{const ow=parseInt(v,10);if(k==='owners'&&(!/^\d{1,3}$/.test(v)||ow<1||ow>200)){toast('Владельцев по ПТС: число от 1 до 200');return false}if(k==='mileage'){if(!/^\d+(?:[ .]\d+)*$/.test(v)){toast('Пробег указывается цифрами');return false}if(parseInt(v.replace(/\D/g,''),10)>1000000){toast('Пробег: максимум 1 000 000 км');return false}}}return true}
 function openForm(saleOnly=false){
   saleOnly=saleOnly===true;
   hideSug();
@@ -3050,11 +3050,15 @@ function openForm(saleOnly=false){
   stageVal('');
   const stageBox=h('div',{},h('label',{},'Стейдж'),stageRow);
   const vehPick=vehiclePicker('',applyCar,()=>{let l=vehiclesForSub(st.subcat);const mk=carMake(vehPick.input.value);if(MAKES.includes(mk))l=l.filter(n=>carMake(n)===mk);return l});
-  const specIn=(ph,val='')=>h('input',{type:'text',maxlength:60,placeholder:ph,value:val});
-  const spdIn=specIn('Макс. скорость');
-  const drvIn=specIn('Привод');
-  const engIn=specIn('Объём / батарея');
-  const fuelIn=specIn('Топливо');
+  const specIn=(ph,val='',max=60)=>h('input',{type:'text',maxlength:max,placeholder:ph,value:val});
+  const spdIn=specIn('Макс. скорость','',20);
+  const drvIn=specIn('Привод','',40);
+  const engIn=specIn('Объём / батарея','',20);
+  engIn.oninput=()=>{engIn.value=engIn.value.replace(/[^\d.,a-zA-Zа-яА-ЯёЁ\s%·()/\-]/g,'').slice(0,20)};
+  const fuelIn=h('select',{style:'width:100%'},
+    h('option',{value:''},'Топливо'),
+    ['АИ-92','АИ-95','АИ-98','Дизель','Электро','Газ','Гибрид'].map(f=>h('option',{value:f},f)));
+  fuelIn.value='';
   const specGrid=h('div',{style:'display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px'},
     h('div',{},h('label',{},'Макс. скорость'),spdIn),h('div',{},h('label',{},'Привод'),drvIn),
     h('div',{},h('label',{},'Объём / батарея'),engIn),h('div',{},h('label',{},'Топливо'),fuelIn));
