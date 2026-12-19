@@ -104,6 +104,13 @@ MODERATION_CHAT_ID = (_chat_id(os.getenv("MODERATION_CHAT_ID", ""), "MODERATION_
 # Канал центрального лога: все важные события. Если не задан — дублируем в чат модерации.
 LOG_CHANNEL_ID = _chat_id(os.getenv("LOG_CHANNEL_ID", ""), "LOG_CHANNEL_ID")
 MAX_USERS = max(1, int(os.getenv("MAX_USERS", "10000") or 10000))  # потолок регистраций (env MAX_USERS)
+# --- Health-монитор: пороги алертов в чат журнала (health_monitor_loop) ---
+MON_EVERY = max(60, int(os.getenv("MON_EVERY", "300") or 300))       # период проверки, сек
+MON_MEM_PCT = float(os.getenv("MON_MEM_PCT", "85") or 85)            # % памяти — алерт
+MON_DISK_FREE_MB = int(os.getenv("MON_DISK_FREE_MB", "500") or 500)  # свободно на диске, МБ — алерт
+MON_ERR_5XX = int(os.getenv("MON_ERR_5XX", "10") or 10)              # 500-е за 10 мин — алерт
+MON_BLOCKED = int(os.getenv("MON_BLOCKED", "200") or 200)           # блокировок анти-DDoS за 10 мин — алерт
+MON_COOLDOWN = 1800                                                 # один алерт одного типа — раз в 30 мин
 HERE = os.path.dirname(os.path.abspath(__file__))
 
 
@@ -2957,6 +2964,94 @@ async def menu_button_loop(bot):
             logging.warning("Не удалось обновить кнопку меню: %s", e)
 
 
+def _mem_usage():
+    """(занято_байт, лимит_байт) из cgroup v2/v1. None — не Linux или лимита нет."""
+    pairs = (("/sys/fs/cgroup/memory.current", "/sys/fs/cgroup/memory.max"),
+             ("/sys/fs/cgroup/memory/memory.usage_in_bytes",
+              "/sys/fs/cgroup/memory/memory.limit_in_bytes"))
+    for cur, lim in pairs:
+        try:
+            with open(cur, encoding="ascii") as f:
+                used = int(f.read().strip())
+            with open(lim, encoding="ascii") as f:
+                raw = f.read().strip()
+            limit = 0 if raw == "max" else int(raw)
+            if limit <= 0 or limit > (1 << 60):   # cgroup v1 без лимита отдаёт огромное число
+                limit = 0
+            return used, limit
+        except (OSError, ValueError):
+            continue
+    return None
+
+
+async def _monitor_tick(state):
+    """Один проход health-монитора: собрать метрики и кинуть алерты в чат журнала."""
+    problems = []
+    detail = []
+
+    wa = sys.modules.get("webapp")
+    stats = wa.monitor_snapshot() if wa and hasattr(wa, "monitor_snapshot") else {}
+    if stats:
+        detail.append(f"запросов за 10 мин: {stats.get('req_10m', 0)}")
+        if stats.get("err_10m", 0) >= MON_ERR_5XX:
+            problems.append(("err", f"Ошибки API: {stats['err_10m']} шт. за 10 минут — смотри /api/admin/errors"))
+        if stats.get("blocked_10m", 0) >= MON_BLOCKED:
+            problems.append(("ddos", f"Анти-DDoS отбил {stats['blocked_10m']} запросов за 10 минут — возможно атака или флуд"))
+
+    mem = _mem_usage()
+    if mem and mem[1]:
+        pct = mem[0] * 100 / mem[1]
+        detail.append(f"память {pct:.0f}% ({mem[0] // 2**20} из {mem[1] // 2**20} МБ)")
+        if pct >= MON_MEM_PCT:
+            problems.append(("mem", f"Память {pct:.0f}% от лимита — контейнер может упасть по OOM. "
+                                    "Увеличь RAM в Railway или жди рестарт"))
+    else:
+        try:
+            import resource
+            rss = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+            rss_mb = rss // 1024 if rss > (1 << 20) else rss   # Linux — КБ, macOS — байты
+            detail.append(f"RSS ~{rss_mb} МБ")
+        except Exception:
+            pass
+
+    try:
+        du = shutil.disk_usage(DATA_DIR)
+        free_mb = du.free // 2**20
+        detail.append(f"диск свободно {free_mb} МБ")
+        if free_mb < MON_DISK_FREE_MB:
+            problems.append(("disk", f"На диске осталось {free_mb} МБ (< {MON_DISK_FREE_MB}) — "
+                                     "фото и база могут не сохраняться. Расширь volume"))
+    except OSError:
+        pass
+
+    if not problems:
+        return
+    now = time.time()
+    lines = []
+    for kind, msg in problems:
+        if now - state.get(kind, 0) < MON_COOLDOWN:
+            continue
+        state[kind] = now
+        lines.append("🚨 " + msg)
+    if lines:
+        body = "\n".join(lines)
+        if detail:
+            body += "\n\n<i>" + " · ".join(detail) + "</i>"
+        log_event(f"мониторинг сервера\n\n{body}", keep=True)
+
+
+async def health_monitor_loop():
+    """Раз в MON_EVERY секунд проверяет здоровье сервиса и пишет алерты в чат журнала."""
+    state = {}
+    await asyncio.sleep(60)   # дать сервису прогреться после старта
+    while True:
+        try:
+            await _monitor_tick(state)
+        except Exception:
+            logging.exception("health monitor tick")
+        await asyncio.sleep(MON_EVERY)
+
+
 # ======================= ЗАПУСК =======================
 async def main():
     if not BOT_TOKEN:
@@ -2974,6 +3069,7 @@ async def main():
     asyncio.create_task(_check_notify_targets(bot))
     asyncio.create_task(weekly_digest_loop(bot))
     asyncio.create_task(expiry_notify_loop(bot))
+    asyncio.create_task(health_monitor_loop())
     try:
         await deploy_changelog(bot)
     except Exception:

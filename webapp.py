@@ -27,6 +27,21 @@ CAR_IMG_PATH = os.path.join(HERE, "car_img.js")
 MAKE_IMG_PATH = os.path.join(HERE, "make_img.js")
 CARIMG_DIR = os.path.join(HERE, "carimg")
 
+# --- Метрики нагрузки для health-монитора (bot.py health_monitor_loop) ---
+MON = {"req": deque(), "blocked": deque(), "err": deque()}
+MON_WINDOW = 600  # окно статистики — 10 минут
+
+def monitor_snapshot():
+    """Счётчики за последние 10 минут: запросы, блокировки анти-DDoS, 500-е."""
+    now = time.time()
+    out = {}
+    for k in MON:
+        dq = MON[k]
+        while dq and now - dq[0] > MON_WINDOW:
+            dq.popleft()
+        out[k + "_10m"] = len(dq)
+    return out
+
 JUNK_TXT = ("null", "none", "undefined")
 
 # ============ RATE LIMITER ============
@@ -493,14 +508,17 @@ async def start(B, bot, port):
         # левыми IP, а реальный адрес дописывает наш прокси в конец.
         ip = fwd.split(",")[-1].strip() if fwd and os.getenv("TRUST_PROXY") == "1" else (request.remote or "?")
         now = time.time()
+        MON["req"].append(now)
         while GLOBAL_HITS and now - GLOBAL_HITS[0] > GLOBAL_WINDOW:
             GLOBAL_HITS.popleft()
         if len(GLOBAL_HITS) >= GLOBAL_LIMIT:
+            MON["blocked"].append(now)
             attack_alert("глобальный лимит")
             return web.Response(status=503, text="Service busy")
         GLOBAL_HITS.append(now)
         hits = [t for t in IP_HITS.get(ip, ()) if now - t < IP_WINDOW]
         if len(hits) >= IP_LIMIT:
+            MON["blocked"].append(now)
             attack_alert("лимит по IP")
             return web.Response(status=429, text="Too many requests")
         hits.append(now)
@@ -565,6 +583,7 @@ async def start(B, bot, port):
             incidents.appendleft(dict(ts=int(time.time()),method=request.method,
                 route=request.match_info.route.resource.canonical if request.match_info.route.resource else 'unknown',
                 error=type(exc).__name__))
+            MON["err"].append(time.time())
             logging.exception('API request failed: %s %s', request.method, request.path)
             resp = web.json_response({'error': 'Ошибка сервера. Попробуйте позже'}, status=500)
         if request.method == 'POST' and 200 <= resp.status < 300 and request.path.startswith(('/api/ad','/api/staff/act','/api/sold','/api/deals/action','/api/promote','/api/fav','/api/view')):
