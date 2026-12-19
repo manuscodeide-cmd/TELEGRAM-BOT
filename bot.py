@@ -1981,16 +1981,21 @@ async def notify_search_subs(bot, ad):
         link = f"ad:{ad['id']}"
         txt = f"«{esc(ad['title'])}» — {esc(ad.get('price') or 'цена не указана')}"
         for uid, qq in hits.items():
+            # cat:транспорт — служебный тег, в уведомлении показываем имя категории
+            disp = qq
+            if qq.startswith("cat:"):
+                cname = qq[4:]
+                disp = next((c for c in category_list() if c.lower() == cname), cname)
             try:
                 q("""INSERT INTO notifications (user_id, kind, title, text, link, ts, read)
                      VALUES (?,?,?,?,?,?,0)""",
                     (uid, "search", "Появилось по твоему поиску",
-                   f"Запрос «{qq}»: {txt}", link, int(time.time())))
+                   f"Запрос «{disp}»: {txt}", link, int(time.time())))
             except Exception:
                 pass
             try:
                 # Полная карточка как в канале: фото + описание + продавец, а не сухая строка
-                card = (f"{BRAND}\n{DIV}\n\n// <b>нашлось по твоему поиску «{esc(qq)}»</b>\n\n"
+                card = (f"{BRAND}\n{DIV}\n\n// <b>нашлось по твоему поиску «{esc(disp)}»</b>\n\n"
                         + ad_text(ad))
                 await send_ad(bot, uid, ad, text=card)
             except Exception as e:
