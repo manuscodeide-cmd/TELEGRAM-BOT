@@ -477,6 +477,9 @@ html[data-theme] .search input{background:none;border:0}
 .view .vdot{width:6px;height:6px;border-radius:99px;background:rgba(255,255,255,.35);transition:width .25s cubic-bezier(.3,.8,.3,1),background .2s}
 .view .vdot.on{width:16px;background:#fff}
 .view .vbar .vsep{width:1px;height:12px;background:rgba(255,255,255,.3)}
+.view .vbtn{width:26px;height:26px;flex:none;border-radius:8px;background:rgba(255,255,255,.14);color:#fff;display:grid;place-items:center;padding:0}
+.view .vbtn svg{width:15px;height:15px}
+.view .vbtn:active{background:rgba(255,255,255,.3)}
 
 /* ---------- профиль и доверие ---------- */
 .avatar{width:64px;height:64px;border-radius:50%;object-fit:cover;background:var(--soft);border:2px solid var(--surface);box-shadow:0 2px 8px rgba(24,24,27,.14);flex:none}
@@ -1345,7 +1348,7 @@ html[data-theme] .bar .tools{margin-top:0}
 html[data-theme] .toast{top:auto;bottom:var(--toast-bottom,82px);max-width:420px;z-index:55;line-height:1.4;overflow-wrap:anywhere;max-height:40vh;overflow-y:auto;animation:uiCardIn 200ms var(--ease-ui)}
 html[data-theme] .toast.out{transform:translateY(8px)}
 html[data-theme] .view .cl{top:calc(12px + var(--safe-top));right:calc(12px + var(--safe-right));width:42px;height:42px}
-html[data-theme] .view .vbar{bottom:calc(12px + var(--safe-bottom));max-width:calc(100% - 116px);white-space:nowrap}
+html[data-theme] .view .vbar{bottom:calc(12px + var(--safe-bottom));max-width:calc(100% - 24px);white-space:nowrap}
 html[data-theme] .view .vdots{overflow:hidden;max-width:100%}
 html[data-theme] .view .strip{transition:none}
 @media(max-width:350px){html[data-theme] .tile .price{font-size:15px}html[data-theme] .tile .sub{gap:4px}html[data-theme] .tile .ttl .veh-mke{flex-basis:20px;width:20px;height:20px}html[data-theme] .tile .pic-tags{left:5px;top:5px;max-width:calc(100% - 46px)}}
@@ -2795,13 +2798,13 @@ function viewer(photos,i){
   track.append(...photos.map((p,pi)=>{const d=h('div',{onclick:e=>e.stopPropagation()});const im=h('img',{src:p,alt:''});im.onload=()=>{dims[pi]=[im.naturalWidth,im.naturalHeight];if(pi===cur)fit()};im.onerror=()=>im.replaceWith(h('div',{class:'none',style:'width:100%;height:100%;display:grid;place-items:center'},svg('img')));d.append(im);return d}));
   strip.append(track);
   const cl=h('button',{class:'cl',onclick:()=>closeView(v),'aria-label':'Закрыть'},svg('x'));
-  const navBtn=(dir,txt)=>h('button',{class:'cl',style:'top:auto;bottom:calc(12px + var(--safe-bottom));'+(dir<0?'left:12px;right:auto':'right:12px'),onclick:()=>dg&&dg.go(cur+dir),'aria-label':dir<0?'Назад':'Вперёд'},svg(dir<0?'back':'next'));
-  /* нижняя пилюля: точки-«шторки» + разделитель + счётчик — в стиле интерфейса */
+  const navBtn=dir=>h('button',{class:'vbtn',type:'button','aria-label':dir<0?'Назад':'Вперёд',onclick:()=>dg&&dg.go(cur+dir)},svg(dir<0?'back':'next'));
+  /* нижняя пилюля: стрелки + точки-«шторки» + разделитель + счётчик — всё собрано в одном месте, не разъезжается при ресайзе */
   const dotEls=photos.map((_,j)=>h('i',{class:'vdot'+(j===i?' on':'')}));
   const cntTxt=h('span',{},(i+1)+' / '+photos.length);
-  const vbar=h('div',{class:'vbar'},photos.length>1?h('span',{class:'vdots'},...dotEls):null,photos.length>1?h('i',{class:'vsep'}):null,cntTxt);
+  const multi=photos.length>1;
+  const vbar=h('div',{class:'vbar'},multi?navBtn(-1):null,multi?h('span',{class:'vdots'},...dotEls):null,multi?navBtn(1):null,multi?h('i',{class:'vsep'}):null,cntTxt);
   v.append(strip,vbar,cl);document.body.append(v);
-  if(photos.length>1){v.append(navBtn(-1,'‹'),navBtn(1,'›'))}
   dg=dragStrip(strip,track,photos.length,j=>{cur=j;cntTxt.textContent=(j+1)+' / '+photos.length;dotEls.forEach((d,k)=>d.classList.toggle('on',k===j));fit();resetZoom()},null,i,()=>zoom>1.05);
   /* pinch-зум и панорамирование пальцами — как в обычном просмотрщике */
   const dist=()=>{const a=[...ptrs.values()];return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y)};
