@@ -2040,8 +2040,8 @@ function shell(){
   if(S.tab==='feed'||S.tab==='favs'){
     let searchEl=null,chips=null,chips2=null,favChips=null;
     if(S.tab==='feed'){
-      const input=h('input',{placeholder:'Найти объявление',value:S.q,enterkeyhint:'search','aria-label':'Поиск объявлений'});
-      input.oninput=()=>{S.q=input.value;S.shown=20;updClear();drawSug();clearTimeout(S._sq);S._sq=setTimeout(()=>{appStorage.q=S.q.trim();drawList();
+      const input=h('input',{placeholder:'Найти объявление',value:S.q,enterkeyhint:'search','aria-label':'Поиск объявлений',maxlength:50});
+      input.oninput=()=>{if(input.value.length>50)input.value=input.value.slice(0,50);S.q=input.value;S.shown=20;updClear();drawSug();clearTimeout(S._sq);S._sq=setTimeout(()=>{appStorage.q=S.q.trim();drawList();
         const q=S.q.trim();if(q.length>=2){try{let r=JSON.parse(appStorage.recent_q||'[]');r=r.filter(x=>x!==q);r.unshift(q);appStorage.recent_q=JSON.stringify(r.slice(0,6))}catch(e){}}
         drawRQ()},160)}; // дебаунс — не перерисовываем на каждую букву
       input.onkeydown=e=>{if(e.key==='Enter'||e.key==='Escape'){hideSug();input.blur()}};
@@ -2943,7 +2943,7 @@ function carCatalog(onPick,pool){
   const P=Array.from(new Set((typeof pool==='function'?pool():pool)||VEHICLE_LIST));
   const byMake=Object.create(null);P.forEach(n=>{const m=carMake(n)||'Прочее';(byMake[m]=byMake[m]||[]).push(n)});
   const makes=Object.keys(byMake).sort((a,b)=>Number(!!mkSrc(b))-Number(!!mkSrc(a))||a.localeCompare(b,'ru'));
-  const q=h('input',{type:'search',placeholder:'Марка или модель',autocomplete:'off','aria-label':'Поиск автомобиля'});
+  const q=h('input',{type:'search',placeholder:'Марка или модель',autocomplete:'off','aria-label':'Поиск автомобиля',maxlength:50});
   const clear=h('button',{type:'button',class:'search-x',hidden:true,'aria-label':'Очистить поиск',onclick:()=>{q.value='';limit=48;draw();q.focus()}},svg('x'));
   const results=h('div',{class:'catalog-results','aria-live':'polite'});
   s.body.append(h('div',{class:'catalog-search'},h('div',{class:'search'},svg('search'),q,clear)),results);
