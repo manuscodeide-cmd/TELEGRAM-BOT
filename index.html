@@ -714,7 +714,7 @@ input.invalid{border-color:var(--danger)!important}
 ::-webkit-scrollbar-track{background:transparent}
 ::-webkit-scrollbar-thumb{background:color-mix(in srgb,var(--muted) 28%,transparent);border-radius:99px;border:3px solid var(--bg)}
 ::-webkit-scrollbar-thumb:hover{background:color-mix(in srgb,var(--muted) 48%,transparent)}
-html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,transparent) transparent}
+html{scrollbar-width:thin;scrollbar-color:color-mix(in srgb,var(--muted) 30%,transparent) transparent;scrollbar-gutter:stable}
 /* прогресс чтения — тонкая акцентная линия сверху */
 #pbar{position:fixed;top:0;left:0;right:0;height:3px;z-index:9;background:var(--accent);transform-origin:0 50%;transform:scaleX(0);pointer-events:none;border-radius:0 3px 3px 0}
 /* hover только для устройств с мышью — на тачах не срабатывает */
@@ -4353,6 +4353,9 @@ function render(){
   mountBell();measureHead();
 }
 let lastY=0,scrollRaf=0;
+/* На ПК (мышь/тачпад) авто-скрытие шапки и панели фильтров не нужно —
+   колёсико мыши дёргает scrollY и полосы «мигают». Прячем их только на тачах. */
+const FINE_POINTER=matchMedia('(hover:hover) and (pointer:fine)').matches;
 const toTop=h('button',{class:'to-top','aria-label':'Наверх',onclick:()=>scrollTo({top:0,behavior:'smooth'})},svg('up'));
 document.body.append(toTop);
 const pbar=h('div',{id:'pbar'});document.body.append(pbar);
@@ -4364,7 +4367,7 @@ addEventListener('scroll',()=>{
     toTop.classList.toggle('on',y>700&&(S.tab==='feed'||S.tab==='favs'||S.tab==='live'||S.tab==='mine'||S.tab==='top'));
     {const max=document.documentElement.scrollHeight-innerHeight;pbar.style.transform='scaleX('+(max>0?Math.min(1,Math.max(0,y/max)):0)+')'}
     if(headEl)headEl.classList.toggle('stuck',y>4);
-    if(headEl&&(S.tab==='feed'||S.tab==='favs'||S.tab==='mine'||S.tab==='live'||S.tab==='top'||S.tab==='staff'||S.tab==='casino')){
+    if(headEl&&!FINE_POINTER&&(S.tab==='feed'||S.tab==='favs'||S.tab==='mine'||S.tab==='live'||S.tab==='top'||S.tab==='staff'||S.tab==='casino')){
       /* гистерезис пошире: на коротких лентах overscroll-«резинка» дёргает scrollY
          вверх-вниз и без запаса шапка бы дёргалась туда-сюда */
       const hide=y>headH+40&&y>lastY+10, show=y<lastY-10||y<=headH+40;
@@ -4373,7 +4376,7 @@ addEventListener('scroll',()=>{
     }
     /* панель фильтров («N объявлений», типы, цена, сортировка):
        скролл вниз — уезжает, скролл вверх — возвращается, как шапка */
-    if(barEl&&barEl.offsetParent!==null){
+    if(barEl&&!FINE_POINTER&&barEl.offsetParent!==null){
       const down=y>lastY+10, up=y<lastY-10;
       if(down&&!barEl.classList.contains('hide')&&y>140)barEl.classList.add('hide');
       else if((up||y<=60)&&barEl.classList.contains('hide'))barEl.classList.remove('hide');
