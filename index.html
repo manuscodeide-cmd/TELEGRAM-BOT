@@ -3163,7 +3163,7 @@ function openForm(saleOnly=false){
     st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();syncPlate();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
     accFields.style.display=c.v==='Аксессуары'?'block':'none';
-    if(c.v!=='Аксессуары')stAcc=null;
+    if(c.v!=='Аксессуары'){stAcc=null;clearAccSpec();accSeq++;const ai=accFile?st.files.indexOf(accFile):-1;if(ai>=0)st.files.splice(ai,1);accFile=null;drawPh()}
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subMem[st.cat]=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();syncPlate();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on');maybeAuto()}},subLabel(s))));
     const want=subs.includes(subMem[c.v])?subMem[c.v]:(S.cat===c.v&&subs.includes(S.sub)?S.sub:''); // подкатегория из памяти или из фильтра ленты
     if(want){st.subcat=want;const pc=[...subEl.children].find(b=>b.textContent===want);if(pc)pc.classList.add('on');syncCar();syncGarden();syncKiosk();syncPlate()}
@@ -3283,16 +3283,21 @@ function openForm(saleOnly=false){
   const accFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Аксессуар'),accBtn,
     h('div',{class:'hint',style:'margin-top:8px'},'Полный каталог аксессуаров RADMIR — у каждого своё фото. Если есть цена в магазине — она подставится в описание.'));
-  let stAcc=null;
+  let stAcc=null,accSpec='',accFile=null,accSeq=0;
+  function clearAccSpec(){if(accSpec&&desc.value.includes(accSpec)){desc.value=desc.value.split(accSpec).join('').replace(/\n{2,}/g,'\n').trim();accSpec=''}}
   function applyAcc(x){
     stAcc=x;
     title.value=x.n;
     st.subcat=ACC2SUB[x.c]||x.w||'';subFree.value=st.subcat;
+    [...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===st.subcat));
     const spec='Категория: '+(ACC_CATS[x.c]||x.c)+(x.p?'\nЦена в магазине: '+x.p:'');
-    if(!desc.value.trim()||desc.value.includes('Категория:'))desc.value=spec;
-    else if(!desc.value.includes(spec))desc.value=desc.value.replace(/\s+$/,'')+'\n'+spec;
+    clearAccSpec();
+    accSpec=spec;
+    desc.value=desc.value?desc.value.replace(/\s+$/,'')+'\n'+spec:spec;
+    const i=accFile?st.files.indexOf(accFile):-1;if(i>=0)st.files.splice(i,1);accFile=null;
+    const seq=++accSeq;
     if(x.img&&st.files.length<5){
-      fetch(x.img).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>imgToJpeg(b).catch(()=>b)).then(j=>{st.files.unshift(j);drawPh();toast('Фото аксессуара добавлено')}).catch(()=>{});
+      fetch(x.img).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>imgToJpeg(b).catch(()=>b)).then(j=>{if(seq!==accSeq)return;accFile=j;st.files.unshift(j);drawPh();toast('Фото аксессуара добавлено')}).catch(()=>{});
     }
     maybeAuto();
   }

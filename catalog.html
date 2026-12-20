@@ -82,7 +82,7 @@ $('#grid').innerHTML=items.map(x=>`<div class="card"><span class="num">№${x.id
 items=ACC_DB.filter(x=>(!q||x.n.toLowerCase().includes(q)||x.w.toLowerCase().includes(q))&&(!cat||x.c===cat));
 if(sort==='name')items.sort((a,b)=>a.n.localeCompare(b.n,'ru'));else items.sort((a,b)=>(a.c+a.n).localeCompare(b.c+b.n,'ru'));
 const cnt={};ACC_DB.forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
-$('#stats').innerHTML=`<div class="stat"><b>${ACC_DB.length}</b>аксессуаров</div>`+CATS_ACC_L.map(([k,v])=>`<div class="stat"><b>${cnt[k]||0}</b>${v}</div>`).join('');
+$('#stats').innerHTML=`<div class="stat"><b>${ACC_DB.length}</b>аксессуаров</div>`+CATS_ACC_L.filter(([k])=>cnt[k]).map(([k,v])=>`<div class="stat"><b>${cnt[k]}</b>${v}</div>`).join('');
 $('#aph').style.display='none';
 $('#grid').innerHTML=items.map(x=>`<div class="card"><img loading="lazy" src="${x.img}" onerror="this.style.display='none'"><div class="in"><div class="t">${x.n}</div><div class="m">${CATS_ACC[x.c]||x.c}${x.p?' · '+x.p:''}</div></div></div>`).join('');
 }
