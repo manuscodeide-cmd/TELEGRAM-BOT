@@ -1658,6 +1658,7 @@ window.startupWatchdog=setTimeout(()=>{const s=document.getElementById('splash')
 <script src="/car_db.js?v=3"></script>
 <script src="/biz_db.js?v=6"></script>
 <script src="/car_img.js?v=6"></script>
+<script src="/acc_db.js?v=1"></script>
 <script src="/make_img.js?v=3"></script>
 <script src="/plates/plate_renderer.js?v=2"></script>
 <script>
@@ -2991,6 +2992,10 @@ const bizEntryOf=t=>{const i=bizInfo(t);if(i)return i;const bn=bizNorm(t||'');fo
 const bizIcon=t=>BIZ_EMOJI[bizTypeOf(t)]||'🏪';
 const bizImgOf=t=>{const e=bizEntryOf(t);if(e&&e.img)return e.img;const ty=e&&e.t?e.t:bizTypeOf(t);const k=ty?bizNorm(ty):'';const arr=k?BIZ_IMG2_DB[k]:null;if(arr&&arr.length){let h=0;const s=bizNorm((e&&e.n)||t||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return arr[h%arr.length]}return k?(BIZ_IMG_DB[k]||''):''};
 const bizIconEl=(t,cls)=>{const u=bizImgOf(t);return u?h('img',{src:u,alt:'',class:'biz-emoji-img'+(cls?' '+cls:''),loading:'lazy'}):h('span',{class:'biz-emoji'+(cls?' '+cls:''),style:cls?'':'font-size:18px'},bizIcon(t))};
+/* Аксессуары RADMIR — только предметы, которые есть в игровом магазине (с ценой) */
+const ACC_CATS={glasses:'Очки',masks:'Маски',hats:'Головные уборы',jewelry:'Украшения',watches:'Часы',backpacks:'Рюкзаки',bags:'Сумки',other:'Прочие'};
+const ACC_LIST=(typeof ACC_DB==='object'&&ACC_DB?ACC_DB:[]).filter(x=>x.p&&x.img);
+const ACC_BY_C={};ACC_LIST.forEach(x=>{(ACC_BY_C[x.c]=ACC_BY_C[x.c]||[]).push(x)});
 /* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
 const MAKE_ALIAS={'daf':'DAF','zil':'ZIL','kamaz':'KAMAZ','kraz':'KrAZ','maz':'MAZ','gmc':'GMC','man':'MAN','liaz':'LiAZ','paz':'PAZ','alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mercedes-benz':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge','мотоблок':'Bike'};
 const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';const c=w.replace(/[^a-zа-я0-9-]/g,'');return MAKE_ALIAS[c]||(c?c[0].toUpperCase()+c.slice(1):'')};
@@ -3067,6 +3072,27 @@ function carCatalog(onPick,pool){
   }
   q.oninput=()=>{limit=48;draw();s.sh.scrollTop=0};draw();
 }
+/* Каталог аксессуаров — только предметы из игрового магазина (с ценой) */
+function accCatalog(onPick){
+  const s=sheetShell('Каталог аксессуаров');s.sh.classList.add('car-catalog-sheet');
+  const cats=Object.keys(ACC_BY_C).filter(c=>ACC_BY_C[c].length);
+  const q=h('input',{type:'search',placeholder:'Название аксессуара',autocomplete:'off','aria-label':'Поиск аксессуара',maxlength:50});
+  const results=h('div',{class:'catalog-results','aria-live':'polite'});
+  s.body.append(h('div',{class:'catalog-search'},h('div',{class:'search'},svg('search'),q)),results);
+  let cur='';
+  function card(x){return h('button',{class:'catalog-model acc-card',type:'button',onclick:()=>{s.close();onPick(x)}},
+    h('div',{class:'catalog-model-photo'},h('img',{src:x.img,alt:'',loading:'lazy'})),
+    h('div',{class:'catalog-model-copy'},h('b',{},x.n),h('small',{},ACC_CATS[x.c]||x.c),x.p?h('span',{class:'catalog-model-price'},x.p):null))}
+  function draw(){const query=q.value.trim().toLowerCase();
+    if(!query&&!cur){results.replaceChildren(h('div',{class:'catalog-toolbar'},h('b',{},'Выбери категорию'),h('small',{},ACC_LIST.length+' '+plural(ACC_LIST.length,['аксессуар','аксессуара','аксессуаров']))),
+      h('div',{class:'catalog-brand-grid'},cats.map(c=>h('button',{type:'button',class:'catalog-brand',onclick:()=>{cur=c;q.value='';draw();s.sh.scrollTop=0}},h('span',{},h('b',{},ACC_CATS[c]||c),h('small',{},ACC_BY_C[c].length+' '+plural(ACC_BY_C[c].length,['шт.','шт.','шт.'])))))));return}
+    const list=(query?ACC_LIST.filter(x=>(x.n+' '+x.w).toLowerCase().includes(query)):(ACC_BY_C[cur]||[]));
+    const back=h('button',{class:'catalog-back',type:'button',onclick:()=>{cur='';q.value='';draw();s.sh.scrollTop=0}},svg('back'),'Все категории');
+    results.replaceChildren(back,h('div',{class:'catalog-toolbar'},h('b',{},query?'Результаты':(ACC_CATS[cur]||cur)),h('small',{},list.length+' '+plural(list.length,['предмет','предмета','предметов']))),
+      list.length?h('div',{class:'catalog-model-grid'},list.map(card)):h('div',{class:'catalog-empty'},h('b',{},'Ничего не найдено'),'Только аксессуары из игрового магазина доступны в объявлениях.'));
+  }
+  q.oninput=draw;draw();
+}
 const vehiclesForSub=sub=>{
   if(SUB_CLASS[sub])return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&i.c===SUB_CLASS[sub]});
   if(sub==='Мото-Вело')return VEHICLE_LIST.filter(n=>{const i=carInfo(n);return i&&(i.m||i.c==='')});
@@ -3131,6 +3157,8 @@ function openForm(saleOnly=false){
     subFreeBox.style.display=subs.length?'none':'block';
     st.cat=c.v;vehPick.input.value='';syncCar();syncCase();syncGarden();syncKiosk();syncPlate();
     bizFields.style.display=c.v==='Бизнесы'?'block':'none';
+    accFields.style.display=c.v==='Аксессуары'?'block':'none';
+    if(c.v!=='Аксессуары')stAcc=null;
     subs.forEach(s=>subEl.append(h('button',{type:'button',class:'chip',onclick:ee=>{st.subcat=s;subMem[st.cat]=s;st.item='';subFree.value='';vehPick.input.value='';syncCar();syncGarden();syncKiosk();syncPlate();[...subEl.children].forEach(b=>b.classList.remove('on'));ee.currentTarget.classList.add('on');maybeAuto()}},subLabel(s))));
     const want=subs.includes(subMem[c.v])?subMem[c.v]:(S.cat===c.v&&subs.includes(S.sub)?S.sub:''); // подкатегория из памяти или из фильтра ленты
     if(want){st.subcat=want;const pc=[...subEl.children].find(b=>b.textContent===want);if(pc)pc.classList.add('on');syncCar();syncGarden();syncKiosk();syncPlate()}
@@ -3245,6 +3273,25 @@ function openForm(saleOnly=false){
     if(!desc.value.trim()||desc.value.includes('Тип:')||desc.value.includes('Локация:'))desc.value=spec;
     else if(spec&&!desc.value.includes(spec))desc.value=desc.value.replace(/\s+$/,'')+'\n'+spec;
   }
+  /* Аксессуары: выбор из каталога магазина — фото подставляется сразу */
+  const accBtn=h('button',{type:'button',class:'btn sec',style:'width:100%;margin-top:8px'},'Выбрать аксессуар из каталога');
+  const accFields=h('div',{class:'sec',style:'display:none'},
+    h('label',{},'Аксессуар'),accBtn,
+    h('div',{class:'hint',style:'margin-top:8px'},'В каталоге только аксессуары из игрового магазина — у каждого своё фото и цена. Предметы из кейсов и ивентов в объявления не добавляются.'));
+  let stAcc=null;
+  function applyAcc(x){
+    stAcc=x;
+    title.value=x.n;
+    st.subcat=x.w||'';subFree.value=x.w||'';
+    const spec='Категория: '+(ACC_CATS[x.c]||x.c)+(x.p?'\nЦена в магазине: '+x.p:'');
+    if(!desc.value.trim()||desc.value.includes('Категория:'))desc.value=spec;
+    else if(!desc.value.includes(spec))desc.value=desc.value.replace(/\s+$/,'')+'\n'+spec;
+    if(x.img&&st.files.length<5){
+      fetch(x.img).then(r=>{if(!r.ok)throw 0;return r.blob()}).then(b=>imgToJpeg(b).catch(()=>b)).then(j=>{st.files.unshift(j);drawPh();toast('Фото аксессуара добавлено')}).catch(()=>{});
+    }
+    maybeAuto();
+  }
+  accBtn.onclick=()=>accCatalog(applyAcc);
   /* Кейсы: количество × цена за штуку = итоговая цена */
   const qtyIn=h('input',{type:'text',inputmode:'numeric',maxlength:6,placeholder:'Например: 10'});
   qtyIn.oninput=()=>{qtyIn.value=qtyIn.value.replace(/\D/g,'').slice(0,3);syncCase()};
@@ -3345,6 +3392,7 @@ function openForm(saleOnly=false){
   const syncStock=()=>{let url='';
     if(st.cat==='Кейсы'&&st.subcat)url=CASE_IMG_DB[st.subcat]||'';
     else if(st.cat==='Бизнесы')url=BIZ_IMG_DB[bizNorm(bizPick.input.value.trim())]||bizImgOf(bizPick.input.value.trim())||'';
+    else if(st.cat==='Аксессуары'&&stAcc&&stAcc.img)url=stAcc.img;
     else if(st.cat==='Транспорт'&&vehPick.input.value.trim())url=CAR_IMG_DB[carNorm(vehPick.input.value.trim())]||'';
     else if(st.subcat)url=SUB_IMG_DB[st.cat+'|'+st.subcat]||'';
     stockBtn._url=url;stockBtn.style.display=url?'':'none';if(!stockBtn.disabled)stockBtn.textContent=st.cat==='Кейсы'?'Нет фото? Подставить фото кейса':(st.cat==='Бизнесы'?'Нет фото? Подставить фото бизнеса':(st.cat==='Транспорт'?'Нет фото? Подставить фото модели':'Нет фото? Подставить стоковое фото'))};
@@ -3483,7 +3531,7 @@ function openForm(saleOnly=false){
       h('div',{class:'draft-note'},draftNote,discard),
       h('label',{},'Тип объявления'),kindRow(),
       h('label',{},'Категория'),catEl,subEl,subFreeBox,
-      h('label',{},'Заголовок'),title,carHint,carFields,bizFields,plateFields),
+      h('label',{},'Заголовок'),title,carHint,carFields,bizFields,accFields,plateFields),
       h('div',{class:'sec'},h('label',{},'Фото ',h('em',{},'до 5, первое будет обложкой')),ph,file,stockBtn),
       h('div',{class:'sec'},caseFields,gardenBox,kioskBox,priceLab,price,phint,
       h('label',{},'Описание'),descMode,desc,cnt),h('div',{class:'sec'},

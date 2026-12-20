@@ -716,7 +716,7 @@ async def start(B, bot, port):
 
     async def carimg_file(request):
         name = request.match_info["name"]
-        if not re.fullmatch(r"(?:[0-9a-z]{12}|case_[a-z0-9]+|bz_[a-z0-9_]+|biz_ph)\.(?:jpg|png|webp)", name):
+        if not re.fullmatch(r"(?:[0-9a-z]{12}|case_[a-z0-9]+|bz_[a-z0-9_]+|biz_ph|bf[0-9]+)\.(?:jpg|png|webp)", name):
             return web.Response(status=404)
         path = os.path.join(CARIMG_DIR, name)
         if not os.path.isfile(path):
