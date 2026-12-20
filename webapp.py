@@ -1058,6 +1058,17 @@ async def start(B, bot, port):
         user = request["user"]
         uid = user["id"]
         now = int(time.time())
+        role = B.role_name(uid)
+        theme_row = B.q("SELECT theme, access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
+        has_acc = bool(theme_row.get("access")) or role != "user"
+        if not has_acc:
+            # Без ключа — минимум данных: лента/избранное/профиль не отдаём.
+            return web.json_response({"id": uid, "role": role, "mine": [], "favs": [],
+                                      "fav_sellers": [], "profile": {}, "pending": 0,
+                                      "promo_left": 0, "server": getattr(B, "SERVER_NAME", ""),
+                                      "theme": theme_row.get("theme") or "", "access": False,
+                                      "rules_accepted": bool(theme_row.get("rules_accepted")),
+                                      "search_subs": []})
         mine = []
         for r in B.q(AD_SQL + "WHERE user_id=? ORDER BY id DESC LIMIT 50", (uid,), "all"):
             a = B.unpack(r)
@@ -1065,18 +1076,16 @@ async def start(B, bot, port):
             c["contact"] = a.get("contact") or ""
             c["game_phone"] = a.get("game_phone") or ""
             mine.append(c)
-        role = B.role_name(uid)
         profile = B.public_profile(uid) or {}
         profile["track"] = profile_track(uid)
         profile["username"] = user.get("username") or ""
-        theme_row = B.q("SELECT theme, access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
         pending = B.q("SELECT COUNT(*) AS n FROM ads WHERE status='pending'", fetch="one")["n"] if role in ("admin", "owner") else 0
         return web.json_response({"id": uid, "role": role, "mine": mine, "favs": favs_of(uid),
                                   "fav_sellers": fav_sellers_of(uid), "profile": profile,
                                   "pending": pending, "promo_left": B.promote_wait(uid),
                                   "server": getattr(B, "SERVER_NAME", ""),
                                   "theme": theme_row.get("theme") or "",
-                                  "access": bool(theme_row.get("access")) or role != "user",
+                                  "access": True,
                                   "rules_accepted": bool(theme_row.get("rules_accepted")) or role != "user",
                                   "search_subs": [r["q"] for r in B.q(
                                       "SELECT q FROM search_subs WHERE user_id=? ORDER BY ts DESC LIMIT 20",
