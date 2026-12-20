@@ -2994,9 +2994,7 @@ const bizImgOf=t=>{const e=bizEntryOf(t);if(e&&e.img)return e.img;const ty=e&&e.
 const bizIconEl=(t,cls)=>{const u=bizImgOf(t);return u?h('img',{src:u,alt:'',class:'biz-emoji-img'+(cls?' '+cls:''),loading:'lazy'}):h('span',{class:'biz-emoji'+(cls?' '+cls:''),style:cls?'':'font-size:18px'},bizIcon(t))};
 /* Аксессуары RADMIR — только предметы, которые есть в игровом магазине (с ценой) */
 const ACC_CATS={glasses:'Очки',masks:'Маски',hats:'Головные уборы',jewelry:'Украшения',watches:'Часы',backpacks:'Рюкзаки',bags:'Сумки',other:'Прочие'};
-/* Предметы из постоянных разделов магазина вики — доступны в объявлениях даже без цены */
-const ACC_SHOP_W={};['Очки','Банданы','Маски','Шапки','Шляпы','Кепки','Рюкзаки','Цепи','Ремни','Шарфы','Ручные предметы','Предметы на спину','Хэллуин','Новогоднее'].forEach(w=>ACC_SHOP_W[w]=1);
-const ACC_LIST=(typeof ACC_DB==='object'&&ACC_DB?ACC_DB:[]).filter(x=>x.img&&(x.p||ACC_SHOP_W[x.w]));
+const ACC_LIST=(typeof ACC_DB==='object'&&ACC_DB?ACC_DB:[]).filter(x=>x.img);
 const ACC_BY_C={};ACC_LIST.forEach(x=>{(ACC_BY_C[x.c]=ACC_BY_C[x.c]||[]).push(x)});
 /* Подкатегория объявления → группы каталога аксессуаров */
 const SUB2ACC={'Шапки и головные уборы':['hats'],'Маски':['masks'],'Очки':['glasses'],'Часы':['watches'],'Украшения':['jewelry'],'Сумки и рюкзаки':['backpacks','bags'],'Прочие':['other']};
@@ -3096,7 +3094,7 @@ function accCatalog(onPick,subcat){
     const list=(query?pool.filter(x=>(x.n+' '+x.w).toLowerCase().includes(query)):(ACC_BY_C[cur]||[]).filter(x=>!allow||allow.includes(x.c)));
     const back=h('button',{class:'catalog-back',type:'button',onclick:()=>{cur='';q.value='';draw();s.sh.scrollTop=0}},svg('back'),'Все категории');
     results.replaceChildren(back,h('div',{class:'catalog-toolbar'},h('b',{},query?'Результаты':(ACC_CATS[cur]||cur)),h('small',{},list.length+' '+plural(list.length,['предмет','предмета','предметов']))),
-      list.length?h('div',{class:'catalog-model-grid'},list.map(card)):h('div',{class:'catalog-empty'},h('b',{},'Ничего не найдено'),'Только аксессуары из игрового магазина доступны в объявлениях.'));
+      list.length?h('div',{class:'catalog-model-grid'},list.map(card)):h('div',{class:'catalog-empty'},h('b',{},'Ничего не найдено'),'Полный каталог аксессуаров RADMIR Wiki.'));
   }
   q.oninput=draw;draw();
 }
@@ -3284,7 +3282,7 @@ function openForm(saleOnly=false){
   const accBtn=h('button',{type:'button',class:'btn sec',style:'width:100%;margin-top:8px'},'Выбрать аксессуар из каталога');
   const accFields=h('div',{class:'sec',style:'display:none'},
     h('label',{},'Аксессуар'),accBtn,
-    h('div',{class:'hint',style:'margin-top:8px'},'В каталоге только аксессуары из игрового магазина — у каждого своё фото и цена. Предметы из кейсов и ивентов в объявления не добавляются.'));
+    h('div',{class:'hint',style:'margin-top:8px'},'Полный каталог аксессуаров RADMIR — у каждого своё фото. Если есть цена в магазине — она подставится в описание.'));
   let stAcc=null;
   function applyAcc(x){
     stAcc=x;
