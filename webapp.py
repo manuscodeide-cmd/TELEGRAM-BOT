@@ -1196,7 +1196,7 @@ async def start(B, bot, port):
         me_row = B.q("SELECT access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
         if me_row.get("access"):
             return err("На этом аккаунте ключ уже активирован — повторный ввод не нужен")
-        if d.get("accept_rules") is not True:
+        if not d.get("accept_rules"):
             return web.json_response({"ok": True, "need_rules": True})
         now = int(time.time())
         if B.q("UPDATE access_keys SET user_id=?, used_at=? WHERE key=? AND (COALESCE(user_id,0)=0 OR user_id=?)", (uid, now, digest,uid), 'rows') != 1:

@@ -3742,7 +3742,7 @@ function profileMenu(){
     isStaff?row('shield','Панель команды',ROLE_LABEL[S.me.role]||'Доступ сотрудника',()=>go('staff')):null,
     row('check','Мои сделки','Все текущие и завершённые сделки',()=>dealsSheet(false)),
     row('search','Сохранённые поиски','Запросы и уведомления о новых лотах',savedSearches),
-    row('tag','База бизнесов и аксессуаров','179 бизнесов и 338 аксессуаров RADMIR',()=>{const u=location.origin+'/catalog';try{window.Telegram&&Telegram.WebApp.openLink?Telegram.WebApp.openLink(u):window.open(u,'_blank')}catch(e){window.open(u,'_blank')}}),
+    row('tag','База бизнесов и аксессуаров','179 бизнесов и 332 аксессуара RADMIR',()=>{const u=location.origin+'/catalog';try{window.Telegram&&Telegram.WebApp.openLink?Telegram.WebApp.openLink(u):window.open(u,'_blank')}catch(e){window.open(u,'_blank')}}),
     row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Настроить уведомления',tgPrefsSheet),
     row('settings','Ещё в профиле','Рейтинг, активность, достижения и статус',profileMoreSheet),
     row('help','Помощь и обратная связь','Сообщить о проблеме или задать вопрос',bugSheet));
@@ -4425,7 +4425,7 @@ function rulesGate(onDone,key){
   const btn=h('button',{class:'btn',type:'button',disabled:true},'Принимаю и начинаю');
   ok.onchange=()=>{btn.disabled=!ok.checked};
   btn.onclick=async()=>{btn.disabled=true;
-    try{if(key)await post('/api/key',{key,accept_rules:1});else await post('/api/rules',{accept:1});
+    try{if(key)await post('/api/key',{key,accept_rules:true});else await post('/api/rules',{accept:1});
       S.loading=false;onDone()}
     catch(e){toast('// '+e.message);btn.disabled=false}};
   root.replaceChildren(h('div',{class:'key-gate'},h('div',{class:'kg'},
