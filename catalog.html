@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>База бизнесов и аксессуаров — RADMIR RP</title>
+<style>
+:root{--bg:#f5f0e8;--card:#fff;--ink:#2b2118;--mut:#8a7a68;--acc:#8B0000;--line:#e3d9c8}
+*{box-sizing:border-box;margin:0}
+body{font:15px/1.5 -apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:linear-gradient(135deg,#6d0000,#8B0000);color:#fff;padding:22px 16px;text-align:center}
+header h1{font-size:22px}header p{opacity:.85;font-size:13px;margin-top:4px}
+.wrap{max-width:1100px;margin:0 auto;padding:14px}
+.tabs{display:flex;gap:8px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
+.tab{padding:9px 20px;border-radius:20px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:600}
+.tab.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.bar input,.bar select{padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:14px;flex:1;min-width:140px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px}
+.stat b{color:var(--acc);font-size:17px;display:block}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.card img{width:100%;height:120px;object-fit:cover;background:#efe8db;display:block}
+.card .in{padding:9px 10px}
+.card .t{font-weight:700;font-size:13.5px}
+.card .m{color:var(--mut);font-size:12px;margin-top:3px}
+.card .num{display:inline-block;background:var(--acc);color:#fff;font-size:11px;border-radius:8px;padding:1px 7px;margin-bottom:5px}
+.empty{text-align:center;color:var(--mut);padding:40px 0}
+h2{font-size:17px;margin:6px 0 10px}
+.aph{background:#fff8e6;border:1px solid #ecd9a0;border-radius:12px;padding:12px 14px;margin-bottom:14px;font-size:13.5px}
+.aph b{color:#8a6d00}
+footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
+</style>
+</head>
+<body>
+<header>
+<h1>База бизнесов и аксессуаров RADMIR RP</h1>
+<p>Данные: RADMIR Wiki · 179 бизнесов · 338 аксессуаров</p>
+</header>
+<div class="wrap">
+<div class="tabs">
+<div class="tab on" data-v="biz">Бизнесы</div>
+<div class="tab" data-v="acc">Аксессуары</div>
+</div>
+<div class="bar">
+<input id="q" placeholder="Поиск по названию…">
+<select id="fcity"><option value="">Все города</option></select>
+<select id="fcat"><option value="">Все категории</option></select>
+<select id="faph" style="display:none"><option value="">Все</option><option value="1">Только аптеки</option></select>
+<select id="fsort"><option value="id">По номеру</option><option value="name">По алфавиту</option></select>
+</div>
+<div class="stats" id="stats"></div>
+<div class="aph" id="aph" style="display:none"></div>
+<div class="grid" id="grid"></div>
+<div class="empty" id="empty" style="display:none">Ничего не найдено</div>
+</div>
+<footer>RADMIR RP · неофициальный фан-каталог · данные RADMIR Wiki</footer>
+<script src="/biz_full.js"></script>
+<script src="/acc_db.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+let view='biz';
+const CATS_BIZ=[...new Set(BIZ_FULL.map(x=>x.c))].sort();
+const CATS_ACC={glasses:'Очки',masks:'Маски',hats:'Головные уборы',hairstyles:'Причёски',jewelry:'Украшения',watches:'Часы',backpacks:'Рюкзаки',bags:'Сумки',other:'Прочие аксессуары'};
+const CATS_ACC_L=Object.entries(CATS_ACC);
+function cityList(){const s=new Set();BIZ_FULL.forEach(x=>{if(x.l&&x.l!=='Не указано')s.add(x.l)});return[...s].sort()}
+function fillSel(){$('#fcity').innerHTML='<option value="">Все города</option>'+cityList().map(c=>`<option>${c}</option>`).join('');
+$('#fcat').innerHTML='<option value="">Все категории</option>'+(view==='biz'?CATS_BIZ.map(c=>`<option>${c}</option>`).join(''):CATS_ACC_L.map(([k,v])=>`<option value="${k}">${v}</option>`).join(''));
+$('#faph').style.display=view==='biz'?'':'none'}
+function render(){
+const q=$('#q').value.trim().toLowerCase(),city=$('#fcity').value,cat=$('#fcat').value,aph=$('#faph').value,sort=$('#fsort').value;
+let items;
+if(view==='biz'){
+items=BIZ_FULL.filter(x=>(!q||(x.n+' '+x.t+' '+x.l).toLowerCase().includes(q))&&(!city||x.l===city)&&(!cat||x.c===cat)&&(!aph||x.c==='Аптеки'));
+if(sort==='id')items.sort((a,b)=>a.id-b.id);else items.sort((a,b)=>a.n.localeCompare(b.n,'ru'));
+$('#stats').innerHTML=`<div class="stat"><b>${BIZ_FULL.length}</b>бизнесов</div>`+cityList().map(c=>`<div class="stat"><b>${BIZ_FULL.filter(x=>x.l===c).length}</b>${c}</div>`).join('');
+const ap=BIZ_FULL.filter(x=>x.c==='Аптеки');
+$('#aph').style.display='';$('#aph').innerHTML=`<b>Аптеки: ${ap.length}</b> — `+['Арзамас','Южный','Эдово','Лыткарино','Бусаево','Батырево'].map(c=>{const n=ap.filter(x=>x.l===c).length;return n?`${c}: ${n}`:null}).filter(Boolean).join(' · ');
+$('#grid').innerHTML=items.map(x=>`<div class="card"><span class="num">№${x.id}</span><img loading="lazy" src="${x.img}" onerror="this.style.display='none'"><div class="in"><div class="t">${x.n}</div><div class="m">${x.t}${x.l?' · '+x.l:''}${x.p&&x.p!=='-'?' · '+x.p:''}</div></div></div>`).join('');
+}else{
+items=ACC_DB.filter(x=>(!q||x.n.toLowerCase().includes(q)||x.w.toLowerCase().includes(q))&&(!cat||x.c===cat));
+if(sort==='name')items.sort((a,b)=>a.n.localeCompare(b.n,'ru'));else items.sort((a,b)=>(a.c+a.n).localeCompare(b.c+b.n,'ru'));
+const cnt={};ACC_DB.forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
+$('#stats').innerHTML=`<div class="stat"><b>${ACC_DB.length}</b>аксессуаров</div>`+CATS_ACC_L.map(([k,v])=>`<div class="stat"><b>${cnt[k]||0}</b>${v}</div>`).join('');
+$('#aph').style.display='none';
+$('#grid').innerHTML=items.map(x=>`<div class="card"><img loading="lazy" src="${x.img}" onerror="this.style.display='none'"><div class="in"><div class="t">${x.n}</div><div class="m">${CATS_ACC[x.c]||x.c}${x.p?' · '+x.p:''}</div></div></div>`).join('');
+}
+$('#empty').style.display=items.length?'none':'block';
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{document.querySelectorAll('.tab').forEach(x=>x.classList.remove('on'));t.classList.add('on');view=t.dataset.v;fillSel();render()});
+['q','fcity','fcat','faph','fsort'].forEach(id=>$('#'+id).addEventListener('input',render));
+fillSel();render();
+</script>
+</body>
+</html>
