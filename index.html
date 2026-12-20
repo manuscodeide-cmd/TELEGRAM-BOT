@@ -2167,7 +2167,7 @@ function shell(){
     barEl=h('div',{class:'bar',hidden:S.tab==='favs'&&S.favTab==='sellers'},kindsRow,tools);
     /* панель фильтров — отдельный sticky-блок под catsbar; прячется
        transform'ом (как шапка), без reflow — нет скачков и лагов */
-    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),barEl,...(S.tab==='feed'?[marketCategoryGallery()]:[]),...(recentEl?[recentEl]:[]),h('div',{class:'market-list-title'},h('h2',{id:'market-list-heading'},S.tab==='favs'?'Избранные объявления':S.cat||'Объявления')),listEl);
+    root.append(headEl,...(catsBarEl?[catsBarEl]:[]),barEl,...(recentEl?[recentEl]:[]),h('div',{class:'market-list-title'},h('h2',{id:'market-list-heading'},S.tab==='favs'?'Избранные объявления':S.cat||'Объявления')),listEl);
     measureHead();
   }
   nav();
@@ -2255,23 +2255,6 @@ function catalogSheet(){
     }},svg(catIcon(c)),c?catLabel(c):'Все категории'))));
 }
 function selectMarketCategory(c){S.tab='feed';S.cat=c;S.sub='';S.q='';S.shown=20;saved();render()}
-const marketSampleCache=new Map();
-function marketCategoryImage(c){
-  if(marketSampleCache.has(c))return marketSampleCache.get(c);
-  let url='';
-  if(c==='Аксессуары')url=(ACC_LIST.find(x=>x.c==='hats')||ACC_LIST[0]||{}).img||'';
-  else if(c==='Транспорт')url=CAR_IMG_DB[carNorm('BMW M5 F90')]||Object.values(CAR_IMG_DB)[0]||'';
-  else if(c==='Недвижимость')url=SUB_IMG_DB['Недвижимость|Дома']||'';
-  else if(c==='Бизнесы')url=(Object.values(BIZ_INDEX).find(x=>x.img)||{}).img||'';
-  else if(c==='Кейсы')url=Object.values(CASE_IMG_DB)[0]||'';
-  else if(c==='Номера')url='/plates/plate_ru_v2.png';
-  marketSampleCache.set(c,url);return url;
-}
-function marketCategoryGallery(){const panel=h('section',{class:'market-categories',hidden:!!(S.cat||S.q||S.kind||S.pmin!=null||S.pmax!=null)},h('h2',{},'Категории'),h('div',{class:'market-category-grid'},marketCategories().map(c=>{
-  const art=h('div',{class:'category-art'},svg(catIcon(c)));const url=marketCategoryImage(c);
-  if(url){const im=h('img',{src:url,alt:'',loading:'lazy',decoding:'async'});im.onerror=()=>art.replaceChildren(svg(catIcon(c)));art.replaceChildren(im)}
-  return h('button',{class:'market-category',type:'button','data-market-category':c,onclick:()=>selectMarketCategory(c)},art,h('b',{},catLabel(c)));
-})));return panel}
 function drawChips(){
   if(!chipsEl)return;
   const syncHead=()=>measureHead();
@@ -2300,7 +2283,7 @@ function nav(){
   const b=(id,ic,t,extra)=>h('button',{class:S.tab===id?'on':'',onclick:()=>go(id)},svg(ic),t,extra);
   const n=h('nav',{class:'nav','aria-label':'Основная навигация'},h('div',{class:'desktop-brand'},logoEl('logo-img'),h('div',{},h('b',{},'RADMIR MARKET'),h('small',{},'Сервер 14'))),b('feed','home','Лента'),h('button',{type:'button',onclick:()=>dealsSheet(false)},svg('bolt'),'Сделки'),
     h('button',{class:'add',onclick:openForm,'aria-label':'Создать объявление'},h('div',{class:'plus'},svg('plus'))),
-    b('favs','heart','Избранное'),b('mine','user','Профиль'),h('div',{class:'desktop-categories'},h('strong',{},'Каталог'),marketCategories().map(c=>h('button',{type:'button',class:S.tab==='feed'&&S.cat===c?'on':'','aria-pressed':String(S.tab==='feed'&&S.cat===c),onclick:()=>selectMarketCategory(c)},svg(catIcon(c)),catLabel(c)))));
+    b('favs','heart','Избранное'),b('mine','user','Профиль'));
   document.body.append(n);
 }
 function go(t){const changed=S.tab!==t;S.tab=t;S.shown=20;render();if(changed){const active=document.querySelector('.nav button.on');if(active)active.classList.add('tab-enter')}}
@@ -2354,7 +2337,6 @@ function observeMore(next){
 }
 function drawList(){
   if(!listEl)return;
-  const gallery=root.querySelector('.market-categories');if(gallery)gallery.hidden=!!(S.cat||S.q||S.kind||S.pmin!=null||S.pmax!=null);
   const heading=document.getElementById('market-list-heading');if(heading)heading.textContent=S.tab==='favs'?(S.favTab==='sellers'?'Избранные продавцы':'Избранные объявления'):S.q?'Результаты поиска':S.sub||S.cat||'Объявления';
   const sortButton=document.querySelector('.sortbtn');if(sortButton){sortButton.textContent=SORT_SHORT[S.sort]||SORT_SHORT.new;sortButton.classList.toggle('on',S.sort!=='new')}
   const clear=document.querySelector('.filter-clear');if(clear)clear.hidden=!(S.kind||S.cat||S.sub||S.q||S.pmin!=null||S.pmax!=null);
@@ -3925,7 +3907,7 @@ function profileMenu(){
     isStaff?row('shield','Панель команды',ROLE_LABEL[S.me.role]||'Доступ сотрудника',()=>go('staff')):null,
     row('check','Мои сделки','Все текущие и завершённые сделки',()=>dealsSheet(false)),
     row('search','Сохранённые поиски','Запросы и уведомления о новых лотах',savedSearches),
-    row('tag','База бизнесов и аксессуаров','179 бизнесов и 332 аксессуара RADMIR',()=>{const u=location.origin+'/catalog';try{window.Telegram&&Telegram.WebApp.openLink?Telegram.WebApp.openLink(u):window.open(u,'_blank')}catch(e){window.open(u,'_blank')}}),
+
     row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Настроить уведомления',tgPrefsSheet),
     row('settings','Ещё в профиле','Рейтинг, активность, достижения и статус',profileMoreSheet),
     row('help','Помощь и обратная связь','Сообщить о проблеме или задать вопрос',bugSheet));
