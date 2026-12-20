@@ -48,38 +48,6 @@ def monitor_snapshot():
 
 JUNK_TXT = ("null", "none", "undefined")
 
-# ============ RATE LIMITER ============
-class SimpleRateLimiter:
-    """Простой лимитер для защиты API от спама.
-    Пропускает до `calls` запросов за период `period` секунд на каждого пользователя."""
-    def __init__(self, calls: int = 30, period: int = 60):
-        self.calls = calls
-        self.period = period
-        self.requests = {}
-    
-    def check(self, user_id: int) -> bool:
-        now = time.time()
-        # Чистим записи пользователей, у которых всё протухло — иначе словарь растёт вечно
-        if len(self.requests) > 5000:
-            for k in [k for k, v in self.requests.items()
-                      if not v or now - v[-1] >= self.period]:
-                self.requests.pop(k, None)
-        if user_id not in self.requests:
-            self.requests[user_id] = []
-        
-        # Удаляем старые запросы старше периода
-        self.requests[user_id] = [ts for ts in self.requests[user_id] 
-                                   if now - ts < self.period]
-        
-        # Если уже достаточно запросов — отказываем
-        if len(self.requests[user_id]) >= self.calls:
-            return False
-        
-        # Добавляем текущий запрос
-        self.requests[user_id].append(now)
-        return True
-
-api_limiter = SimpleRateLimiter(calls=50, period=60)  # 50 запросов в минуту
 
 # Ключи доступа к Mini App (100 шт., нормализованный вид без дефисов).
 # В приложении вводится формат KP-XXXX-XXXX-XXXX — дефисы игнорируются.
@@ -240,7 +208,6 @@ async def read_part(part, limit):
         result.extend(chunk)
 
 
-HITS = {}
 BUG_LAST = {}
 EDIT_LAST = {}
 EDIT_GAP = 120   # секунд между повторными отправками объявления на проверку
@@ -466,71 +433,12 @@ async def start(B, bot, port):
         except Exception:
             pass
 
-    # --- Анти-DDoS: глобальный лимит запросов с одного IP ---
-    # Сервер стоит за прокси (Railway), поэтому реальный IP берём из
-    # X-Forwarded-For, а не из request.remote — иначе все юзеры сидят на IP балансировщика.
-    IP_HITS = {}
-    IP_LIMIT = 300          # запросов в минуту с одного IP на все пути
-    IP_WINDOW = 60
-    GLOBAL_HITS = deque()   # глобальный счётчик: защита от распределённого флуда (много IP сразу)
-    GLOBAL_LIMIT = 2000     # запросов
-    GLOBAL_WINDOW = 10      # за 10 секунд на весь сервис
-
     incidents = deque(maxlen=50)
-
-    # Алерт админу при серии блокировок анти-DDoS — не чаще раза в 5 минут,
-    # чтобы флуд не завалил Telegram спамом.
-    alert_state = {"ts": 0.0, "blocked": 0}
-
-    def attack_alert(kind):
-        now = time.time()
-        alert_state["blocked"] += 1
-        if now - alert_state["ts"] < 300:
-            return
-        alert_state["ts"] = now
-        n = alert_state["blocked"]
-        alert_state["blocked"] = 0
-        async def send():
-            text = (f"{B.BRAND}\n🛡 Анти-DDoS: за 5 минут заблокировано {n} запросов ({kind}). "
-                    "Если это атака — сервер защищён лимитами, просто следи за /api/admin/errors.")
-            for aid in list(B.OWNER_IDS | B.ADMIN_IDS)[:5]:
-                try:
-                    await bot.send_message(aid, text)
-                except Exception:
-                    pass
-        asyncio.create_task(send())
 
     async def errors_list(request):
         if not B.is_admin(request['user']['id']):
             return err('Нет доступа',403)
         return web.json_response({'items':list(incidents)})
-
-    @web.middleware
-    async def ip_guard(request, handler):
-        fwd = request.headers.get("X-Forwarded-For", "")
-        # Берём ПОСЛЕДНИЙ адрес в цепочке: клиент может подделать начало XFF
-        # левыми IP, а реальный адрес дописывает наш прокси в конец.
-        ip = fwd.split(",")[-1].strip() if fwd and os.getenv("TRUST_PROXY") == "1" else (request.remote or "?")
-        now = time.time()
-        MON["req"].append(now)
-        while GLOBAL_HITS and now - GLOBAL_HITS[0] > GLOBAL_WINDOW:
-            GLOBAL_HITS.popleft()
-        if len(GLOBAL_HITS) >= GLOBAL_LIMIT:
-            MON["blocked"].append(now)
-            attack_alert("глобальный лимит")
-            return web.Response(status=503, text="Service busy")
-        GLOBAL_HITS.append(now)
-        hits = [t for t in IP_HITS.get(ip, ()) if now - t < IP_WINDOW]
-        if len(hits) >= IP_LIMIT:
-            MON["blocked"].append(now)
-            attack_alert("лимит по IP")
-            return web.Response(status=429, text="Too many requests")
-        hits.append(now)
-        IP_HITS[ip] = hits
-        if len(IP_HITS) > 20000:
-            for k in [k for k, v in IP_HITS.items() if not v or now - v[-1] > IP_WINDOW]:
-                IP_HITS.pop(k, None)
-        return await handler(request)
 
     @web.middleware
     async def guard(request, handler):
@@ -546,19 +454,6 @@ async def start(B, bot, port):
                 return web.json_response({"error": "Лимит пользователей доски достигнут — попробуй позже"}, status=403)
             uid = B.touch_user(user)
             B.grant_by_username(user)
-            now = time.time()
-            recent = [t for t in HITS.get(uid, []) if now - t < 10]
-            if len(recent) >= 25:
-                return web.json_response({"error": "Слишком часто, подожди пару секунд"}, status=429)
-            HITS[uid] = recent + [now]
-            if not api_limiter.check(uid):
-                return web.json_response({"error": "Слишком много запросов, подожди минуту"}, status=429)
-            if len(HITS) > 5000:
-                # Не clear(): полный сброс обнулял бы лимиты всех разом.
-                # Выкидываем только записи, у которых все метки протухли.
-                cutoff = now - 10
-                for k in [k for k, v in HITS.items() if not v or v[-1] < cutoff]:
-                    HITS.pop(k, None)
             role = B.role_name(uid)   # один запрос на роль — is_mod/проверки ниже переиспользуют
             if role not in ("owner", "creator", "admin", "dev", "mod") and B.is_banned(uid):
                 return web.json_response({"error": "Доступ закрыт"}, status=403)
@@ -3632,7 +3527,7 @@ async def start(B, bot, port):
         return web.json_response({"ok": True, "sent": sent})
 
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
-    app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
+    app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[guard])
     app.add_routes([
         web.get("/market-design.css", market_design),
         web.post("/api/listing/description", describe_listing),

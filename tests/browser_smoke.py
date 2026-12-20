@@ -20,13 +20,11 @@ async def main():
     _fresh_bot()
     bot.init_db()
     stub = StubBot()
-    port = 18791
+    port = int(os.getenv('KP_BROWSER_PORT','18791'))
     base = f'http://127.0.0.1:{port}'
     runner = await webapp.start(bot, stub, port)
     # Each synthetic scenario represents a separate user session; reset only
     # the isolated in-process server counters, never production protection.
-    ip_guard = next(m for m in runner.app.middlewares if m.__name__ == "ip_guard")
-    ip_hits = inspect.getclosurevars(ip_guard).nonlocals["IP_HITS"]
     seller, buyer = 91001, 91002
     for uid in (seller, buyer):
         bot.q('INSERT INTO users(user_id,access,rules_accepted,first_seen,last_seen) VALUES(?,1,1,0,0)', (uid,))
@@ -77,7 +75,11 @@ async def main():
                     for _ in range(timeout*10):
                         if await evaluate(expression): return
                         await asyncio.sleep(.1)
-                    raise AssertionError((expression,await evaluate("[window.__errors,document.querySelector('.toast')?.innerText,document.querySelector('.draft-note')?.innerText]")))
+                    raise AssertionError((expression,await evaluate("[window.__errors,document.querySelector('.toast')?.innerText,document.querySelector('.draft-note')?.innerText,document.querySelector('.deal-sheet')?.innerText,document.querySelectorAll('.deal-card').length]")))
+                async def click(selector):
+                    point = await evaluate(f"(()=>{{const el=document.querySelector({json.dumps(selector)});el.scrollIntoView({{block:'center'}});const r=el.getBoundingClientRect();return {{x:r.left+r.width/2,y:r.top+r.height/2}}}})()")
+                    await cdp('Input.dispatchMouseEvent',type='mousePressed',button='left',clickCount=1,**point)
+                    await cdp('Input.dispatchMouseEvent',type='mouseReleased',button='left',clickCount=1,**point)
                 await cdp('Page.enable')
                 await cdp('Network.enable')
                 legacy=os.getenv('KP_LEGACY_WEBVIEW')=='1'
@@ -112,6 +114,219 @@ async def main():
                 await cdp('Network.setBlockedURLs',urls=blocked)
                 await evaluate("document.getElementById('spRetry').click()")
                 await until("typeof S!=='undefined' && S.loaded && !document.getElementById('splash')")
+                if os.getenv('KP_DESKTOP_AUDIT')=='1':
+                    await until("!!document.querySelector('.tile')&&!!document.querySelector('.market-category-grid')")
+                    await evaluate("""window.auditAds=S.ads;window.baseAd=S.ads[0];S.ads=Array.from({length:500},(_,i)=>{const c=CATS[i%CATS.length],sub=c.subs[0]||'',photo=marketCategoryImage(c.v);return {...baseAd,id:900000+i,category:c.v,subcategory:sub,kind:i%2?'buy':'sell',title:c.v+' · тест '+(i+1),price:(100000+i*1000).toLocaleString('ru-RU')+' ₽',price_num:100000+i*1000,photos:photo?[photo]:[],thumbs:photo?[photo]:[],likes:i%9,views:i,vehicle:''}});S.dataV++;goHome()""")
+                    assert await evaluate("filtered().length===500 && document.querySelectorAll('.tile').length>=20 && document.querySelectorAll('.tile').length<500")
+                    for w,h in [(1920,1080),(1600,900),(1440,900),(1366,768),(1280,720),(768,1024),(390,844),(320,568)]:
+                        await cdp('Emulation.setDeviceMetricsOverride',width=w,height=h,deviceScaleFactor=1,mobile=w<650)
+                        await asyncio.sleep(.2)
+                        for theme in ('graphite','paper','slate','custom'):
+                            await evaluate(f"setTheme('{theme}',false)")
+                            ok=await evaluate("""(()=>{const root=document.querySelector('#root'),nav=document.querySelector('.nav'),grid=document.querySelector('.grid'),tile=grid.querySelector('.tile'),t=tile.getBoundingClientRect(),r=root.getBoundingClientRect(),n=nav.getBoundingClientRect();return {ok:document.documentElement.scrollWidth<=innerWidth+1&&root.scrollWidth<=root.clientWidth+1&&tile.scrollWidth<=tile.clientWidth+1&&t.left>=r.left-1&&t.right<=r.right+1&&(innerWidth<1000||n.right<=r.left+1),w:innerWidth,root:r.width,nav:n.width,columns:getComputedStyle(grid).gridTemplateColumns}})()""")
+                            assert ok['ok'],(w,h,theme,ok)
+                        if os.getenv('KP_SCREENSHOT_DIR') and w in (1440,390):
+                            pathlib.Path(os.environ['KP_SCREENSHOT_DIR'],f'market_{w}.png').write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                        print(f'{w}x{h}: four palettes, feed and navigation OK')
+                    await cdp('Emulation.setDeviceMetricsOverride',width=1440,height=900,deviceScaleFactor=1,mobile=False)
+                    await evaluate("selectMarketCategory('Аксессуары')")
+                    assert await evaluate("filtered().every(a=>a.category==='Аксессуары') && !!document.querySelector('.desktop-categories button.on')")
+                    await evaluate("go('favs')")
+                    assert await evaluate("document.querySelector('#root').scrollWidth<=document.querySelector('#root').clientWidth+1")
+                    await evaluate("go('mine')")
+                    await until("!!document.querySelector('.pf-menu')")
+                    assert await evaluate("document.querySelector('#root').scrollWidth<=document.querySelector('#root').clientWidth+1")
+                    await click('.nav .add')
+                    await until("!!document.querySelector('.listing-form')")
+                    await evaluate("Array.from(document.querySelectorAll('.listing-form .catpick button')).find(b=>b.textContent==='Бизнесы').click()")
+                    assert await evaluate("document.querySelector('.listing-form').scrollWidth<=document.querySelector('.listing-form').clientWidth+1")
+                    if os.getenv('KP_SCREENSHOT_DIR'):
+                        await asyncio.sleep(.4)
+                        pathlib.Path(os.environ['KP_SCREENSHOT_DIR'],'market_form_1440.png').write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                    await evaluate("document.querySelector('.listing-form .top button').click()")
+                    await until("!document.querySelector('.listing-form')")
+                    await evaluate("S.ads=auditAds;S.dataV++;goHome();openAd(S.ads[0])")
+                    await until("!!document.querySelector('.ad-detail')")
+                    assert await evaluate("document.querySelector('.ad-detail').scrollWidth<=document.querySelector('.ad-detail').clientWidth+1")
+                    assert await evaluate('window.__errors')==[],await evaluate('window.__errors')
+                    print('Desktop audit: 500 in-memory listings, 32 viewport/palette combinations, category, favorites, profile, creation and detail OK')
+                    return
+                if os.getenv('KP_LISTING_ONLY')=='1':
+                    ui_cats=await evaluate("CAT_SUBS")
+                    assert set(ui_cats)==set(bot.CATEGORIES)
+                    # The backend also accepts explicitly documented legacy categories
+                    # for old listings; the creation UI must not offer them as new choices.
+                    legacy={'Аксессуары':{'Сумки и рюкзаки','Часы и украшения','Автомобильные','Прочие'},'Прочее':{'Кейсы'}}
+                    assert all(set(ui_cats[c])==set(bot.CAT_SUBS.get(c,[]))-legacy.get(c,set()) for c in ui_cats)
+                    assert await evaluate("CAT_SUBS['Транспорт'].every(s=>vehiclesForSub(s).length>0)")
+                    await click('.nav .add')
+                    await until("!!document.querySelector('.listing-form')")
+                    await asyncio.sleep(.5)
+                    await evaluate("""window.form=()=>document.querySelector('.listing-form');
+                    window.clickText=(selector,t)=>[...form().querySelectorAll(selector)].find(b=>b.textContent===t).click();
+                    window.chooseCat=c=>clickText('.catpick button',c);
+                    window.chooseSub=c=>clickText('.chips button',c);
+                    window.description=()=>form().querySelector('textarea').value;""")
+                    for kind, prefix in [('Продам','Продам'),('Куплю','Куплю')]:
+                        await evaluate(f"clickText('.kindpick button',{json.dumps(kind)})")
+                        result=await evaluate("""(()=>{let n=0;for(const c of CATS){chooseCat(c.l);for(const sub of c.subs.length?c.subs:['']){if(sub)chooseSub(sub);if(!description().startsWith('"""+prefix+""" ')||(sub&&!description().includes(sub)))return [c.v,sub,description()];n++}}return n})()""")
+                        assert result==sum(max(1,len(subs)) for subs in ui_cats.values()),result
+                        await evaluate("chooseCat('Аксессуары')")
+                        mapped=await evaluate("""(()=>{let total=0;for(const sub of CAT_SUBS['Аксессуары']){chooseSub(sub);const pool=ACC_LIST.filter(x=>(SUB2ACC[sub]||[]).includes(x.c));const cards=[...form().querySelectorAll('.accessory-preview-card')];if(!pool.length||cards.length!==Math.min(4,pool.length)||!cards.every((b,i)=>b.dataset.accImage===pool[i].img&&SUB2ACC[sub].includes(b.dataset.accGroup)))return [sub,pool.length,cards.length];total+=pool.length;}return total})()""")
+                        assert mapped==332,mapped
+                    # The normal user path: open hats -> inspect a non-first item -> explicitly attach its photo.
+                    await evaluate("chooseSub('Шапки и головные уборы')")
+                    await until("form().querySelectorAll('.accessory-preview-card').length===4")
+                    await evaluate("window.hatImage=form().querySelectorAll('.accessory-preview-card')[1].dataset.accImage;window.hatName=form().querySelectorAll('.accessory-preview-card')[1].innerText")
+                    await click('.accessory-preview-card:nth-child(2)')
+                    await until("!!document.querySelector('.accessory-use-photo') && document.querySelector('.accessory-detail-photo img').naturalWidth>0")
+                    assert await evaluate("document.querySelector('.accessory-detail-photo img').getAttribute('src')===hatImage && document.querySelector('.accessory-detail-copy h3').textContent===hatName.trim()")
+                    for w,height in [(320,568),(390,844),(768,1024),(1440,900)]:
+                        await cdp('Emulation.setDeviceMetricsOverride',width=w,height=height,deviceScaleFactor=1,mobile=w<650)
+                        await asyncio.sleep(.2)
+                        assert await evaluate("""(()=>{const s=document.querySelector('.accessory-catalog-sheet'),b=s.querySelector('.accessory-use-photo');return s.scrollWidth<=s.clientWidth+1&&b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().width>0})()"""),(w,height)
+                        if w==1440:
+                            assert await evaluate("document.elementFromPoint(10,100).classList.contains('accessory-scrim') && document.querySelector('.accessory-catalog-sheet').getBoundingClientRect().width<=780")
+                        if os.getenv('KP_SCREENSHOT_DIR') and w==1440:
+                            pathlib.Path(os.environ['KP_SCREENSHOT_DIR'],'accessory_item_desktop.png').write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                    await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                    await asyncio.sleep(.35)
+                    if os.getenv('KP_SCREENSHOT_DIR'):
+                        pathlib.Path(os.environ['KP_SCREENSHOT_DIR'],'accessory_item.png').write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                    await click('.accessory-catalog-sheet .catalog-back')
+                    await until("document.querySelectorAll('.accessory-catalog-sheet .acc-card:not(.acc-cat)').length===ACC_BY_C.hats.length")
+                    await evaluate("(()=>{const q=document.querySelector('.accessory-catalog-sheet input[type=search]');q.value='несуществующий предмет 000000';q.dispatchEvent(new Event('input',{bubbles:true}))})()")
+                    await until("!!document.querySelector('.accessory-catalog-sheet .catalog-empty')")
+                    await click('.accessory-catalog-sheet .search-x')
+                    await until("document.querySelectorAll('.accessory-catalog-sheet .acc-card:not(.acc-cat)').length===ACC_BY_C.hats.length")
+                    await evaluate("(()=>{const q=document.querySelector('.accessory-catalog-sheet input[type=search]');q.value=hatName.trim();q.dispatchEvent(new Event('input',{bubbles:true}))})()")
+                    await until("document.querySelectorAll('.accessory-catalog-sheet .acc-card:not(.acc-cat)').length===1")
+                    assert await evaluate("document.querySelector('.accessory-catalog-sheet .acc-card').dataset.accImage===hatImage")
+                    await click('.accessory-catalog-sheet .acc-card')
+                    await until("!!document.querySelector('.accessory-use-photo')")
+                    await click('.accessory-use-photo')
+                    await until("!!form().querySelector('.ph img')&&form().querySelector('.accessory-attach').disabled")
+                    assert await evaluate("description().includes(hatName.trim())&&form().querySelector('.accessory-selected-photo img').getAttribute('src')===hatImage")
+                    await evaluate("form().querySelector('.ph button.x').click()")
+                    assert await evaluate("!form().querySelector('.ph img')&&!form().querySelector('.accessory-attach').disabled")
+                    await click('.accessory-attach')
+                    await until("form().querySelectorAll('.ph img').length===1")
+                    await evaluate("clickText('.kindpick button','Продам')")
+                    assert await evaluate("description().startsWith('Продам ')&&description().includes(hatName.trim())&&form().querySelectorAll('.ph img').length===1")
+                    await evaluate("clickText('.kindpick button','Куплю')")
+                    await evaluate("chooseSub('Маски')")
+                    assert await evaluate("!form().querySelector('.ph img')&&form().querySelector('.accessory-preview-card').dataset.accGroup==='masks'")
+                    await click('.accessory-preview-card')
+                    await until("!!document.querySelector('.accessory-no-photo')")
+                    await click('.accessory-no-photo')
+                    await until("!!form().querySelector('.accessory-selected')")
+                    assert await evaluate("!form().querySelector('.ph img')&&!form().querySelector('.accessory-attach').disabled")
+                    await evaluate("chooseCat('Аксессуары');chooseSub('Украшения');form().querySelector('.accessory-open').click()")
+                    await until("!!document.querySelector('.acc-card:not(.acc-cat) img')")
+                    if os.getenv('KP_SCREENSHOT_DIR'):
+                        await until("document.querySelector('.acc-card:not(.acc-cat) img').naturalWidth>0")
+                        await asyncio.sleep(.5)
+                        pathlib.Path(os.environ['KP_SCREENSHOT_DIR'],'listing_accessories.png').write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                    await evaluate("window.accName=document.querySelector('.acc-card:not(.acc-cat) b').textContent;document.querySelector('.acc-card:not(.acc-cat)').click()")
+                    await until("!!document.querySelector('.accessory-use-photo')")
+                    await evaluate("document.querySelector('.accessory-use-photo').click()")
+                    await until("form().querySelector('.ph img') && description().includes(accName)")
+                    assert await evaluate("description().startsWith('Куплю ')")
+                    await evaluate("chooseCat('Бизнесы');clickText('.kindpick button','Продам')")
+                    assert await evaluate("!description().includes(accName) && description().includes('бизнес') && !form().querySelector('.ph img')")
+                    await evaluate("""(()=>{const inpt=form().querySelector('input[placeholder="Начни вводить бизнес"]');inpt.value=BIZ_LIST[0];inpt.dispatchEvent(new Event('input'));form().querySelector('.veh-item').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));const loc=form().querySelector('[aria-label="Местоположение"]');loc.value='Батырево';loc.dispatchEvent(new Event('input'));const income=form().querySelector('[aria-label="Доход"]');income.value='100000';income.dispatchEvent(new Event('input'));})()""")
+                    assert await evaluate("description().includes('Доход: 100000')&&description().includes('Местоположение: Батырево')&&!description().includes(accName)")
+                    await evaluate("""(()=>{for(const [label,value] of [['Расходы','25000'],['Причина продажи','Смена бизнеса'],['Преимущества','Удобная локация'],['Что входит в продажу','Игровое имущество']]){const field=form().querySelector('[aria-label="'+label+'"]');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}))}})()""")
+                    assert await evaluate("['Расходы: 25000','Причина продажи: Смена бизнеса','Преимущества: Удобная локация','Что входит в продажу: Игровое имущество'].every(s=>description().includes(s))&&description().length<=400")
+                    await evaluate("form().querySelector('.description-template').click()")
+                    await until("!form().querySelector('.description-template').disabled")
+                    assert await evaluate("description().startsWith('Продам бизнес')&&description().includes('Батырево')&&description().includes('25000')&&!description().includes(accName)")
+                    if os.getenv('KP_SCREENSHOT_DIR'):
+                        await evaluate("form().querySelector('.biz-detail-grid').scrollIntoView({block:'center'})")
+                        pathlib.Path(os.environ['KP_SCREENSHOT_DIR'],'listing_business.png').write_bytes(base64.b64decode((await cdp('Page.captureScreenshot',format='png'))['data']))
+                    for width in (320,390,768):
+                        await cdp('Emulation.setDeviceMetricsOverride',width=width,height=844,deviceScaleFactor=1,mobile=True)
+                        assert await evaluate("form().scrollWidth<=form().clientWidth+1")
+                    await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                    # Publish through the real multipart API (isolated test account/database).
+                    await evaluate("""window.previewListing=()=>{const p=form().querySelector('input[placeholder="Например: 5.200.000"]');p.value='500000';p.dispatchEvent(new Event('input',{bubbles:true}));form().querySelector('.dock button').click()};previewListing()""")
+                    await until("!!form().querySelector('.listing-preview')")
+                    await evaluate("form().querySelector('.chk input').click();form().querySelector('.cf-acts button:last-child').click()")
+                    await until("form().querySelector('.top h2').textContent==='Готово'")
+                    ad_row=bot.q('SELECT category,subcategory,kind FROM ads WHERE user_id=? ORDER BY id DESC LIMIT 1',(seller,),'one')
+                    assert ad_row['category']=='Бизнесы' and ad_row['kind']=='sell',ad_row
+                    await evaluate("form().querySelector('.top button').click()")
+                    await until("!document.querySelector('.listing-form')")
+                    await evaluate("document.querySelector('.nav .add').click()")
+                    await until("!!form()")
+                    await asyncio.sleep(.3)
+                    await evaluate("chooseCat('Аксессуары');chooseSub('Украшения');clickText('.kindpick button','Куплю');form().querySelector('.accessory-open').click()")
+                    await until("!!document.querySelector('.acc-card:not(.acc-cat) img')")
+                    await evaluate("document.querySelector('.acc-card:not(.acc-cat)').click()")
+                    await until("!!document.querySelector('.accessory-use-photo')")
+                    await evaluate("document.querySelector('.accessory-use-photo').click()")
+                    await until("!!form().querySelector('.ph img')")
+                    await evaluate("previewListing()")
+                    await until("!!form().querySelector('.listing-preview img')")
+                    await evaluate("form().querySelector('.chk input').click();form().querySelector('.cf-acts button:last-child').click()")
+                    await until("form().querySelector('.top h2').textContent==='Готово'")
+                    ad_row=bot.q('SELECT category,subcategory,kind FROM ads WHERE user_id=? ORDER BY id DESC LIMIT 1',(seller,),'one')
+                    assert ad_row['category']=='Аксессуары' and ad_row['subcategory']=='Украшения' and ad_row['kind']=='buy',ad_row
+                    await evaluate("form().querySelector('.top button').click()")
+                    await until("!document.querySelector('.listing-form')")
+                    await evaluate("document.querySelector('.nav .add').click()")
+                    await until("!!form()")
+                    await asyncio.sleep(.3)
+                    await evaluate("chooseCat('Аксессуары');chooseSub('Маски');clickText('.kindpick button','Продам');form().querySelector('.accessory-open').click()")
+                    await until("!!document.querySelector('.acc-card:not(.acc-cat) img')")
+                    await evaluate("document.querySelector('.acc-card:not(.acc-cat)').click()")
+                    await until("!!document.querySelector('.accessory-use-photo')")
+                    await evaluate("document.querySelector('.accessory-use-photo').click()")
+                    await until("!!form().querySelector('.ph img')")
+                    await evaluate("previewListing()")
+                    await until("!!form().querySelector('.listing-preview img')")
+                    await evaluate("form().querySelector('.chk input').click();form().querySelector('.cf-acts button:last-child').click()")
+                    await until("form().querySelector('.top h2').textContent==='Готово'")
+                    ad_row=bot.q('SELECT id,category,subcategory,kind FROM ads WHERE user_id=? ORDER BY id DESC LIMIT 1',(seller,),'one')
+                    assert ad_row['category']=='Аксессуары' and ad_row['subcategory']=='Маски' and ad_row['kind']=='sell',ad_row
+                    aid=ad_row['id']
+                    await evaluate("form().querySelector('.top button').click()")
+                    await until("!document.querySelector('.listing-form')")
+                    ok,msg=await bot.approve_ad(stub,bot.get_ad(aid),111)
+                    assert ok,msg
+                    await evaluate("load()")
+                    await until(f"S.ads.some(a=>a.id==={aid})")
+                    await evaluate("goHome()")
+                    search_title=bot.get_ad(aid)['title']
+                    await evaluate(f"(()=>{{const e=document.querySelector('.search input');e.value={json.dumps(search_title)};e.dispatchEvent(new Event('input',{{bubbles:true}}))}})()")
+                    await until(f"filtered().some(a=>a.id==={aid})&&filtered().every(a=>a.title.toLowerCase().includes({json.dumps(search_title.lower())}))")
+                    await evaluate("goHome();go('mine')")
+                    await until(f"S.me.mine.some(a=>a.id==={aid})")
+                    await evaluate(f"[...document.querySelectorAll('#root>.line')].find(e=>e.querySelector('.ttl').textContent==={json.dumps(search_title)}).querySelector('.tools button').click()")
+                    await until("[...document.querySelectorAll('.sheet .top h2')].some(h=>h.textContent.startsWith('Редактировать #'))")
+                    await evaluate("""(()=>{const s=[...document.querySelectorAll('.sheet')].find(s=>s.querySelector('.top h2')?.textContent.startsWith('Редактировать #'));const p=s.querySelector('input[maxlength="80"]');p.value='Маска — проверка редактора';p.dispatchEvent(new Event('input',{bubbles:true}));[...s.querySelectorAll('button')].find(b=>b.textContent==='Сохранить и отправить на проверку').click()})()""")
+                    await until("!([...document.querySelectorAll('.sheet .top h2')].some(h=>h.textContent.startsWith('Редактировать #')))")
+                    assert bot.get_ad(aid)['title']=='Маска — проверка редактора'
+                    await until("[...document.querySelectorAll('#root>.line .ttl')].some(e=>e.textContent==='Маска — проверка редактора')")
+                    # The preceding test submits multiple forms and reloads in a few
+                    # seconds; wait out the real short-window limit before a new action.
+                    await asyncio.sleep(11)
+                    await evaluate("[...document.querySelectorAll('#root>.line')].find(e=>e.querySelector('.ttl').textContent==='Маска — проверка редактора').querySelector('.tools .danger').click()")
+                    await until(f"S.me.mine.some(a=>a.id==={aid}&&a.status==='removed')")
+                    assert bot.get_ad(aid)['status']=='removed'
+                    await evaluate("go('mine')")
+                    await until("Array.from(document.querySelectorAll('.pf-link')).some(b=>b.textContent.includes('Мои сделки'))")
+                    await evaluate("Array.from(document.querySelectorAll('.pf-link')).find(b=>b.textContent.includes('Мои сделки')).click()")
+                    # Several actions are deliberately compressed into seconds; if the
+                    # live limiter protects the route, exercise the visible retry.
+                    await until("document.querySelectorAll('.deal-card').length===1||document.querySelector('.deal-sheet .deal-list')?.textContent.includes('Слишком')")
+                    if not await evaluate("document.querySelectorAll('.deal-card').length===1"):
+                        await asyncio.sleep(11)
+                        await evaluate("[...document.querySelectorAll('.deal-sheet button')].find(b=>b.textContent==='Повторить').click()")
+                    await until("document.querySelectorAll('.deal-card').length===1")
+                    assert await evaluate('window.__errors')==[],await evaluate('window.__errors')
+                    print('Listing category/subcategory, buy/sell publication, accessory image, business context, responsive checks OK')
+                    return
                 assert await evaluate("document.querySelectorAll('.tile').length>=1")
                 if legacy:
                     assert await evaluate("typeof Object.fromEntries==='function' && typeof [].flat==='function' && typeof document.body.replaceChildren==='function' && typeof AbortController==='undefined' && typeof IntersectionObserver==='undefined'")
@@ -133,8 +348,11 @@ async def main():
                 await cdp('Emulation.setEmulatedMedia',features=[{'name':'prefers-reduced-motion','value':'reduce'}])
                 assert await evaluate("getComputedStyle(document.querySelector('.tile')).animationName==='none' && getComputedStyle(document.querySelector('.tile .like')).transitionDuration==='0s'")
                 await cdp('Emulation.setEmulatedMedia',features=[])
-                await evaluate("Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Покупка').click()")
-                assert await evaluate("S.kind==='sell' && S.cat==='Транспорт' && !document.querySelector('.listing-form') && filtered().every(a=>a.kind==='sell' && a.category==='Транспорт')")
+                await evaluate("window.__catBeforeFilter=S.cat;Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Покупают').click()")
+                assert await evaluate("S.kind==='buy' && S.cat===window.__catBeforeFilter && !document.querySelector('.listing-form') && filtered().every(a=>a.kind==='buy')")
+                await evaluate("Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Продают').click();document.querySelector('.catalog-open').click()")
+                await evaluate("Array.from(document.querySelectorAll('.catalog-options button')).find(b=>b.textContent==='Транспорт').click()")
+                await until("S.kind==='sell' && S.cat==='Транспорт' && filtered().every(a=>a.kind==='sell' && a.category==='Транспорт')")
                 await evaluate("document.querySelector('.catalog-vehicle-filter').click()")
                 await until("!!document.querySelector('.catalog-brand[data-make=BMW]')")
                 # Every curated make has a real, decodable local emblem.
@@ -169,10 +387,10 @@ async def main():
                 await evaluate("window.__chosenModel=document.querySelector('.catalog-model').dataset.model;document.querySelector('.catalog-model').click()")
                 await until("S.q===window.__chosenModel&&!document.querySelector('.listing-form')")
                 await evaluate("setTheme('system',false)")
-                await evaluate("Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Продать').click()")
+                await evaluate("openForm(true)")
                 await until("!!document.querySelector('.listing-form')")
                 await evaluate("Array.from(document.querySelectorAll('.listing-form .catpick button')).find(b=>b.textContent==='Транспорт').click();Array.from(document.querySelectorAll('.listing-form .chip')).find(b=>b.textContent==='Эконом').click()")
-                assert await evaluate("document.querySelector('.listing-form input[aria-label=\"Год выпуска\"]').getBoundingClientRect().width>0 && !Array.from(document.querySelectorAll('.listing-form .kindpick button')).some(b=>b.textContent.includes('покупку'))")
+                assert await evaluate("document.querySelector('.listing-form input[aria-label=\"Пробег, км\"]').getBoundingClientRect().width>0 && !Array.from(document.querySelectorAll('.listing-form .kindpick button')).some(b=>b.textContent==='Куплю')")
                 await until("typeof window.__back==='function' && window.__backVisible")
                 await evaluate("window.__back()")
                 await until("!document.querySelector('.listing-form')")
@@ -184,7 +402,7 @@ async def main():
                 for key in ('graphite','paper','slate','custom'):
                     await evaluate(f"setTheme('{key}',false)")
                     await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
-                    signature=await evaluate("""(()=>{const e=window.__auditTile,g=e.closest('.grid'),get=(n,k)=>getComputedStyle(n)[k];return [get(g,'gridTemplateColumns'),get(e,'display'),get(e,'borderRadius'),get(e.querySelector('.price'),'fontFamily'),get(e.querySelector('.ttl'),'fontFamily'),e.querySelector('.like svg').innerHTML]})()""")
+                    signature=await evaluate("""(()=>{const e=window.__auditTile,g=e.closest('.grid'),get=(n,k)=>getComputedStyle(n)[k];return [get(e,'backgroundColor'),get(e,'borderColor'),get(e.querySelector('.price'),'color'),getComputedStyle(document.documentElement).getPropertyValue('--accent')]})()""")
                     signatures.add(json.dumps(signature))
                     assert await evaluate("window.__auditTile.isConnected && document.querySelector('.nav .plus').textContent.trim()==='' && getComputedStyle(window.__auditTile.querySelector('img')).objectFit==='contain'")
                     for w,h in [(320,568),(390,844),(430,932)]:
@@ -216,7 +434,6 @@ async def main():
                 await evaluate("S.favTab='ads';goHome()")
                 print('Design audit: four palettes, badge collisions, toast clearance, viewer rotation and favourites OK')
                 # Hundreds of catalogue image requests are synthetic test traffic.
-                ip_hits.clear()
                 webapp.api_limiter.requests.clear()
                 screenshot_dir=os.getenv('KP_SCREENSHOT_DIR')
                 async def screenshot(name):
@@ -244,7 +461,7 @@ async def main():
                 print('Four country templates, region replacement and JPEG export OK')
                 # The product form uses the same renderer: change the input,
                 # inspect the live canvas and then check the original photo mode.
-                await evaluate("openForm()")
+                await evaluate("document.querySelector('.nav .add').click()")
                 await evaluate("Array.from(document.querySelectorAll('.sheet .catpick button')).find(b=>b.textContent.trim()==='Номера').click()")
                 await evaluate("Array.from(document.querySelectorAll('.sheet button')).find(b=>b.textContent.trim()==='Россия').click()")
                 await evaluate("{const i=document.querySelector('.sheet input[placeholder=\"Введите номер, который продаёте\"]');i.value='A123BC199';i.dispatchEvent(new Event('input',{bubbles:true}));}")
@@ -254,7 +471,7 @@ async def main():
                 await asyncio.sleep(.5)
                 await evaluate("document.querySelector('.listing-form .top button').click()")
                 await asyncio.sleep(.35)
-                await evaluate("openForm()")
+                await evaluate("document.querySelector('.nav .add').click()")
                 await until("document.querySelector('.draft-note')?.textContent.includes('восстановлен')")
                 await until("document.querySelector('.plate-prev canvas')?.getAttribute('aria-label')?.endsWith('199')")
                 await evaluate("Array.from(document.querySelectorAll('.sheet button')).find(b=>b.textContent.trim()==='Своя фотография').click()")
@@ -301,20 +518,20 @@ async def main():
                         await evaluate("go('feed')")
                     await evaluate("S.ads=window.__oldAds;goHome();setTheme('system',false)")
                 # Same listing DOM and data, independently styled detail views.
-                await evaluate("""window.__detailSample={...S.ads[0],title:'Audi RS6 C8',price:'9 800 000 ₽',category:'Транспорт',subcategory:'Премиум',description:'Автомобиль в хорошем состоянии.',vehicle:'Audi RS6 C8',photos:['/carimg/d8860c99bade.jpg'],thumbs:[],car_specs:{year:'2021',mileage:'45000',engine:'4.4 V8',transmission:'АКПП',power:'600',body:'Седан',condition:'Хорошее'}};openAd(window.__detailSample,true)""")
+                await evaluate("""window.__detailSample={...S.ads[0],title:'Audi RS6 C8',price:'9 800 000 ₽',category:'Транспорт',subcategory:'Премиум',description:'Автомобиль в хорошем состоянии.',vehicle:'Audi RS6 C8',photos:['/carimg/d8860c99bade.jpg'],thumbs:[],car_specs:{mileage:'45000',owners:'2'}};openAd(window.__detailSample,true)""")
                 await until("document.querySelector('.ad-detail .car img')?.naturalWidth>0")
                 detail_signatures=set()
                 for key in ('graphite','paper','slate','custom'):
                     await evaluate(f"setTheme('{key}',false)")
                     await asyncio.sleep(.3)
-                    signature=await evaluate("""(()=>{const h=document.querySelector('.ad-heading'),p=h.querySelector('.d-price'),s=document.querySelector('.ad-specs');return [getComputedStyle(h).borderRadius,getComputedStyle(p).fontFamily,getComputedStyle(s).display,getComputedStyle(s).gap,s.querySelector('svg').innerHTML]})()""")
+                    signature=await evaluate("""(()=>{const h=document.querySelector('.ad-heading'),p=h.querySelector('.d-price'),s=document.querySelector('.ad-specs');return [getComputedStyle(h).backgroundColor,getComputedStyle(p).color,getComputedStyle(s).borderColor,getComputedStyle(document.documentElement).getPropertyValue('--accent')]})()""")
                     detail_signatures.add(json.dumps(signature))
-                    assert await evaluate("""(()=>{const s=document.querySelector('.ad-detail');return s.scrollWidth<=s.clientWidth+1&&s.querySelector('.d-ttl').textContent==='Audi RS6 C8'&&s.querySelector('.d-price').textContent==='9 800 000 ₽'&&getComputedStyle(s.querySelector('.car img')).objectFit==='contain'&&s.querySelector('.ad-specs').textContent.includes('4.4 V8')})()""")
+                    assert await evaluate("""(()=>{const s=document.querySelector('.ad-detail');return s.scrollWidth<=s.clientWidth+1&&s.querySelector('.d-ttl').textContent==='Audi RS6 C8'&&s.querySelector('.d-price').textContent==='9 800 000 ₽'&&getComputedStyle(s.querySelector('.car img')).objectFit==='contain'&&s.querySelector('.ad-specs').textContent.includes('45000')})()""")
                     await screenshot('detail_'+key+'.png')
                 assert len(detail_signatures)==4,detail_signatures
                 await evaluate("document.querySelector('.ad-detail .top button').click();setTheme('system',false)")
                 await until("!document.querySelector('.ad-detail')")
-                print('Four distinct card and detail design signatures; unchanged listing data OK')
+                print('Four distinct palettes with common card/detail layout; unchanged listing data OK')
                 await evaluate("document.querySelector('.theme-btn').click()")
                 await until("document.querySelectorAll('.theme-choice').length===5")
                 logo_sources=set()
@@ -348,7 +565,6 @@ async def main():
                 await screenshot('themes.png')
                 # The full smoke flow intentionally bursts through many API calls.
                 # Reset only the isolated test server limiter before reloading.
-                ip_hits.clear()
                 webapp.api_limiter.requests.clear()  # isolated synthetic test traffic only
                 await cdp('Page.navigate',url=base)
                 await until("typeof S!=='undefined' && S.loaded && document.documentElement.dataset.theme==='graphite'")
@@ -400,6 +616,8 @@ async def main():
                 await evaluate("setTheme('graphite',false)")
                 await evaluate("S.me.profile.verified=false;S.me.profile.privilege='';S.me.profile.name='Browser Test';mineView();mountBell()")
                 await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
+                # The profile/theme/music stress cycle is another independent synthetic scenario.
+                webapp.api_limiter.requests.clear()
                 await evaluate("Array.from(document.querySelectorAll('.pf-link')).find(b=>b.textContent.includes('Мои сделки')).click()")
                 await until("document.querySelectorAll('.deal-card').length===1")
                 await asyncio.sleep(.35)
@@ -409,14 +627,13 @@ async def main():
                     await asyncio.sleep(.15)
                     layout=await evaluate("""({width:innerWidth,doc:document.documentElement.scrollWidth,sheet:document.querySelector('.sheet').scrollWidth,client:document.querySelector('.sheet').clientWidth})""")
                     assert layout['doc']<=layout['width']+1 and layout['sheet']<=layout['client']+1,layout
-                    assert await evaluate("""(()=>{const s=document.querySelector('.deal-sheet');s.scrollTop=s.scrollHeight;const r=s.getBoundingClientRect();return Math.abs(r.height-visualViewport.height)<2&&Math.abs(r.top-visualViewport.offsetTop)<2&&[...s.querySelectorAll('.deal-actions button')].every(b=>{const x=b.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1&&x.bottom<=r.bottom+1&&x.top>=r.top})})()"""),layout
+                    assert await evaluate("""(()=>{const s=document.querySelector('.deal-sheet');s.scrollTop=s.scrollHeight;const r=s.getBoundingClientRect(),v=visualViewport;const fits=innerWidth>=900?r.top>=v.offsetTop-1&&r.bottom<=v.offsetTop+v.height+1&&r.left>=0&&r.right<=innerWidth:Math.abs(r.height-v.height)<2&&Math.abs(r.top-v.offsetTop)<2;return fits&&[...s.querySelectorAll('.deal-actions button')].every(b=>{const x=b.getBoundingClientRect();return x.left>=r.left-1&&x.right<=r.right+1&&x.bottom<=r.bottom+1&&x.top>=r.top})})()"""),layout
                     print(f'{w}x{h}: layout OK')
                 await evaluate("document.querySelector('.deal-actions .btn').click()")
                 await until("document.querySelector('.deal-status').textContent.includes('Передача')")
                 assert bot.q('SELECT status FROM deals WHERE ad_id=?',(ad['id'],),'one')['status']=='handed_over'
                 await evaluate("document.querySelector('.deal-sheet .top button').click()")
                 await asyncio.sleep(.4)
-                ip_hits.clear()
                 webapp.api_limiter.requests.clear()  # separate synthetic contact flow
                 await evaluate(f"openAd(S.ads.find(a=>a.id==={plate_ad['id']}))")
                 await until("!!document.querySelector('.seller')")
