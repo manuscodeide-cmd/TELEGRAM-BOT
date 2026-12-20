@@ -133,7 +133,7 @@ async def main():
                 await cdp('Emulation.setEmulatedMedia',features=[{'name':'prefers-reduced-motion','value':'reduce'}])
                 assert await evaluate("getComputedStyle(document.querySelector('.tile')).animationName==='none' && getComputedStyle(document.querySelector('.tile .like')).transitionDuration==='0s'")
                 await cdp('Emulation.setEmulatedMedia',features=[])
-                await evaluate("Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Купить').click()")
+                await evaluate("Array.from(document.querySelectorAll('.kinds button')).find(b=>b.textContent==='Покупка').click()")
                 assert await evaluate("S.kind==='sell' && S.cat==='Транспорт' && !document.querySelector('.listing-form') && filtered().every(a=>a.kind==='sell' && a.category==='Транспорт')")
                 await evaluate("document.querySelector('.catalog-vehicle-filter').click()")
                 await until("!!document.querySelector('.catalog-brand[data-make=BMW]')")

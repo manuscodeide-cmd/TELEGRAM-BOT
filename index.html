@@ -3094,7 +3094,7 @@ function accCatalog(onPick,subcat){
       h('div',{class:'catalog-model-copy'},h('b',{},ACC_CATS[c]||c),h('small',{},ACC_BY_C[c].length+' '+plural(ACC_BY_C[c].length,['предмет','предмета','предметов']))))}
   function draw(){const query=q.value.trim().toLowerCase();
     if(!query&&!cur){results.replaceChildren(h('div',{class:'catalog-toolbar'},h('b',{},'Выбери категорию'),h('small',{},ACC_LIST.length+' '+plural(ACC_LIST.length,['аксессуар','аксессуара','аксессуаров']))),
-      h('div',{class:'catalog-model-grid'},cats.map(catCard))));return}
+      h('div',{class:'catalog-model-grid'},cats.map(catCard)));return}
     const pool=allow?cats.reduce((a,c)=>(ACC_BY_C[c]||[]).forEach(x=>a.push(x)),[]):ACC_LIST;
     const list=(query?pool.filter(x=>(x.n+' '+x.w).toLowerCase().includes(query)):(ACC_BY_C[cur]||[]).filter(x=>!allow||allow.includes(x.c)));
     const back=h('button',{class:'catalog-back',type:'button',onclick:()=>{cur='';q.value='';draw();s.sh.scrollTop=0}},svg('back'),'Все категории');
