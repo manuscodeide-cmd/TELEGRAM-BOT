@@ -759,6 +759,10 @@ async def start(B, bot, port):
         return resp
 
     async def health(request):
+        # Только локальный монитор (bot.py стучится на 127.0.0.1):
+        # снаружи /health не отвечает, чтобы его не спамили.
+        if request.remote not in ("127.0.0.1", "::1"):
+            raise web.HTTPNotFound()
         return web.json_response({"ok": True, "service": "doska"})
 
     async def app_version(request):
