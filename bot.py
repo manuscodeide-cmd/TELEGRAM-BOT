@@ -3125,6 +3125,9 @@ async def health_monitor_loop():
 
 
 # ======================= ЗАПУСК =======================
+_WEB_RUNNER = None
+
+
 async def main():
     if not BOT_TOKEN:
         raise SystemExit("Не задан BOT_TOKEN")
@@ -3151,11 +3154,21 @@ async def main():
     guard = Guard()
     dp.message.outer_middleware(guard)
     dp.callback_query.outer_middleware(guard)
+    # При перезапуске main() в том же процессе router уже привязан к старому
+    # Dispatcher — иначе aiogram падает с «Router is already attached».
+    router._parent_router = None
     dp.include_router(router)
+    global _WEB_RUNNER
+    if _WEB_RUNNER is not None:
+        try:
+            await _WEB_RUNNER.cleanup()
+        except Exception:
+            pass
+        _WEB_RUNNER = None
     web_ok = False
     import webapp
     try:
-        await webapp.start(sys.modules[__name__], bot, PORT)
+        _WEB_RUNNER = await webapp.start(sys.modules[__name__], bot, PORT)
         web_ok = True
     except Exception:
         logging.exception("Mini App не запустился, бот продолжит работу без него")
