@@ -25,6 +25,8 @@ async def main():
     runner = await webapp.start(bot, stub, port)
     # Each synthetic scenario represents a separate user session; reset only
     # the isolated in-process server counters, never production protection.
+    ip_guard = next(m for m in runner.app.middlewares if m.__name__ == "ip_guard")
+    ip_hits = inspect.getclosurevars(ip_guard).nonlocals["IP_HITS"]
     seller, buyer = 91001, 91002
     for uid in (seller, buyer):
         bot.q('INSERT INTO users(user_id,access,rules_accepted,first_seen,last_seen) VALUES(?,1,1,0,0)', (uid,))
@@ -434,6 +436,7 @@ async def main():
                 await evaluate("S.favTab='ads';goHome()")
                 print('Design audit: four palettes, badge collisions, toast clearance, viewer rotation and favourites OK')
                 # Hundreds of catalogue image requests are synthetic test traffic.
+                ip_hits.clear()
                 webapp.api_limiter.requests.clear()
                 screenshot_dir=os.getenv('KP_SCREENSHOT_DIR')
                 async def screenshot(name):
@@ -565,6 +568,7 @@ async def main():
                 await screenshot('themes.png')
                 # The full smoke flow intentionally bursts through many API calls.
                 # Reset only the isolated test server limiter before reloading.
+                ip_hits.clear()
                 webapp.api_limiter.requests.clear()  # isolated synthetic test traffic only
                 await cdp('Page.navigate',url=base)
                 await until("typeof S!=='undefined' && S.loaded && document.documentElement.dataset.theme==='graphite'")
@@ -634,6 +638,7 @@ async def main():
                 assert bot.q('SELECT status FROM deals WHERE ad_id=?',(ad['id'],),'one')['status']=='handed_over'
                 await evaluate("document.querySelector('.deal-sheet .top button').click()")
                 await asyncio.sleep(.4)
+                ip_hits.clear()
                 webapp.api_limiter.requests.clear()  # separate synthetic contact flow
                 await evaluate(f"openAd(S.ads.find(a=>a.id==={plate_ad['id']}))")
                 await until("!!document.querySelector('.seller')")
