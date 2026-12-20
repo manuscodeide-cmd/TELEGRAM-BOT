@@ -113,6 +113,7 @@ def track_wav():
 
 def ad_form(photos=1, **kw):
     f = FormData()
+    f._is_multipart = True  # Browser FormData remains multipart even without files.
     base = dict(kind="sell", category="Скины", subcategory="Обычные",
                 title="Тестовое объявление", price="1000000",
                 description="Очень хорошее состояние, всё работает",
@@ -193,6 +194,40 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(old["wear"], "")
         self.assertEqual(old["tuning"], "")
         await self.post_ad(uid=57604, expect=400, title="BMW неверный год", car_specs='{"year":"abc"}', **params)
+
+    async def test_category_description_api(self):
+        payload = dict(category='Бизнесы', subcategory='АЗС', kind='sell', item='АЗС №12', price=500000,
+                       facts=dict(location='Батырево', income='100000', expenses='25000', reason='Смена бизнеса',
+                                  advantages='Удобная локация', included='Игровое имущество', tuning='Чужие данные'))
+        code, result = await self.api('post', '/api/listing/description', uid=57901, json=payload)
+        self.assertEqual(code, 200, result)
+        self.assertEqual(result['engine'], 'template')
+        for value in ('Продам бизнес', 'АЗС №12', 'Батырево', '100000', '25000', 'Смена бизнеса', 'Удобная локация', 'Игровое имущество'):
+            self.assertIn(value, result['description'])
+        self.assertNotIn('Чужие данные', result['description'])
+        code, result = await self.api('post', '/api/listing/description', uid=57901, json=dict(payload, category='Аксессуары', subcategory='Очки', kind='buy', item='Очки'))
+        self.assertEqual(code, 200, result)
+        self.assertTrue(result['description'].startswith('Куплю Очки'))
+        self.assertNotIn('Батырево', result['description'])
+        code, _ = await self.api('post', '/api/listing/description', uid=57901, json=dict(payload, category='Аксессуары', subcategory='Дома'))
+        self.assertEqual(code, 400)
+        async with self.sess.post(BASE+'/api/listing/description', json=payload) as response:
+            self.assertEqual(response.status, 401)
+
+    async def test_edit_listing_without_optional_photo(self):
+        uid = 57910
+        ad = await self.post_ad(uid=uid, photos=0, kind='buy', category='Аксессуары', subcategory='Очки')
+        aid = ad['id']
+        data = FormData()
+        for key, value in dict(id=aid, kind='buy', category='Аксессуары', subcategory='Очки',
+                               title='Куплю игровые очки', price='500000', description='Ищу игровые очки в хорошем состоянии',
+                               contact='@tester', nick='Test_Player', photos='[]').items():
+            data.add_field(key, str(value))
+        # Force the same multipart format used by the browser editor.
+        data._is_multipart = True
+        code, result = await self.api('post', '/api/ad/update', uid=uid, data=data)
+        self.assertEqual(code, 200, result)
+        self.assertEqual(json.loads(bot.get_ad(aid)['photos']), [])
 
     async def test_verified_contact(self):
         await self.post_ad(phone='@someoneelse',expect=400)
@@ -330,8 +365,10 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.status,401)
 
     async def test_full_flow_and_reviews(self):
-        async with self.sess.get(BASE + "/health") as r:
+        async with self.sess.get(BASE + "/") as r:
             self.assertEqual(r.status, 200)
+        async with self.sess.get(BASE + "/health") as r:
+            self.assertEqual(r.status, 404)
 
         # продавец подаёт объявление -> модерация -> активно
         d = await self.post_ad(uid=5000, title="Скин для теста отзывов")

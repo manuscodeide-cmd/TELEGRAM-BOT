@@ -2991,16 +2991,18 @@ def _mem_usage():
 
 
 async def _web_alive():
-    """True, если Mini App отвечает на /health по локальному порту."""
+    """True, если Mini App слушает локальный порт (TCP connect).
+
+    HTTP-эндпоинт /health убран совсем — монитор проверяет только факт,
+    что сервер принимает соединения."""
     try:
         r, w = await asyncio.wait_for(asyncio.open_connection("127.0.0.1", PORT), 3)
+        w.close()
         try:
-            w.write(b"GET /health HTTP/1.0\r\nHost: localhost\r\n\r\n")
-            await w.drain()
-            head = await asyncio.wait_for(r.read(200), 3)
-            return b" 200" in head.split(b"\r\n", 1)[0]
-        finally:
-            w.close()
+            await w.wait_closed()
+        except Exception:
+            pass
+        return True
     except Exception:
         return False
 
@@ -3015,10 +3017,10 @@ async def _monitor_tick(state):
         now0 = time.time()
         if now0 - state.get("web", 0) >= MON_WEB_COOLDOWN:
             state["web"] = now0
-            log_event("🚨 мониторинг сервера\n\nMini App не отвечает на /health — "
+            log_event("🚨 мониторинг сервера\n\nMini App не отвечает — "
                       "возможно, веб-сервер упал или завис. Бот продолжает работать.", keep=True)
         detail.append("Mini App: НЕТ ОТВЕТА")
-        problems.append(("web", "Mini App не отвечает на /health"))
+        problems.append(("web", "Mini App не отвечает"))
     else:
         state["web"] = 0.0
         detail.append("Mini App: ок")

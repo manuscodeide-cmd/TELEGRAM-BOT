@@ -758,13 +758,6 @@ async def start(B, bot, port):
         resp.headers["Cache-Control"] = "no-cache"
         return resp
 
-    async def health(request):
-        # Только локальный монитор (bot.py стучится на 127.0.0.1):
-        # снаружи /health не отвечает, чтобы его не спамили.
-        if request.remote not in ("127.0.0.1", "::1"):
-            raise web.HTTPNotFound()
-        return web.json_response({"ok": True, "service": "doska"})
-
     async def app_version(request):
         # Версия = хэш index.html: меняется при каждом деплое — клиент ловит обновления
         try:
@@ -3645,7 +3638,7 @@ async def start(B, bot, port):
         web.post("/api/listing/description", describe_listing),
         web.get("/api/prices/{id}", price_history),
         web.get("/api/admin/errors", errors_list),
-        web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/biz_full.js", biz_full), web.get("/acc_db.js", acc_db), web.get("/catalog", catalog), web.get("/accessories/{cat}/{name}", accimg_file), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/carimg/biz/{name}", carimg_biz_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/logo/{theme}.svg", theme_logo), web.get("/u/{name}", photo), web.get("/track/{name}", track_file), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
+        web.get("/", index), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/biz_full.js", biz_full), web.get("/acc_db.js", acc_db), web.get("/catalog", catalog), web.get("/accessories/{cat}/{name}", accimg_file), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/carimg/biz/{name}", carimg_biz_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/logo/{theme}.svg", theme_logo), web.get("/u/{name}", photo), web.get("/track/{name}", track_file), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
         web.get("/api/me", me), web.post("/api/profile", profile_update), web.post("/api/theme", theme_update), web.post("/api/key", key_check), web.post("/api/rules", rules_accept), web.post("/api/avatar", avatar_upload), web.post("/api/profile/track", track_update), web.delete("/api/profile/track", track_delete), web.get("/api/users/{uid}", user_profile),
         web.post("/api/ads", create), web.post("/api/ad/update", ad_update), web.post("/api/tear", tear), web.post("/api/deal/intent", deal_intent), web.post("/api/promote", promote), web.post("/api/ad/remove", ad_remove), web.post("/api/sold", sold), web.get("/api/coins", coins_get), web.post("/api/coins/bonus", coins_bonus), web.post("/api/owner/coins", owner_coins_grant), web.post("/api/casino/dice", casino_dice), web.post("/api/casino", casino_spin),
         web.post("/api/search/sub", search_sub), web.get("/api/activity", activity_list),
