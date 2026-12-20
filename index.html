@@ -414,6 +414,9 @@ html[data-theme] .search input{background:none;border:0}
 .chip{flex:none;padding:8px 14px;border-radius:999px;background:var(--surface);border:1px solid var(--line);font-size:13px;font-weight:600;color:var(--text);transition:all .15s}
 .catsbar .chip{display:inline-flex;align-items:center;gap:6px}
 .catsbar .chip svg{width:15px;height:15px;display:block;flex:none}
+.catsbar .chips.subs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+.catsbar .chips.subs::-webkit-scrollbar{display:none}
+.catsbar .chips.subs .chip{flex:none;white-space:nowrap}
 .rq .chip{display:inline-flex;align-items:center;gap:5px;max-width:190px}
 .rq .chip .rq-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rq-x{display:inline-flex;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;color:inherit;opacity:.55;flex:none}
@@ -2262,10 +2265,11 @@ function drawChips(){
   open.replaceChildren(svg(catIcon(S.cat)),S.cat?catLabel(S.cat):'Каталог');
   const subs=S.cat==='Бизнесы'?BIZ_TYPES:(CAT_SUBS[S.cat]||[]);
   chipsEl.replaceChildren();
+  chipsEl.className='chips'+(subs.length?' subs':'');
   if(subs.length){
-    const select=h('select',{'aria-label':'Подкатегория',onchange:e=>{S.sub=e.target.value;saved();S.shown=20;drawList()}},
-      h('option',{value:''},'Все подкатегории'),...subs.map(v=>h('option',{value:v,selected:S.sub===v},v)));
-    chipsEl.append(select)
+    const pick=v=>{S.sub=v;saved();S.shown=20;drawChips();drawList()};
+    chipsEl.append(h('button',{type:'button',class:'chip'+(S.sub?'':' on'),'aria-label':'Все подкатегории',onclick:()=>pick('')},'Все'));
+    subs.forEach(v=>chipsEl.append(h('button',{type:'button',class:'chip'+(S.sub===v?' on':''),'aria-label':v,onclick:()=>pick(v)},v)));
   }else{
     for(const [k,label] of [['new','Новые'],['pop','Популярные']]){
       chipsEl.append(h('button',{class:'chip'+(S.sort===k?' on':''),type:'button',onclick:()=>{
