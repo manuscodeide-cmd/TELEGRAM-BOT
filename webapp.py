@@ -671,7 +671,7 @@ async def start(B, bot, port):
     async def accimg_file(request):
         cat = request.match_info["cat"]
         name = request.match_info["name"]
-        if cat not in ("glasses", "masks", "hats", "hairstyles", "jewelry", "watches", "backpacks", "bags", "other"):
+        if cat not in ("glasses", "masks", "hats", "hairstyles", "jewelry", "watches", "backpacks", "bags", "armor", "other"):
             return web.Response(status=404)
         if not re.fullmatch(r"[\wа-яА-ЯёЁ.-]+\.(?:png|jpg|jpeg|webp)", name):
             return web.Response(status=404)
