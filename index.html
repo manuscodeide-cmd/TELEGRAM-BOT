@@ -1695,7 +1695,7 @@ const CATS=[
  {v:'Недвижимость',l:'Недвижимость',subs:['Дома','Квартиры','Гаражи','Огороды','Киоски']},
  {v:'Бизнесы',l:'Бизнесы',subs:[]},
  {v:'Номера',l:'Номера',subs:['Беларусь','Россия','Украина','Казахстан','Кастомные']},
- {v:'Аксессуары',l:'Аксессуары',subs:['Шапки и головные уборы','Маски','Очки','Часы','Украшения','Бронежилеты и защита','Сумки и рюкзаки','Прочие']},
+ {v:'Аксессуары',l:'Аксессуары',subs:['Шапки и головные уборы','Маски','Очки','Часы','Украшения','Сумки и рюкзаки','Прочие']},
  {v:'Скины',l:'Скины',subs:['Обычные','Редкие','Эксклюзивные']},
  {v:'Кейсы',l:'Кейсы',subs:['Форсаж','Тёмные дела','Велесова ночь 1','Велесова ночь 2','Оперской','Новогодний','Чёрное золото','Охотничий','Египетская сила','Рождественский экспресс','Путь воина','Пиратский','Проклятие Велеса','Бандитский','Тихая роскошь','Мандариновый кейс','Ледокол']},
  {v:'Прочее',l:'Прочее',subs:['Инструменты','Для крафта','Другое']},
@@ -2993,12 +2993,12 @@ const bizIcon=t=>BIZ_EMOJI[bizTypeOf(t)]||'🏪';
 const bizImgOf=t=>{const e=bizEntryOf(t);if(e&&e.img)return e.img;const ty=e&&e.t?e.t:bizTypeOf(t);const k=ty?bizNorm(ty):'';const arr=k?BIZ_IMG2_DB[k]:null;if(arr&&arr.length){let h=0;const s=bizNorm((e&&e.n)||t||'');for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))>>>0;return arr[h%arr.length]}return k?(BIZ_IMG_DB[k]||''):''};
 const bizIconEl=(t,cls)=>{const u=bizImgOf(t);return u?h('img',{src:u,alt:'',class:'biz-emoji-img'+(cls?' '+cls:''),loading:'lazy'}):h('span',{class:'biz-emoji'+(cls?' '+cls:''),style:cls?'':'font-size:18px'},bizIcon(t))};
 /* Аксессуары RADMIR — только предметы, которые есть в игровом магазине (с ценой) */
-const ACC_CATS={glasses:'Очки',masks:'Маски',hats:'Головные уборы',jewelry:'Украшения',watches:'Часы',backpacks:'Рюкзаки',bags:'Сумки',armor:'Бронежилеты и защита',other:'Прочие'};
+const ACC_CATS={glasses:'Очки',masks:'Маски',hats:'Головные уборы',jewelry:'Украшения',watches:'Часы',backpacks:'Рюкзаки',bags:'Сумки',other:'Прочие'};
 const ACC_LIST=(typeof ACC_DB==='object'&&ACC_DB?ACC_DB:[]).filter(x=>x.img);
 const ACC_BY_C={};ACC_LIST.forEach(x=>{(ACC_BY_C[x.c]=ACC_BY_C[x.c]||[]).push(x)});
 /* Подкатегория объявления → группы каталога аксессуаров */
-const SUB2ACC={'Шапки и головные уборы':['hats'],'Маски':['masks'],'Очки':['glasses'],'Часы':['watches'],'Украшения':['jewelry'],'Бронежилеты и защита':['armor'],'Сумки и рюкзаки':['backpacks','bags'],'Прочие':['other']};
-const ACC2SUB={hats:'Шапки и головные уборы',masks:'Маски',glasses:'Очки',watches:'Часы',jewelry:'Украшения',armor:'Бронежилеты и защита',backpacks:'Сумки и рюкзаки',bags:'Сумки и рюкзаки',other:'Прочие'};
+const SUB2ACC={'Шапки и головные уборы':['hats'],'Маски':['masks'],'Очки':['glasses'],'Часы':['watches'],'Украшения':['jewelry'],'Сумки и рюкзаки':['backpacks','bags'],'Прочие':['other']};
+const ACC2SUB={hats:'Шапки и головные уборы',masks:'Маски',glasses:'Очки',watches:'Часы',jewelry:'Украшения',backpacks:'Сумки и рюкзаки',bags:'Сумки и рюкзаки',other:'Прочие'};
 /* Марки авто — из каталога RADMIR (CAR_DB), только реальные машины */
 const MAKE_ALIAS={'daf':'DAF','zil':'ZIL','kamaz':'KAMAZ','kraz':'KrAZ','maz':'MAZ','gmc':'GMC','man':'MAN','liaz':'LiAZ','paz':'PAZ','alfa':'Alfa Romeo','land':'Land Rover','rolls':'Rolls-Royce','rollsroyce':'Rolls-Royce','rolls-royce':'Rolls-Royce','cadilac':'Cadillac','mercedes':'Mercedes-Benz','mercedes-benz':'Mercedes-Benz','mini':'Mini','mitsubithsi':'Mitsubishi','porshe':'Porsche','tayota':'Toyota','cadilas':'Cadillac','infinity':'Infiniti','laza':'Lada','gazel':'GAZ','dmc':'DMC','hummer':'Hummer','citroen':'Citroen','citron':'Citroen','moskvich':'Moskvich','zaz':'ZAZ','luaz':'Luaz','uaz':'UAZ','gaz':'GAZ','lada':'Lada','ig':'IG','harley':'Harley-Davidson','aston':'Aston Martin','acura':'Acura','hyundai':'Hyundai','noble':'Noble','pagani':'Pagani','koenigsegg':'Koenigsegg','austin':'Austin','zeekr':'Zeekr','daewoo':'Daewoo','saab':'Saab','ducati':'Ducati','ktm':'KTM','yamaha':'Yamaha','suzuki':'Suzuki','kawasaki':'Kawasaki','chevrolet':'Chevrolet','bugatti':'Bugatti','mclaren':'McLaren','bentley':'Bentley','lamborghini':'Lamborghini','ferrari':'Ferrari','porsche':'Porsche','bmw':'BMW','audi':'Audi','volvo':'Volvo','peugeot':'Peugeot','jeep':'Jeep','honda':'Honda','ford':'Ford','volkswagen':'Volkswagen','kia':'KIA','skoda':'Skoda','renault':'Renault','mazda':'Mazda','toyota':'Toyota','nissan':'Nissan','subaru':'Subaru','lexus':'Lexus','mitsubishi':'Mitsubishi','tesla':'Tesla','dodge':'Dodge','мотоблок':'Bike'};
 const carMake=n=>{const w=(n||'').trim().split(/\s+/)[0].toLowerCase();if(!w)return'';const c=w.replace(/[^a-zа-я0-9-]/g,'');return MAKE_ALIAS[c]||(c?c[0].toUpperCase()+c.slice(1):'')};
