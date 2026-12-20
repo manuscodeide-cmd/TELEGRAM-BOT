@@ -62,7 +62,7 @@ footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 const $=s=>document.querySelector(s);
 let view='biz';
 const CATS_BIZ=[...new Set(BIZ_FULL.map(x=>x.c))].sort();
-const CATS_ACC={glasses:'Очки',masks:'Маски',hats:'Головные уборы',hairstyles:'Причёски',jewelry:'Украшения',watches:'Часы',backpacks:'Рюкзаки',bags:'Барсетки',other:'Прочие аксессуары'};
+const CATS_ACC={glasses:'Очки',masks:'Маски',hats:'Головные уборы',hairstyles:'Причёски',jewelry:'Украшения',watches:'Часы',backpacks:'Рюкзаки',bags:'Барсетки',belts:'Ремни',scarves:'Шарфы и галстуки',back:'Предметы на спину',hands:'Ручные предметы',cases:'Кейсы',bp:'Боевые пропуски',events:'Ивенты и события',other:'Прочие аксессуары'};
 const CATS_ACC_L=Object.entries(CATS_ACC);
 function cityList(){const s=new Set();BIZ_FULL.forEach(x=>{if(x.l&&x.l!=='Не указано')s.add(x.l)});return[...s].sort()}
 function fillSel(){$('#fcity').innerHTML='<option value="">Все города</option>'+cityList().map(c=>`<option>${c}</option>`).join('');
