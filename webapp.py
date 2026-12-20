@@ -660,7 +660,7 @@ async def start(B, bot, port):
 
     async def acc_db(request):
         resp = web.FileResponse(ACC_DB_PATH)
-        resp.headers["Cache-Control"] = "public, max-age=3600"
+        resp.headers["Cache-Control"] = "no-store"   # пути к фото меняются при перекатегоризации — кэш опасен
         return resp
 
     async def catalog(request):
