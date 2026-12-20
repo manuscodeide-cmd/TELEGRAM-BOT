@@ -238,8 +238,8 @@ async def main():
                     assert await evaluate("!description().includes(accName) && description().includes('бизнес') && !form().querySelector('.ph img')")
                     await evaluate("""(()=>{const inpt=form().querySelector('input[placeholder="Начни вводить бизнес"]');inpt.value=BIZ_LIST[0];inpt.dispatchEvent(new Event('input'));form().querySelector('.veh-item').dispatchEvent(new MouseEvent('mousedown',{bubbles:true}));const loc=form().querySelector('[aria-label="Местоположение"]');loc.value='Батырево';loc.dispatchEvent(new Event('input'));const income=form().querySelector('[aria-label="Доход"]');income.value='100000';income.dispatchEvent(new Event('input'));})()""")
                     assert await evaluate("description().includes('Доход: 100000')&&description().includes('Местоположение: Батырево')&&!description().includes(accName)")
-                    await evaluate("""(()=>{for(const [label,value] of [['Расходы','25000'],['Причина продажи','Смена бизнеса'],['Преимущества','Удобная локация'],['Что входит в продажу','Игровое имущество']]){const field=form().querySelector('[aria-label="'+label+'"]');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}))}})()""")
-                    assert await evaluate("['Расходы: 25000','Причина продажи: Смена бизнеса','Преимущества: Удобная локация','Что входит в продажу: Игровое имущество'].every(s=>description().includes(s))&&description().length<=400")
+                    await evaluate("""(()=>{for(const [label,value] of [['Расходы','25000'],['Причина продажи','Смена бизнеса'],['Преимущества','Удобная локация']]){const field=form().querySelector('[aria-label="'+label+'"]');field.value=value;field.dispatchEvent(new Event('input',{bubbles:true}))}})()""")
+                    assert await evaluate("['Расходы: 25000','Причина продажи: Смена бизнеса','Преимущества: Удобная локация'].every(s=>description().includes(s))&&description().length<=400")
                     await evaluate("form().querySelector('.description-template').click()")
                     await until("!form().querySelector('.description-template').disabled")
                     assert await evaluate("description().startsWith('Продам бизнес')&&description().includes('Батырево')&&description().includes('25000')&&!description().includes(accName)")
@@ -437,7 +437,7 @@ async def main():
                 print('Design audit: four palettes, badge collisions, toast clearance, viewer rotation and favourites OK')
                 # Hundreds of catalogue image requests are synthetic test traffic.
                 ip_hits.clear()
-                webapp.api_limiter.requests.clear()
+                webapp.api_limiter.requests.clear();webapp.HITS.clear()
                 screenshot_dir=os.getenv('KP_SCREENSHOT_DIR')
                 async def screenshot(name):
                     if screenshot_dir:
@@ -569,7 +569,7 @@ async def main():
                 # The full smoke flow intentionally bursts through many API calls.
                 # Reset only the isolated test server limiter before reloading.
                 ip_hits.clear()
-                webapp.api_limiter.requests.clear()  # isolated synthetic test traffic only
+                webapp.api_limiter.requests.clear();webapp.HITS.clear()  # isolated synthetic test traffic only
                 await cdp('Page.navigate',url=base)
                 await until("typeof S!=='undefined' && S.loaded && document.documentElement.dataset.theme==='graphite'")
                 await until("!document.getElementById('splash')")
@@ -621,7 +621,7 @@ async def main():
                 await evaluate("S.me.profile.verified=false;S.me.profile.privilege='';S.me.profile.name='Browser Test';mineView();mountBell()")
                 await cdp('Emulation.setDeviceMetricsOverride',width=390,height=844,deviceScaleFactor=1,mobile=True)
                 # The profile/theme/music stress cycle is another independent synthetic scenario.
-                webapp.api_limiter.requests.clear()
+                webapp.api_limiter.requests.clear();webapp.HITS.clear()
                 await evaluate("Array.from(document.querySelectorAll('.pf-link')).find(b=>b.textContent.includes('Мои сделки')).click()")
                 await until("document.querySelectorAll('.deal-card').length===1")
                 await asyncio.sleep(.35)
@@ -639,7 +639,7 @@ async def main():
                 await evaluate("document.querySelector('.deal-sheet .top button').click()")
                 await asyncio.sleep(.4)
                 ip_hits.clear()
-                webapp.api_limiter.requests.clear()  # separate synthetic contact flow
+                webapp.api_limiter.requests.clear();webapp.HITS.clear()  # separate synthetic contact flow
                 await evaluate(f"openAd(S.ads.find(a=>a.id==={plate_ad['id']}))")
                 await until("!!document.querySelector('.seller')")
                 assert await evaluate("!document.body.innerText.includes('Запросить сделку')")

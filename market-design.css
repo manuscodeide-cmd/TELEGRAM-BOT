@@ -44,7 +44,7 @@ html[data-theme] .market-app .btn {min-height:44px;font-weight:700;letter-spacin
 html[data-theme] .market-app .btn.sm {min-height:36px;font-size:13px}
 html[data-theme] .market-app :where(.btn,.sbtn,.chip,.catalog-open,.ib):active {transform:translateY(1px)}
 html[data-theme] .market-app .f :where(input:not([type=checkbox]):not([type=range]),textarea,select) {border-radius:var(--market-radius-small);min-height:46px;line-height:1.4;border:1px solid var(--line);background:var(--surface);padding:12px;box-shadow:none}
-html[data-theme] .market-app .f textarea {min-height:116px;resize:vertical}
+html[data-theme] .market-app .f textarea {min-height:116px;resize:none}
 html[data-theme] .market-app .f label {font-size:13px;color:var(--text);font-weight:650;line-height:1.45}
 html[data-theme] .market-app .f .hint {color:var(--muted);font-size:12px;line-height:1.5}
 html[data-theme] .market-app .card,html[data-theme] .market-app .profile-box,html[data-theme] .market-app .prof,html[data-theme] .market-app .deal-card,html[data-theme] .market-app .line,html[data-theme] .market-app .listing-form div.sec {border-radius:var(--market-radius);border:1px solid var(--line);background:var(--surface);box-shadow:none;min-width:0}

@@ -198,11 +198,11 @@ class TestE2E(unittest.IsolatedAsyncioTestCase):
     async def test_category_description_api(self):
         payload = dict(category='Бизнесы', subcategory='АЗС', kind='sell', item='АЗС №12', price=500000,
                        facts=dict(location='Батырево', income='100000', expenses='25000', reason='Смена бизнеса',
-                                  advantages='Удобная локация', included='Игровое имущество', tuning='Чужие данные'))
+                                  advantages='Удобная локация', tuning='Чужие данные'))
         code, result = await self.api('post', '/api/listing/description', uid=57901, json=payload)
         self.assertEqual(code, 200, result)
         self.assertEqual(result['engine'], 'template')
-        for value in ('Продам бизнес', 'АЗС №12', 'Батырево', '100000', '25000', 'Смена бизнеса', 'Удобная локация', 'Игровое имущество'):
+        for value in ('Продам бизнес', 'АЗС №12', 'Батырево', '100000', '25000', 'Смена бизнеса', 'Удобная локация'):
             self.assertIn(value, result['description'])
         self.assertNotIn('Чужие данные', result['description'])
         code, result = await self.api('post', '/api/listing/description', uid=57901, json=dict(payload, category='Аксессуары', subcategory='Очки', kind='buy', item='Очки'))

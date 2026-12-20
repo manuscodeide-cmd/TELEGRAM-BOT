@@ -3371,7 +3371,7 @@ function openForm(saleOnly=false){
     return L.join('\n')};
   let selectedBiz='';
   const bizPick=vehiclePicker('',applyBiz,BIZ_LIST,'Начни вводить бизнес',v=>bizIconEl(v));
-  const bizDetails=[['location','Местоположение'],['income','Доход'],['expenses','Расходы'],['reason','Причина продажи'],['advantages','Преимущества'],['included','Что входит в продажу']];
+  const bizDetails=[['location','Местоположение'],['income','Доход'],['expenses','Расходы'],['reason','Причина продажи'],['advantages','Преимущества']];
   const bizInputs={};
   const bizExtra=h('div',{class:'biz-detail-grid'},bizDetails.map(([key,label])=>{const input=h('input',{type:'text',maxlength:key==='location'?45:50,placeholder:'Необязательно','aria-label':label});bizInputs[key]=input;input.oninput=maybeAuto;return h('div',{'data-biz-detail':key},h('label',{},label),input)}));
   const bizFields=h('div',{class:'sec',style:'display:none'},
