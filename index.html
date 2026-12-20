@@ -3086,7 +3086,7 @@ function accCatalog(onPick,subcat){
   let cur='';
   function card(x){return h('button',{class:'catalog-model acc-card',type:'button',onclick:()=>{s.close();onPick(x)}},
     h('div',{class:'catalog-model-photo'},h('img',{src:x.img,alt:'',loading:'lazy'})),
-    h('div',{class:'catalog-model-copy'},h('b',{},x.n),h('small',{},ACC_CATS[x.c]||x.c),x.p?h('span',{class:'catalog-model-price'},x.p):null))}
+    h('div',{class:'catalog-model-copy'},h('b',{},x.n),h('small',{},ACC_CATS[x.c]||x.c),x.p?h('span',{class:'catalog-model-price'},x.p):null,x.slots?h('span',{class:'catalog-model-price'},'Слотов: '+x.slots):null))}
   function draw(){const query=q.value.trim().toLowerCase();
     if(!query&&!cur){results.replaceChildren(h('div',{class:'catalog-toolbar'},h('b',{},'Выбери категорию'),h('small',{},ACC_LIST.length+' '+plural(ACC_LIST.length,['аксессуар','аксессуара','аксессуаров']))),
       h('div',{class:'catalog-brand-grid'},cats.map(c=>h('button',{type:'button',class:'catalog-brand',onclick:()=>{cur=c;q.value='';draw();s.sh.scrollTop=0}},h('span',{},h('b',{},ACC_CATS[c]||c),h('small',{},ACC_BY_C[c].length+' '+plural(ACC_BY_C[c].length,['шт.','шт.','шт.'])))))));return}
@@ -3290,7 +3290,7 @@ function openForm(saleOnly=false){
     title.value=x.n;
     st.subcat=ACC2SUB[x.c]||x.w||'';subFree.value=st.subcat;
     [...subEl.children].forEach(b=>b.classList.toggle('on',b.textContent===st.subcat));
-    const spec='Категория: '+(ACC_CATS[x.c]||x.c)+(x.p?'\nЦена в магазине: '+x.p:'');
+    const spec='Категория: '+(ACC_CATS[x.c]||x.c)+(x.p?'\nЦена в магазине: '+x.p:'')+(x.slots?'\nСлотов: '+x.slots:'');
     clearAccSpec();
     accSpec=spec;
     desc.value=desc.value?desc.value.replace(/\s+$/,'')+'\n'+spec:spec;
