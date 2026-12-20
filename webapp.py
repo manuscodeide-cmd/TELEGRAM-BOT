@@ -15,6 +15,7 @@ from urllib.parse import parse_qsl
 
 from aiohttp import web
 import deals
+import listing_description
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME_RE = re.compile(r"^[0-9a-f]{32}(_t)?\.jpg$")
@@ -643,6 +644,9 @@ async def start(B, bot, port):
         resp.headers["Cache-Control"] = "no-store"   # WebView не должен держать старую вёрстку вообще
         return resp
 
+    async def market_design(request):
+        return web.FileResponse(os.path.join(HERE, "market-design.css"), headers={"Cache-Control": "no-cache", "Content-Type": "text/css; charset=utf-8"})
+
     async def car_db(request):
         resp = web.FileResponse(CAR_DB_PATH)
         resp.headers["Cache-Control"] = "public, max-age=3600"
@@ -760,8 +764,11 @@ async def start(B, bot, port):
     async def app_version(request):
         # Версия = хэш index.html: меняется при каждом деплое — клиент ловит обновления
         try:
-            with open(os.path.join(HERE, "index.html"), "rb") as f:
-                v = hashlib.sha1(f.read()).hexdigest()[:12]
+            digest = hashlib.sha1()
+            for name in ("index.html", "market-design.css", "catalog.html", "car_db.js", "biz_db.js", "acc_db.js", "car_img.js"):
+                with open(os.path.join(HERE, name), "rb") as f:
+                    digest.update(f.read())
+            v = digest.hexdigest()[:12]
         except OSError:
             v = "0"
         resp = web.json_response({"v": v})
@@ -1456,6 +1463,105 @@ async def start(B, bot, port):
                               "xp": r["xp"] or 0, "level": B.level_info(r["xp"] or 0)["level"]})
         me_row = next((x for x in items if x["id"] == request["user"]["id"]), None)
         return web.json_response({"items": items, "me": me_row["place"] if me_row else 0})
+
+    def _ad_key(title, vehicle):
+        """Нормализованный ключ предмета для группировки: без глагола и лишних слов."""
+        t = (B.dec(title) or "").lower()
+        t = re.sub(r"^(продам|продаю|куплю|сдаю|ищу|сниму|отдам|меняю)\s+", "", t)
+        t = re.sub(r"[^0-9a-zа-яё#]+", " ", t).strip()
+        return (vehicle or t) if vehicle else t
+
+    async def analytics(request):
+        """Аналитика рынка: динамика цен, топ предметов/авто, выгодные лоты."""
+        now = int(time.time())
+        d30 = now - 30 * 86400
+        out = {"updated": now}
+        # --- итоги ---
+        row = B.q("""SELECT
+            (SELECT COUNT(*) FROM ads WHERE server_id=14 AND status='active' AND kind='sell') AS active,
+            (SELECT COUNT(*) FROM ads WHERE server_id=14 AND status='sold') AS sold,
+            (SELECT COUNT(*) FROM deals d JOIN ads a ON a.id=d.ad_id WHERE d.status='completed' AND d.updated_at>? AND a.server_id=14) AS deals30,
+            (SELECT COALESCE(SUM(d.amount),0) FROM deals d JOIN ads a ON a.id=d.ad_id WHERE d.status='completed' AND d.updated_at>? AND a.server_id=14) AS vol30""",
+            (d30, d30), "one")
+        out["totals"] = {"active": row["active"], "sold": row["sold"],
+                         "deals30": row["deals30"], "volume30": row["vol30"]}
+        # --- динамика медианной цены по неделям (реальные сделки, 8 недель) ---
+        start = now - 8 * 7 * 86400
+        rows = B.q("""SELECT d.updated_at, d.amount, a.category FROM deals d
+            JOIN ads a ON a.id=d.ad_id
+            WHERE d.status='completed' AND d.updated_at BETWEEN ? AND ? AND a.server_id=14
+            ORDER BY d.updated_at DESC LIMIT 5000""", (start, now), "all")
+        buckets = [[] for _ in range(8)]
+        catb = {}
+        for r in rows:
+            i = min(7, (r["updated_at"] - start) // (7 * 86400))
+            buckets[i].append(r["amount"])
+            catb.setdefault(r["category"], [[] for _ in range(8)])[i].append(r["amount"])
+        def med(v):
+            return int(round(median(v))) if v else None
+        out["weeks"] = [{"start": start + i * 7 * 86400, "count": len(b), "median": med(b)}
+                        for i, b in enumerate(buckets)]
+        # --- топ категорий по числу активных объявлений ---
+        cats = B.q("""SELECT category, COUNT(*) n,
+                SUM(CASE WHEN status='sold' THEN 1 ELSE 0 END) sold
+            FROM ads WHERE server_id=14 AND kind='sell' AND status IN ('active','sold')
+            GROUP BY category ORDER BY n DESC LIMIT 12""", fetch="all")
+        out["cats"] = [{"name": c["category"], "count": c["n"], "sold": c["sold"] or 0} for c in cats]
+        # --- топ предметов и авто по объявлениям ---
+        ads = B.q("""SELECT id, category, title, price, vehicle, status FROM ads
+            WHERE server_id=14 AND kind='sell' AND status IN ('active','sold')
+            ORDER BY id DESC LIMIT 4000""", fetch="all")
+        groups = {}
+        for a in ads:
+            key = _ad_key(a["title"], a.get("vehicle") or "")
+            if not key:
+                continue
+            g = groups.setdefault((a["category"], key), {"cat": a["category"], "key": key,
+                                                         "count": 0, "sold": 0, "prices": []})
+            g["count"] += 1
+            if a["status"] == "sold":
+                g["sold"] += 1
+            p = parse_price(B.dec(a["price"]))
+            if p:
+                g["prices"].append(p)
+        items = sorted(groups.values(), key=lambda g: (-g["count"], -g["sold"]))[:15]
+        out["items"] = [{"cat": g["cat"], "title": g["key"], "count": g["count"],
+                         "sold": g["sold"], "median": med(g["prices"])} for g in items]
+        # --- самые продаваемые авто ---
+        cars = B.q("""SELECT COALESCE(vehicle,'') v, COUNT(*) n,
+                SUM(CASE WHEN status='sold' THEN 1 ELSE 0 END) sold
+            FROM ads WHERE server_id=14 AND kind='sell' AND status IN ('active','sold')
+              AND category='Транспорт' AND vehicle!='' GROUP BY vehicle
+            ORDER BY n DESC LIMIT 10""", fetch="all")
+        out["cars"] = [{"name": c["v"], "count": c["n"], "sold": c["sold"] or 0} for c in cars if c["v"]]
+        # --- количество предложений (торгов) по топ-предметам ---
+        off = B.q("""SELECT a.category, a.title, COUNT(*) n FROM offers o
+            JOIN ads a ON a.id=o.ad_id WHERE a.server_id=14
+            GROUP BY a.id ORDER BY n DESC LIMIT 400""", fetch="all")
+        oc = {}
+        for r in off:
+            k = _ad_key(r["title"], "")
+            oc[k] = oc.get(k, 0) + r["n"]
+        for it in out["items"]:
+            it["offers"] = oc.get(it["title"], 0)
+        # --- выгодные предложения: цена ниже 70% медианы группы ---
+        good = []
+        for a in ads:
+            if a["status"] != "active":
+                continue
+            key = _ad_key(a["title"], a.get("vehicle") or "")
+            g = groups.get((a["category"], key))
+            if not g or len(g["prices"]) < 3:
+                continue
+            m = med(g["prices"])
+            p = parse_price(B.dec(a["price"]))
+            if m and p and p < m * 0.7:
+                good.append({"id": a["id"], "title": (B.dec(a["title"]) or "")[:60],
+                             "cat": a["category"], "price": p, "median": m,
+                             "off": round((1 - p / m) * 100)})
+        good.sort(key=lambda x: -x["off"])
+        out["good"] = good[:10]
+        return web.json_response(out)
 
     async def fav(request):
         user = request["user"]
@@ -2212,6 +2318,23 @@ async def start(B, bot, port):
 
     publishing = set()
 
+    async def describe_listing(request):
+        if request.content_length is not None and request.content_length > 8192:
+            return err('Слишком много данных для описания', 400)
+        try:
+            raw = await request.content.readexactly(request.content_length) if request.content_length is not None else await request.content.read(8193)
+            if len(raw) > 8192 or not request.content.at_eof():
+                return err('Слишком много данных для описания', 400)
+            data = json.loads(raw)
+            context = listing_description.prepare(data, B.category_list(), B.CAT_SUBS)
+            # Validate the actual data used by the local category template.
+            clean_text = json.dumps(context, ensure_ascii=False)
+            if B.URL_RE.search(clean_text) or B.has_junk(clean_text):
+                return err('В описании запрещены ссылки и посторонние символы', 400)
+        except (ValueError, TypeError, KeyError, asyncio.IncompleteReadError) as exc:
+            return err(str(exc) if isinstance(exc, ValueError) else 'Некорректные данные описания', 400)
+        return web.json_response(listing_description.generate(context))
+
     async def create(request):
         uid = request['user']['id']
         if uid in publishing:
@@ -2225,6 +2348,8 @@ async def start(B, bot, port):
     async def create_listing(request):
         user = request["user"]
         uid = user["id"]
+        if request.content_type != 'multipart/form-data':
+            return err('Отправьте объявление через форму публикации', 400)
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND status IN ('pending','publishing')", (uid,), "one")["n"] >= B.MAX_PENDING:
             return web.json_response({"error": "У тебя уже есть объявления на проверке"}, status=400)
         if B.q("SELECT COUNT(*) AS n FROM ads WHERE user_id=? AND created_at>?", (uid, int(time.time()) - 86400), "one")["n"] >= B.MAX_PER_DAY:
@@ -2562,8 +2687,8 @@ async def start(B, bot, port):
                     except OSError:
                         pass
                 return err("Фото не подошло — загрузи JPG или PNG до 5 МБ", 400)
-            if not paths:
-                return err("Добавь хотя бы одно фото", 400)
+            if not paths and cat == 'Транспорт' and kind == 'sell':
+                return err("Добавь хотя бы одно фото автомобиля", 400)
             new_photos = json.dumps(paths)
             keep_bases = {p.split("/")[-1] for p in keep}
             dropped = [str(p).split("/")[-1] for p in existing
@@ -3512,6 +3637,8 @@ async def start(B, bot, port):
     # 5 фото x 5 МБ + служебные поля формы. 14 МБ отклоняли корректные альбомы.
     app = web.Application(client_max_size=B.MAX_PHOTOS * 5_000_000 + 1024 * 1024, middlewares=[ip_guard, guard])
     app.add_routes([
+        web.get("/market-design.css", market_design),
+        web.post("/api/listing/description", describe_listing),
         web.get("/api/prices/{id}", price_history),
         web.get("/api/admin/errors", errors_list),
         web.get("/", index), web.get("/health", health), web.get("/car_db.js", car_db), web.get("/biz_db.js", biz_db), web.get("/biz_full.js", biz_full), web.get("/acc_db.js", acc_db), web.get("/catalog", catalog), web.get("/accessories/{cat}/{name}", accimg_file), web.get("/car_img.js", car_img), web.get("/make_img.js", make_img), web.get("/carimg/{name}", carimg_file), web.get("/carimg/biz/{name}", carimg_biz_file), web.get("/mkimg/{name}", mkimg_file), web.get("/plates/{name}", plate_file), web.get("/logo.png", logo_png), web.get("/logo.svg", logo_svg), web.get("/logo/{theme}.svg", theme_logo), web.get("/u/{name}", photo), web.get("/track/{name}", track_file), web.get("/api/ads", ads_list), web.get("/api/ad/{id}", ad_one), web.get("/api/version", app_version),
@@ -3526,6 +3653,7 @@ async def start(B, bot, port):
         web.get("/api/stream", stream_get), web.post("/api/stream", stream_save),
         web.get("/api/notify", notify_list), web.post("/api/notify/read", notify_read),
         web.post("/api/seller/fav", seller_fav), web.get("/api/leaderboard", leaderboard),
+        web.get("/api/analytics", analytics),
         web.post("/api/staff/act", staff_act), web.post("/api/staff/review", staff_review_act), web.post("/api/admin/mod", admin_mod), web.post("/api/owner/admin", owner_admin),
         web.post("/api/admin/vip", admin_vip), web.get("/api/admin/overview", admin_overview), web.get("/api/admin/users", admin_users), web.get("/api/admin/staff_online", admin_staff_online), web.get("/api/admin/team", admin_team),
         web.post("/api/admin/privilege", admin_privilege), web.post("/api/admin/role", admin_role),
