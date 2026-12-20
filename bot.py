@@ -3345,6 +3345,10 @@ async def _run_guarded():
             except Exception:
                 pass
             await asyncio.sleep(delay)
+            # Перезапуск через execv, а не повторный main() в том же процессе:
+            # чистый интерпретатор — router/dispatcher/webapp всегда в свежем
+            # состоянии, «Router is already attached» и утечки задач исключены.
+            os.execv(sys.executable, [sys.executable, os.path.abspath(__file__)])
 
 
 if __name__ == "__main__":
