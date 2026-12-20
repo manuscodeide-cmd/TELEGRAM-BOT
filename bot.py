@@ -2527,12 +2527,12 @@ async def cmd_start(m: Message, command: CommandObject):
     kb = None
     if WEBAPP_URL:
         kb = InlineKeyboardMarkup(inline_keyboard=[
-            [InlineKeyboardButton(text="Открыть доску", web_app=WebAppInfo(url=WEBAPP_URL))]])
+            [InlineKeyboardButton(text="Открыть «Купи-продай»", web_app=WebAppInfo(url=WEBAPP_URL))]])
     await m.answer(
         f"{BRAND}\n{DIV}\n\n"
-        "// <b>доска объявлений</b>\n\n"
+        "// <b>купли-продажи на RADMIR RP</b>\n\n"
         "Продавай и покупай на Radmir RP: вещи, транспорт, услуги. "
-        "Каждое объявление проходит проверку — на доске только честные лоты.\n\n"
+        "Каждое объявление проходит проверку — здесь только честные лоты.\n\n"
         + ("Жми кнопку ниже — откроется приложение." if kb else
            "Приложение пока не настроено — загляни позже."),
         reply_markup=kb)
@@ -2956,7 +2956,7 @@ async def backup_loop():
 
 
 async def menu_button_loop(bot):
-    """Самовосстановление кнопки меню «Доска»: перепроверяет и ставит её заново
+    """Самовосстановление кнопки меню «Купи-продай»: перепроверяет и ставит её заново
     каждые полчаса — если Telegram или админка когда-нибудь сбросят кнопку,
     она вернётся сама без перезапуска бота."""
     while True:
@@ -2965,7 +2965,7 @@ async def menu_button_loop(bot):
             continue
         try:
             await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(
-                text="Доска", web_app=WebAppInfo(url=WEBAPP_URL)))
+                text="Купи-продай", web_app=WebAppInfo(url=WEBAPP_URL)))
         except Exception as e:
             logging.warning("Не удалось обновить кнопку меню: %s", e)
 
@@ -3164,7 +3164,7 @@ async def main():
                         "Нужен публичный HTTPS-адрес (см. README).", PORT)
     elif web_ok:
         try:
-            await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Доска", web_app=WebAppInfo(url=WEBAPP_URL)))
+            await bot.set_chat_menu_button(menu_button=MenuButtonWebApp(text="Купи-продай", web_app=WebAppInfo(url=WEBAPP_URL)))
             asyncio.create_task(menu_button_loop(bot))
         except Exception:
             logging.warning("Не удалось поставить кнопку меню")
