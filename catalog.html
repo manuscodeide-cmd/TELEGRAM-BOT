@@ -5,10 +5,10 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>База бизнесов и аксессуаров — RADMIR RP</title>
 <style>
-:root{--bg:#f5f0e8;--card:#fff;--ink:#2b2118;--mut:#8a7a68;--acc:#8B0000;--line:#e3d9c8}
+:root{--bg:#eff1f2;--card:#fff;--ink:#273037;--mut:#65747e;--acc:#354a54;--line:#ccd4d9}
 *{box-sizing:border-box;margin:0}
 body{font:15px/1.5 -apple-system,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--ink)}
-header{background:linear-gradient(135deg,#6d0000,#8B0000);color:#fff;padding:22px 16px;text-align:center}
+header{background:var(--card);color:var(--ink);border-bottom:1px solid var(--line);padding:22px 16px;text-align:center}
 header h1{font-size:22px}header p{opacity:.85;font-size:13px;margin-top:4px}
 .wrap{max-width:1100px;margin:0 auto;padding:14px}
 .tabs{display:flex;gap:8px;justify-content:center;margin:10px 0 16px;flex-wrap:wrap}
@@ -19,10 +19,11 @@ header h1{font-size:22px}header p{opacity:.85;font-size:13px;margin-top:4px}
 .stats{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;font-size:13px}
 .stat b{color:var(--acc);font-size:17px;display:block}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,100%),1fr));gap:10px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
-.card img{width:100%;height:120px;object-fit:contain;background:#efe8db;display:block}
-.card .in{padding:9px 10px}
+.card img{width:100%;height:140px;object-fit:contain;background:#e6eaed;display:block}
+.card img.missing{visibility:hidden}.card:has(img.missing){background:var(--card)}
+.card .in{padding:9px 10px;min-width:0;overflow-wrap:anywhere}
 .card .t{font-weight:700;font-size:13.5px}
 .card .m{color:var(--mut);font-size:12px;margin-top:3px}
 .card .num{display:inline-block;background:var(--acc);color:#fff;font-size:11px;border-radius:8px;padding:1px 7px;margin-bottom:5px}
@@ -32,8 +33,9 @@ h2{font-size:17px;margin:6px 0 10px}
 .aph b{color:#8a6d00}
 footer{text-align:center;color:var(--mut);font-size:12px;padding:20px}
 </style>
+<link rel="stylesheet" href="/market-design.css">
 </head>
-<body>
+<body class="market-catalog">
 <header>
 <h1>База бизнесов и аксессуаров RADMIR RP</h1>
 <p>Данные: RADMIR Wiki · 179 бизнесов · 332 аксессуара</p>
@@ -77,14 +79,14 @@ if(sort==='id')items.sort((a,b)=>a.id-b.id);else items.sort((a,b)=>a.n.localeCom
 $('#stats').innerHTML=`<div class="stat"><b>${BIZ_FULL.length}</b>бизнесов</div>`+cityList().map(c=>`<div class="stat"><b>${BIZ_FULL.filter(x=>x.l===c).length}</b>${c}</div>`).join('');
 const ap=BIZ_FULL.filter(x=>x.c==='Аптеки');
 $('#aph').style.display='';$('#aph').innerHTML=`<b>Аптеки: ${ap.length}</b> — `+['Арзамас','Южный','Эдово','Лыткарино','Бусаево','Батырево'].map(c=>{const n=ap.filter(x=>x.l===c).length;return n?`${c}: ${n}`:null}).filter(Boolean).join(' · ');
-$('#grid').innerHTML=items.map(x=>`<div class="card"><span class="num">№${x.id}</span><img loading="lazy" src="${x.img}" onerror="this.style.display='none'"><div class="in"><div class="t">${x.n}</div><div class="m">${x.t}${x.l?' · '+x.l:''}${x.p&&x.p!=='-'?' · '+x.p:''}</div></div></div>`).join('');
+$('#grid').innerHTML=items.map(x=>`<div class="card"><span class="num">№${x.id}</span><img loading="lazy" alt="Фото бизнеса" src="${x.img}" onerror="this.classList.add('missing')"><div class="in"><div class="t">${x.n}</div><div class="m">${x.t}${x.l?' · '+x.l:''}${x.p&&x.p!=='-'?' · '+x.p:''}</div></div></div>`).join('');
 }else{
 items=ACC_DB.filter(x=>(!q||x.n.toLowerCase().includes(q)||x.w.toLowerCase().includes(q))&&(!cat||x.c===cat));
 if(sort==='name')items.sort((a,b)=>a.n.localeCompare(b.n,'ru'));else items.sort((a,b)=>(a.c+a.n).localeCompare(b.c+b.n,'ru'));
 const cnt={};ACC_DB.forEach(x=>cnt[x.c]=(cnt[x.c]||0)+1);
 $('#stats').innerHTML=`<div class="stat"><b>${ACC_DB.length}</b>аксессуаров</div>`+CATS_ACC_L.filter(([k])=>cnt[k]).map(([k,v])=>`<div class="stat"><b>${cnt[k]}</b>${v}</div>`).join('');
 $('#aph').style.display='none';
-$('#grid').innerHTML=items.map(x=>`<div class="card"><img loading="lazy" src="${x.img}" onerror="this.style.display='none'"><div class="in"><div class="t">${x.n}</div><div class="m">${CATS_ACC[x.c]||x.c}${x.p?' · '+x.p:''}${x.slots?' · Слотов: '+x.slots:''}</div></div></div>`).join('');
+$('#grid').innerHTML=items.map(x=>`<div class="card"><img loading="lazy" alt="Фото аксессуара" src="${x.img}" onerror="this.classList.add('missing')"><div class="in"><div class="t">${x.n}</div><div class="m">${CATS_ACC[x.c]||x.c}${x.p?' · '+x.p:' · Цена не указана'}${x.slots?' · Слотов: '+x.slots:''}</div></div></div>`).join('');
 }
 $('#empty').style.display=items.length?'none':'block';
 }
