@@ -2296,7 +2296,7 @@ function drawChips(){
 function nav(){
   var _oldNav=document.querySelector('.nav');if(_oldNav)_oldNav.remove();
   const b=(id,ic,t,extra)=>h('button',{class:S.tab===id?'on':'',onclick:()=>go(id)},svg(ic),t,extra);
-  const n=h('nav',{class:'nav','aria-label':'Основная навигация'},h('div',{class:'desktop-brand'},logoEl('logo-img'),h('div',{},h('b',{},'RADMIR MARKET'),h('small',{},'Сервер 14'))),b('feed','home','Лента'),h('button',{type:'button',onclick:()=>dealsSheet(false)},svg('bolt'),'Сделки'),
+  const n=h('nav',{class:'nav','aria-label':'Основная навигация'},h('div',{class:'desktop-brand'},logoEl('logo-img'),h('div',{},h('b',{},'RADMIR MARKET'),h('small',{},'Сервер 14'))),b('feed','home','Лента'),h('button',{type:'button',onclick:()=>dealsSheet(false)},svg('bolt'),'Мои сделки'),
     h('button',{class:'add',onclick:openForm,'aria-label':'Создать объявление'},h('div',{class:'plus'},svg('plus'))),
     b('favs','heart','Избранное'),b('mine','user','Профиль'));
   document.body.append(n);
@@ -3920,7 +3920,6 @@ function profileMenu(){
   const isStaff=['admin','owner','support','dev','creator'].includes(S.me.role);
   return h('section',{class:'profile-box pf-menu','aria-label':'Разделы профиля'},
     isStaff?row('shield','Панель команды',ROLE_LABEL[S.me.role]||'Доступ сотрудника',()=>go('staff')):null,
-    row('check','Мои сделки','Все текущие и завершённые сделки',()=>dealsSheet(false)),
     row('search','Сохранённые поиски','Запросы и уведомления о новых лотах',savedSearches),
 
     row('bell','Уведомления',p.tg_link===false?'Telegram отключён':'Настроить уведомления',tgPrefsSheet),
@@ -4693,7 +4692,7 @@ function adLanding(id){
       h('div',{class:'d-ttl'},a.title),
       meta,
       a.description?h('p',{class:'desc',style:'white-space:pre-wrap'},a.description):null,
-      h('div',{class:'hint',style:'margin-top:12px'},'Объявление видно по ссылке. Чтобы открыть контакты и написать продавцу — нужен ключ доступа: его выдаёт администрация.'));
+      h('div',{class:'hint',style:'margin-top:12px'},'Объявление видно по ссылке. Чтобы открыть контакты и написать продавцу — открой приложение через Telegram.'));
     root.replaceChildren(headEl,h('div',{class:'pad'},body));
   }).catch(()=>{keyGate()});
 }

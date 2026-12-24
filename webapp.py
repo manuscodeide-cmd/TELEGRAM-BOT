@@ -567,9 +567,8 @@ async def start(B, bot, port):
             # Одно объявление по прямой ссылке ad_ID доступно всем — так работает «Поделиться».
             pub_ad = request.method == "GET" and re.fullmatch(r"/api/ad/\d+", request.path)
             if request.path not in ("/api/me", "/api/key", "/api/rules", "/api/version") and not pub_ad:
-                acc = B.q("SELECT access,rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
-                if role == "user" and not acc.get("access"):
-                    return web.json_response({"error": "Нужен ключ доступа — введите его на экране входа"}, status=403)
+                # Открытая бета: ключ не требуется. Осталось только принятие правил.
+                acc = B.q("SELECT rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
                 if role == 'user' and not acc.get('rules_accepted'):
                     return web.json_response({'error':'Сначала примите правила сервера'},status=403)
             request["user"] = user
@@ -1063,16 +1062,7 @@ async def start(B, bot, port):
         uid = user["id"]
         now = int(time.time())
         role = B.role_name(uid)
-        theme_row = B.q("SELECT theme, access, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
-        has_acc = bool(theme_row.get("access")) or role != "user"
-        if not has_acc:
-            # Без ключа — минимум данных: лента/избранное/профиль не отдаём.
-            return web.json_response({"id": uid, "role": role, "mine": [], "favs": [],
-                                      "fav_sellers": [], "profile": {}, "pending": 0,
-                                      "promo_left": 0, "server": getattr(B, "SERVER_NAME", ""),
-                                      "theme": theme_row.get("theme") or "", "access": False,
-                                      "rules_accepted": bool(theme_row.get("rules_accepted")),
-                                      "search_subs": []})
+        theme_row = B.q("SELECT theme, rules_accepted FROM users WHERE user_id=?", (uid,), "one") or {}
         mine = []
         for r in B.q(AD_SQL + "WHERE user_id=? ORDER BY id DESC LIMIT 50", (uid,), "all"):
             a = B.unpack(r)
